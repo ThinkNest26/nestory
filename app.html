@@ -203,7 +203,7 @@ async function loadClasses(){
 async function openClass(id, first){
   S.cls = S.classes.find(c => c.id === id); localStorage.setItem("ns_class", id); S.kid = null;
   const [k, r, t, rd, m, lg, gq, gst] = await Promise.all([
-    db.from("students").select("id, first_name, picture").eq("class_id", id).order("first_name"),
+    db.from("students").select("id, first_name, picture, ext_ref").eq("class_id", id).order("first_name"),
     db.from("ns_readers").select("*").eq("class_id", id),
     db.from("ns_tests").select("*").eq("class_id", id).order("created_at"),
     db.from("ns_reads").select("id, student_id, band, text_id, comp, grammar, score, seconds, answers, created_at").eq("class_id", id).order("created_at"),
@@ -271,6 +271,11 @@ async function setInfo(id, patch){
   const { error } = await db.rpc("ns_set_info", { p_student: id, p_rwi: patch.rwi ?? null, p_birth: patch.birth ?? null, p_retest: patch.retest ?? null });
   if(error){ S.error = errMsg(error); return render(); }
   toast(patch.retest ? "Reading test set ✓ The child will see it when they sign in" : "Saved ✓"); await openClass(S.cls.id); S.kid = id; render();
+}
+async function setRef(id, v){
+  const { error } = await db.rpc("ns_set_ref", { p_student: id, p_ref: v });
+  if(error){ S.error = errMsg(error); return render(); }
+  const k = (S.kids || []).find(x => x.id === id); if(k) k.ext_ref = v.trim(); toast("Student number saved ✓");
 }
 async function retestAll(){ if(!confirm("Ask every child in this class to take the reading test again?")) return; for(const k of S.kids) await db.rpc("ns_set_info", { p_student: k.id, p_rwi: null, p_birth: null, p_retest: true }); toast("Reading test set for the class ✓"); openClass(S.cls.id); }
 async function addClass(){
@@ -757,6 +762,7 @@ function kidModal(){
         <label style="margin-top:12px">RWI group</label><select onchange="setInfo('${k.id}', { rwi: this.value })">${RWI_GROUPS.map(g => `<option value="${g}" ${g === r.rwi_group ? "selected" : ""}>${g || "Not on RWI"}</option>`).join("")}</select>
         ${r.rwi_group && RWI_BAND[r.rwi_group] && RWI_BAND[r.rwi_group] !== r.band ? `<p class="hint" style="margin-top:4px">RWI ${esc(r.rwi_group)} matches ${chip(RWI_BAND[r.rwi_group])} <button class="link" onclick="setBand('${k.id}', ${RWI_BAND[r.rwi_group]}, 'RWI group')">Use it</button></p>` : ""}
         <label style="margin-top:12px">Birth month (for reading age gap)</label><input type="month" value="${r.birth_month ? String(r.birth_month).slice(0, 7) : ""}" onchange="if(this.value)setInfo('${k.id}', { birth: this.value + '-01' })">
+        <label style="margin-top:12px">Student number (links to Nestopia)</label><input value="${esc(k.ext_ref || "")}" placeholder="Same number as in Nestopia" onchange="setRef('${k.id}', this.value)">
         <button class="btn soft" style="margin-top:14px" onclick="setInfo('${k.id}', { retest: true })" ${r.retest ? "disabled" : ""}>🗺️ ${r.retest ? "Reading test is set" : "Ask to retake the reading test"}</button></div>
       <div class="card"><div class="lbl">Band journey</div>${mv.length ? `<div class="journey">${mv.slice(0, 12).map(m => `<div style="--c:${bandColour(m.to_band)}"><b>${m.from_band === m.to_band ? `Stayed in ${bandName(m.to_band)}` : `${m.from_band ? bandName(m.from_band) + " → " : ""}${bandName(m.to_band)}`}</b> <span class="hint">· ${fmtDate(m.created_at)}</span><br><span class="hint">${({ test: "Reading test", check: "Band check", teacher: "Teacher", texts: "Texts" })[m.reason] || esc(m.reason)}${m.note ? ": " + esc(m.note) : ""}</span></div>`).join("")}</div>` : `<p class="hint">No moves yet.</p>`}</div></div>
     <div class="card"><div class="lbl">Texts read (${rd.length})</div>${rd.length ? `<table><tr><th>Text</th><th>Band</th><th>Understanding</th><th>Grammar</th><th>Date</th></tr>${rd.slice(0, 15).map(x => `<tr><td>${esc((TEXTS.find(t => t.id === x.text_id) || {}).title || x.text_id)}</td><td>${chip(x.band)}</td><td>${x.comp}%</td><td>${x.grammar}%</td><td>${fmtDate(x.created_at)}</td></tr>`).join("")}</table>` : `<p class="hint">No texts read yet.</p>`}</div>
