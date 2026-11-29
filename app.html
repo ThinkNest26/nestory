@@ -12,6 +12,7 @@
 <script src="grammar.js"></script>
 <script src="writing.js"></script>
 <script src="scenes.js"></script>
+<script src="papers.js"></script>
 <style>
   .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.gcard.mine{box-shadow:0 0 0 3px #8FC9A8}.gcard a.btn{text-decoration:none}
   .homegrid{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}.stat.click{text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;font:inherit}.stat.click:hover{border-color:var(--blue)}.stat .hint{display:block;font-size:12px}
@@ -433,14 +434,15 @@ function writingView(){
   let body = "";
   if(f === "mark") body = toMark.length ? toMark.map(x => `<div class="wtrow"><div><b>${wName(x)}</b><div class="hint">${esc(x.title || "")} · ${x.words} words · ${bandName(x.band)} band · ${fmtDate(x.updated_at)}</div></div><button class="btn small" onclick="S.wm='${x.id}';render()">Read and mark ➜</button></div>`).join("") : `<div class="empty">🎉 Nothing waiting. New compositions appear here when children hand them in.</div>`;
   if(f === "ans") body = aToMark.length ? aToMark.map(x => `<div class="warow" id="wa-${x.id}"><div class="hint"><b>${wName(x)}</b> · ${esc(x.title || "")}</div><div class="wq">❓ ${esc(x.prompt || "")}</div><div class="wa">${esc(x.body)}</div>
-      <div class="row" style="gap:6px;margin-top:8px">${[2, 1, 0].map(s => `<button class="btn small ${s === 2 ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${W_ANS[s][0]} ${W_ANS[s][1]}</button>`).join("")}<input placeholder="Optional comment" id="wc-${x.id}" style="flex:1;min-width:160px"></div></div>`).join("") : `<div class="empty">🎉 No written answers waiting.</div>`;
+      <div class="row" style="gap:6px;margin-top:8px">${x.kind === "paper" ? (() => { const mx = +((String(x.prompt).match(/\((\d) marks?\)/) || [])[1] || 2); return Array.from({ length: mx + 1 }, (_, k) => mx - k).map(s => `<button class="btn small ${s === mx ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${s} / ${mx}</button>`).join(""); })() : [2, 1, 0].map(s => `<button class="btn small ${s === 2 ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${W_ANS[s][0]} ${W_ANS[s][1]}</button>`).join("")}<input placeholder="Optional comment" id="wc-${x.id}" style="flex:1;min-width:160px"></div></div>`).join("") : `<div class="empty">🎉 No written answers waiting.</div>`;
   if(f === "done") body = marked.length ? marked.map(x => `<div class="wtrow"><div><b>${wName(x)}</b> <span class="wlv l${x.score}">Level ${x.score}</span><div class="hint">${esc(x.title || "")} · ${x.words} words · ${fmtDate(x.marked_at || x.updated_at)}${x.seen ? " · seen ✓" : ""}</div></div><button class="btn small soft" onclick="S.wm='${x.id}';render()">Open</button></div>`).join("") : `<div class="empty">Nothing marked yet.</div>`;
   if(f === "kids"){ const byKid = {}; comp.filter(x => x.status === "marked").forEach(x => (byKid[x.student_id] = byKid[x.student_id] || []).push(x.score));
     body = `<table class="codes"><tr><th style="text-align:left">Child</th><th>Pieces marked</th><th>Latest level</th><th>Average</th></tr>${S.kids.map(k => { const s = byKid[k.id] || [], last = comp.find(x => x.student_id === k.id && x.status === "marked");
       return `<tr><td>${esc(k.first_name)} ${esc(k.last_name || "")}</td><td style="text-align:center">${s.length}</td><td style="text-align:center">${last ? `<span class="wlv l${last.score}">${last.score}</span>` : "–"}</td><td style="text-align:center">${s.length ? (s.reduce((a, b) => a + b, 0) / s.length).toFixed(1) : "–"}</td></tr>`; }).join("")}</table>`; }
+  if(f === "papers") body = papersTable();
   return `<div class="card"><div class="row between"><h2>✍️ Writing · ${esc(S.cls.name)}</h2><button class="btn soft small" onclick="loadWriting(true)">↻ Refresh</button></div>
     <p class="hint">Children write after their readings and in the Writing section. Mark each composition on the 1–7 scale and add a comment. Written comprehension answers are marked Correct, Partly or Not yet.</p>
-    <div class="tabs wfilter" style="margin:12px 0">${chip("mark", "📥 Compositions to mark", toMark.length)}${chip("ans", "💬 Written answers", aToMark.length)}${chip("done", "✅ Marked", 0)}${chip("kids", "🧒 By child", 0)}</div>${body}</div>
+    <div class="tabs wfilter" style="margin:12px 0">${chip("mark", "📥 Compositions to mark", toMark.length)}${chip("ans", "💬 Written answers", aToMark.length)}${chip("done", "✅ Marked", 0)}${chip("kids", "🧒 By child", 0)}${chip("papers", "📄 Reading papers", 0)}</div>${body}</div>
     ${S.wm ? wMarkModal() : ""}`;
 }
 function wMarkModal(){
@@ -458,11 +460,19 @@ function wMarkModal(){
       <div class="wquick">${quick.map(q => `<button onclick="const t=$('#wcm');t.value=(t.value?t.value+' ':'')+${esc(JSON.stringify(q))}">${esc(q)}</button>`).join("")}</div>
       <button class="btn" style="margin-top:12px" onclick="markComp('${x.id}')">💾 Save mark and send to the child</button></div></div></div>`;
 }
+function papersTable(){
+  if(!S.pap || S.papCls !== S.cls.id){ S.papCls = S.cls.id; S.pap = null; db.rpc("ns_paper_class", { p_class: S.cls.id }).then(({ data, error }) => { S.pap = error ? [] : (data || []); if(error) S.error = "Couldn't load reading papers. Has nest-papers.sql been run?"; render(); }); return `<div class="empty">Loading…</div>`; }
+  const pw = (S.wr || []).filter(x => x.kind === "paper");
+  return `<p class="hint">Scores for questions marked automatically. Written answers from the papers appear under 💬 Written answers.</p><div style="overflow:auto"><table class="codes"><tr><th style="text-align:left">Child</th>${PAPERS.map(p => `<th>${esc(p.title.replace("Reading Paper · ", ""))}</th>`).join("")}</tr>
+    ${S.kids.map(k => `<tr><td>${esc(k.first_name)} ${esc(k.last_name || "")}</td>${PAPERS.map(p => { const r = S.pap.filter(x => x.student_id === k.id && x.paper === p.id); if(!r.length) return `<td style="text-align:center;color:var(--muted)">–</td>`;
+      const t = r.filter(x => x.mode === "test").slice(-1)[0], best = r.reduce((a, b) => b.score / b.max_auto > a.score / a.max_auto ? b : a), wm = pw.filter(x => x.student_id === k.id && String(x.ref).startsWith(p.id + "#") && x.status === "marked").reduce((s, x) => s + (x.score || 0), 0);
+      return `<td style="text-align:center">${t ? `⏱️ <b>${t.score}/${t.max_auto}</b>` : ""}${t && best !== t ? "<br>" : ""}${!t || best !== t ? `🌱 ${best.score}/${best.max_auto}` : ""}${wm ? `<br><small>+${wm} written</small>` : ""}</td>`; }).join("")}</tr>`).join("")}</table></div>`;
+}
 async function markComp(id){ const sc = S.wsc != null ? S.wsc : ((S.wr || []).find(r => r.id === id) || {}).score; if(!sc){ toast("Choose a level from 1 to 7"); return; }
   const { error } = await db.rpc("ns_w_mark", { p_id: id, p_score: sc, p_comment: $("#wcm").value }); if(error){ toast("Couldn't save: " + error.message); return; }
   toast("Marked ✓ The child will see your feedback."); S.wm = null; S.wsc = null; await loadWriting(true); }
 async function markAns(id, s){ const c = $("#wc-" + id); const { error } = await db.rpc("ns_w_mark", { p_id: id, p_score: s, p_comment: c ? c.value : "" }); if(error){ toast("Couldn't save: " + error.message); return; }
-  toast(W_ANS[s][0] + " Marked"); await loadWriting(true); }
+  toast("Marked ✓"); await loadWriting(true); }
 
 /* ---------- grammar quizzes: set topics and track results ---------- */
 const gBestOf = (sid, topic) => { const r = (S.gram || []).filter(x => x.student_id === sid && x.topic === topic); return r.length ? Math.max(...r.map(x => x.score)) : null; };

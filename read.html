@@ -14,6 +14,7 @@
 <script src="writing-units.js"></script>
 <script src="writing-genres.js"></script>
 <script src="scenes.js"></script>
+<script src="papers.js"></script>
 <style>
   :root{--navy:#44546F;--ink:#2E3A4F;--blue:#7FA8DA;--blue2:#5F8FCB;--sky:#E3EDF8;--sky2:#F5F9FD;--green:#E2F1E8;--green2:#8FC9A8;--gink:#2D6248;--muted:#6B7689;--line:#DCE6F2}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -117,6 +118,13 @@
   .wsbank.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}.wsbank.pics button{display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:16px;padding:12px 6px;font-size:18px}.wpic{font-size:44px;line-height:1}.wpic.sm{font-size:20px;margin-right:4px}
   .scgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0 14px}.scbtn{display:flex;flex-direction:column;gap:6px;align-items:center;padding:8px 8px 12px;border-radius:18px;border:2px solid var(--line);background:#fff;font-size:16px;color:var(--navy)}.scthumb{width:100%;height:auto;border-radius:12px;display:block}
   .scbig{width:100%;height:auto;border-radius:14px;display:block;margin-bottom:10px}
+  .pptimer{position:sticky;top:8px;z-index:5;margin:0 auto 10px;width:max-content;background:var(--navy);color:#fff;font-weight:900;padding:8px 18px;border-radius:30px;font-size:18px}
+  .pplay{display:grid;gap:14px}@media(min-width:1000px){.pplay{grid-template-columns:1fr 1fr;align-items:start}.pptext{position:sticky;top:60px;max-height:85vh;overflow:auto}}
+  .ppq{border-top:1px solid var(--line);padding:14px 0;text-align:left}.ppqh{display:flex;gap:10px;align-items:flex-start}.ppqh b{flex:1;font-size:17px;color:var(--ink)}.ppn{flex:none;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}.ppm{flex:none;font-size:13px;font-weight:900;color:var(--muted);background:var(--sky);padding:2px 8px;border-radius:20px}
+  .ppopts{display:grid;gap:6px;margin-top:10px}.ppopts button{text-align:left;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:16px;color:var(--ink)}.ppopts button.on{border-color:var(--navy);background:var(--sky)}.ppopts button.right{background:var(--green);border-color:#9BD3B2}.ppopts button.wrong{background:#FBEDE7;border-color:#F0B9A5}
+  .pptf{width:100%;border-collapse:collapse;margin-top:10px}.pptf td,.pptf th{border:1px solid var(--line);padding:8px;text-align:left;font-size:16px}.pptf th{background:var(--sky);font-size:14px;text-align:center}.pptf td:nth-child(n+2){width:70px;text-align:center}.pptf button{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:#fff;font-size:20px;color:var(--navy)}.pptf button.on{background:var(--navy);color:#fff}.pptf tr.ok td{background:#EEF8F2}.pptf tr.no td{background:#FDF2EE}
+  .ppfb{margin-top:8px;font-weight:800;padding:8px 12px;border-radius:10px}.ppfb.ok{background:var(--green);color:#2D6248}.ppfb.part{background:#FFF4DE;color:#8A5A12}.ppfb.no{background:#FBEDE7;color:#9A4022}.ppfb.wr{background:var(--sky);color:var(--navy)}
+  .ppq .btn.small,.pptext .btn.small{width:auto;padding:8px 14px;font-size:15px}.pplay .row .btn{width:auto;flex:1}
 </style>
 </head>
 <body>
@@ -180,7 +188,7 @@ async function loadMe(){
     db.from("ns_tests").select("kind, band, reading_age, skills, created_at").eq("student_id", me.student_id).order("created_at"), db.rpc("ns_my_window"), db.from("ns_grammar").select("topic, score, correct, total, created_at").eq("student_id", me.student_id).order("created_at"),
     db.from("ns_grammar_set").select("topic, set_at").eq("class_id", me.class_id)]);
   gRes = (gr && gr.data) || []; gSet = ((gs && gs.data) || []).filter(x => GQ_BY_ID[x.topic]);
-  await loadMyWriting(); ns = a.data || { band: 0, retest: true }; reads = b.data || []; myTests = c.data || []; testsTaken = myTests.filter(t => t.kind === "test").length; myWin = w && !w.error ? w.data || null : null;
+  await loadMyWriting(); await loadMyPapers(); ns = a.data || { band: 0, retest: true }; reads = b.data || []; myTests = c.data || []; testsTaken = myTests.filter(t => t.kind === "test").length; myWin = w && !w.error ? w.data || null : null;
 }
 async function bye(){ if(!confirm("Leave Nestory?")) return; await db.rpc("student_logout"); me = null; ns = null; go("code"); }
 
@@ -191,7 +199,7 @@ const SCREENS = {
     <div class="card"><h2 class="big">What's your reading code?</h2><p class="sub">It's on your Nestory card. Or point the iPad camera at the QR code on your card.</p>
     <input class="code" id="cc" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TIGER-4782" onkeydown="if(event.key==='Enter')$('#go').click()">
     <button class="btn" id="go" style="margin-top:14px" onclick="codeLogin($('#cc').value)">Let's go ➜</button><p class="msg"></p></div></div>`,
-  home: homeView, workshop: workshopView, write: writeView, mywriting: myWritingView, wpiece: pieceView, grammar: grammarView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, intro: introView, assess: assessView, early: earlyView, test: testView, read: readView, check: checkView, result: resultView
+  home: homeView, papers: papersView, paper: paperView, workshop: workshopView, write: writeView, mywriting: myWritingView, wpiece: pieceView, grammar: grammarView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, intro: introView, assess: assessView, early: earlyView, test: testView, read: readView, check: checkView, result: resultView
 };
 function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)(); }
 
@@ -204,6 +212,7 @@ function homeView(){
     ${b ? `<div class="card"><div class="bandcard"><div class="dot" style="background:${bandColour(b)}"></div><div><small>I'm ${aBand(b)}</small><b>${bandName(b)} reader</b><small>${reads.length} ${reads.length === 1 ? "reading" : "readings"} done</small></div></div>${bandPath(b)}</div>` : ""}
     ${b && !needTest ? journeyCard() : ""}
     ${b === 20 && !needTest ? `<div class="card center" style="background:#F3F6FA"><div style="font-size:40px">💎</div><h2 class="big">You've reached the top band!</h2><p class="sub">Diamond is the highest band in Nestory. Every book here is a challenge worth taking.</p></div>` : ""}
+    ${b && !needTest ? papersCard() : ""}
     ${b && !needTest ? workshopCard() : ""}
     ${b && !needTest ? writingCard() : ""}
     ${b && !needTest ? grammarCard() : ""}
@@ -615,6 +624,87 @@ function resultView(){
       : (() => { const J = journeyState(); return J.next ? `<h2 style="margin:16px 0 10px">Would you like to read the next one?</h2><button class="btn green" onclick="openText('${J.next.id}')">Yes, next reading ➜</button>
       <button class="btn ghost" style="margin-top:10px" onclick="go('home')">Stop for today</button>` : `<button class="btn green" onclick="go('home')">Back home ➜</button>`; })()}</div></div>`;
 }
+/* ---------- 📄 Reading papers: practice or timed test ---------- */
+let myPapers = [], PP = null, PPT = null, PY = null;
+async function loadMyPapers(){ const { data, error } = await db.rpc("ns_paper_mine"); myPapers = !error && Array.isArray(data) ? data : []; }
+function papersCard(){ return `<div class="card wcard" style="background:#EEF4FC"><div style="font-size:46px">📄</div><div style="flex:1"><h2>Reading papers</h2><p class="sub" style="text-align:left;margin:2px 0 0">Longer texts and test-style questions. Practise, or try it timed!</p></div><button class="btn" onclick="PY=null;go('papers')">Open ➜</button></div>`; }
+function papersView(){
+  const my = myWYear(), y = PY ?? my, list = PAPERS.filter(p => p.year === y), best = id => { const r = myPapers.filter(x => x.paper === id); return r.length ? r.reduce((a, b) => (b.score / b.max_auto > a.score / a.max_auto ? b : a)) : null; };
+  return head("📄 Reading papers", "Read longer texts and answer test-style questions") + `<div class="body"><div class="wyears">${PAPERS.map(p => p.year).filter((v, i, a) => a.indexOf(v) === i).filter(k => Math.abs(k - my) <= 1 || k === y).map(k => `<button class="${k === y ? "on" : ""}" onclick="PY=${k};draw()">${esc(yearLabel(k))}${k === my ? " ⭐" : ""}</button>`).join("")}</div>
+    ${list.length ? list.map(p => { const b = best(p.id), max = paperMax(p);
+      return `<div class="card"><div class="row between"><div><h2>${esc(p.title)}</h2><p class="sub" style="text-align:left;margin:2px 0 0">${p.texts.map(t => `📖 ${esc(t.title)} <small>(${esc(t.type)})</small>`).join(" · ")}</p><p class="sub" style="text-align:left;margin:2px 0 0">${max} marks · ${p.mins} minutes${b ? ` · <b>Best: ${b.score}/${b.max_auto}</b>` : ""}</p></div></div>
+        <div class="row" style="gap:10px;margin-top:12px"><button class="btn ghost" onclick="startPaper('${p.id}','practice')">🌱 Practice (no timer)</button><button class="btn green" onclick="startPaper('${p.id}','test')">⏱️ Timed test · ${p.mins} min</button></div></div>`; }).join("") : `<div class="card center"><p class="sub">No papers for this year yet.</p></div>`}
+    <button class="btn ghost" onclick="go('home')">Back home</button></div>`;
+}
+function startPaper(id, mode){
+  const p = PAPER_BY[id]; if(mode === "test" && !confirm(`This is a timed test. You will have ${p.mins} minutes. Ready?`)) return;
+  PP = { p, mode, ti: 0, ans: {}, chk: {}, start: Date.now(), done: false, ord: {} };
+  p.texts.forEach((t, ti) => t.qs.forEach((q, qi) => { if(q.t === "mcq") PP.ord[ti + "-" + qi] = shuffle(q.o.map((o, k) => k)); if(q.t === "order") PP.ord[ti + "-" + qi] = shuffle(q.items.map((o, k) => k)); }));
+  clearInterval(PPT); if(mode === "test") PPT = setInterval(() => { const el = $("#pptime"); const left = ppLeft(); if(el) el.textContent = ppFmt(left); if(left <= 0){ clearInterval(PPT); toast("⏰ Time is up!"); finishPaper(); } }, 1000);
+  go("paper");
+}
+const ppLeft = () => PP.p.mins * 60 - Math.floor((Date.now() - PP.start) / 1000);
+const ppFmt = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+const ppNorm = s => String(s || "").toLowerCase().replace(/[“”"'‘’.,!?;:()–-]/g, " ").replace(/\s+/g, " ").trim();
+function ppMark(q, a, key){
+  if(q.t === "write") return null;
+  if(a == null) return 0;
+  if(q.t === "mcq") return a === 0 ? q.m : 0;
+  if(q.t === "copy") return q.a.some(x => ppNorm(x) === ppNorm(a)) ? q.m : 0;
+  if(q.t === "order") return a.length === q.items.length && a.every((k, i) => k === i) ? q.m : 0;
+  if(q.t === "tf"){ const right = q.s.filter((s, i) => a[i] === s[1]).length; return q.m >= 2 ? (right === q.s.length ? q.m : right >= q.s.length - 1 ? q.m - 1 : 0) : (right === q.s.length ? q.m : 0); }
+  return 0;
+}
+function ppQ(ti, qi){
+  const q = PP.p.texts[ti].qs[qi], key = ti + "-" + qi, a = PP.ans[key], shown = PP.mode === "practice" ? PP.chk[key] : PP.done, lock = shown && q.t !== "write";
+  const n = PP.p.texts.slice(0, ti).reduce((s, t) => s + t.qs.length, 0) + qi + 1, mk = ppMark(q, a, key);
+  let inp = "";
+  if(q.t === "mcq") inp = `<div class="ppopts">${PP.ord[key].map(k => `<button class="${a === k ? "on" : ""} ${shown ? (k === 0 ? "right" : a === k ? "wrong" : "") : ""}" ${lock ? "disabled" : ""} onclick="PP.ans['${key}']=${k};draw()">${esc(q.o[k])}</button>`).join("")}</div>`;
+  if(q.t === "tf") inp = `<table class="pptf"><tr><th></th><th>True</th><th>False</th></tr>${q.s.map((s, i) => { const v = a && a[i]; return `<tr class="${shown ? (v === s[1] ? "ok" : "no") : ""}"><td>${esc(s[0])}</td>${[true, false].map(b => `<td><button class="${v === b ? "on" : ""}" ${lock ? "disabled" : ""} onclick="ppTF('${key}',${i},${b})">${v === b ? "✔" : ""}</button></td>`).join("")}</tr>`; }).join("")}</table>`;
+  if(q.t === "order"){ const cur = a || []; inp = `<div class="ordl">${PP.ord[key].map(k => { const pos = cur.indexOf(k); return `<button class="ordi ${pos >= 0 ? "on" : ""} ${shown ? (pos === k ? "right" : "wrong") : ""}" ${lock ? "disabled" : ""} onclick="ppOrd('${key}',${k})"><span class="ordn">${pos >= 0 ? pos + 1 : ""}</span>${esc(q.items[k])}</button>`; }).join("")}</div>`; }
+  if(q.t === "copy") inp = `<input class="winput wide" ${lock ? "disabled" : ""} value="${esc(a || "")}" placeholder="Copy the word or phrase from the text" oninput="PP.ans['${key}']=this.value">`;
+  if(q.t === "write") inp = `<textarea class="wbox" rows="3" ${PP.done ? "disabled" : ""} placeholder="Write your answer in full sentences. Use the text." oninput="PP.ans['${key}']=this.value">${esc(a || "")}</textarea>`;
+  const fb = shown ? (q.t === "write" ? `<div class="ppfb wr">📮 ${PP.done ? "Sent to your teacher to mark." : "Your teacher will mark this one."}</div>` : `<div class="ppfb ${mk === q.m ? "ok" : mk ? "part" : "no"}">${mk === q.m ? "✅ Correct!" : mk ? `🟡 ${mk} of ${q.m} marks` : "❌ Not quite."} ${mk === q.m ? "" : q.t === "copy" ? `Answer: <b>${esc(q.a[0])}</b>` : q.t === "mcq" ? `Answer: <b>${esc(q.o[0])}</b>` : q.t === "order" ? `Right order: ${q.items.map((x, i) => `${i + 1}. ${esc(x)}`).join(" ")}` : ""}</div>`) : "";
+  return `<div class="ppq" id="q-${key}"><div class="ppqh"><span class="ppn">${n}</span><b>${esc(q.q)}</b><span class="ppm">${q.m} ${q.m === 1 ? "mark" : "marks"}</span></div>${inp}${fb}
+    ${PP.mode === "practice" && !PP.chk[key] && !PP.done ? `<button class="btn small" style="margin-top:8px" onclick="PP.chk['${key}']=1;draw()">${q.t === "write" ? "Done ✓" : "Check ✓"}</button>` : ""}</div>`;
+}
+function ppTF(key, i, b){ const a = PP.ans[key] = PP.ans[key] || []; a[i] = b; draw(); }
+function ppOrd(key, k){ const a = PP.ans[key] = PP.ans[key] || []; const p = a.indexOf(k); if(p >= 0) a.splice(p, 1); else a.push(k); draw(); }
+function paperView(){
+  if(!PP) return papersView();
+  const p = PP.p, t = p.texts[PP.ti], last = PP.ti === p.texts.length - 1;
+  if(PP.done) return paperResultView();
+  return head(esc(p.title), `${PP.mode === "test" ? "⏱️ Timed test" : "🌱 Practice"} · Text ${PP.ti + 1} of ${p.texts.length}`) + `<div class="body">
+    ${PP.mode === "test" ? `<div class="pptimer">⏱️ <span id="pptime">${ppFmt(ppLeft())}</span> left</div>` : ""}
+    <div class="pplay"><div class="card pptext"><div class="lbl">${esc(t.type)}</div><h2 style="margin:4px 0 10px">${esc(t.title)}</h2><div class="reader ${prefs.easy ? "easy" : ""}" style="font-size:${Math.max(17, prefs.size - 2)}px">${t.text.map(x => `<p>${esc(x)}</p>`).join("")}</div>
+      ${PP.mode === "practice" ? `<button class="btn ghost small" onclick="speak(${esc(JSON.stringify(t.title + '. ' + t.text.join(' ')))})">🔊 Read to me</button>` : ""}</div>
+    <div class="card ppqs"><h2 style="margin-bottom:6px">Questions</h2>${t.qs.map((q, qi) => ppQ(PP.ti, qi)).join("")}
+      <div class="row" style="gap:10px;margin-top:14px">${PP.ti ? `<button class="btn ghost" onclick="PP.ti--;go('paper')">⬅ Previous text</button>` : ""}${last ? `<button class="btn green" onclick="if(confirm('Finish the paper and see your score?'))finishPaper()">Finish ✓</button>` : `<button class="btn green" onclick="PP.ti++;go('paper')">Next text ➜</button>`}</div></div></div>
+    <button class="btn ghost" onclick="if(confirm('Leave this paper? Your answers will not be saved.')){clearInterval(PPT);PP=null;go('papers')}">Leave</button></div>`;
+}
+async function finishPaper(){
+  if(!PP || PP.done) return; clearInterval(PPT); PP.done = true;
+  const p = PP.p; let score = 0, maxAuto = 0, maxW = 0, sent = 0; const answers = [];
+  for(const [ti, t] of p.texts.entries()) for(const [qi, q] of t.qs.entries()){
+    const key = ti + "-" + qi, a = PP.ans[key];
+    if(q.t === "write"){ maxW += q.m; const v = String(a || "").trim();
+      if(v){ sent++; await db.rpc("ns_w_save", { p_kind: "paper", p_ref: `${p.id}#${key}`, p_band: WU_BAND[p.year], p_title: `${p.title} · ${t.title}`, p_prompt: `${q.q} (${q.m} ${q.m === 1 ? "mark" : "marks"})`, p_plan: [], p_body: v, p_checklist: [], p_submit: true }); }
+      answers.push({ k: key, t: "write", answered: !!v }); continue; }
+    const m = ppMark(q, a, key); score += m; maxAuto += q.m; answers.push({ k: key, t: q.t, m, max: q.m });
+  }
+  PP.res = { score, maxAuto, maxW, sent, secs: Math.round((Date.now() - PP.start) / 1000) };
+  const { error } = await db.rpc("ns_paper_save", { p_paper: p.id, p_mode: PP.mode, p_score: score, p_max_auto: maxAuto, p_max_total: maxAuto + maxW, p_written: sent, p_seconds: PP.res.secs, p_answers: answers });
+  if(error) toast("I couldn't save your score. Ask your teacher.");
+  await loadMyPapers(); await loadMyWriting(); PP.ti = 0; go("paper");
+}
+function paperResultView(){
+  const R = PP.res, pct = R.maxAuto ? Math.round(R.score / R.maxAuto * 100) : 0; speak(pct >= 80 ? "Brilliant reading!" : pct >= 50 ? "Good work!" : "Well done for finishing!");
+  return head("Paper finished!", esc(PP.p.title)) + `<div class="body"><div class="card center"><div class="confetti">${pct >= 80 ? "🏆" : pct >= 50 ? "🌟" : "💪"}</div><h2 class="big">${R.score} out of ${R.maxAuto}</h2><p class="sub">for the questions marked straight away</p>
+    ${R.maxW ? `<p class="sub">📮 ${R.sent} written ${R.sent === 1 ? "answer" : "answers"} sent to your teacher. Written questions are worth ${R.maxW} more marks.</p>` : ""}${PP.mode === "test" ? `<p class="sub">⏱️ Time taken: ${ppFmt(R.secs)}</p>` : ""}
+    <div class="row" style="gap:10px;justify-content:center;margin-top:10px"><button class="btn ghost" onclick="PP.review=!PP.review;draw()">${PP.review ? "Hide" : "👀 See"} my answers</button><button class="btn green" onclick="PP=null;go('papers')">Back to papers</button></div></div>
+    ${PP.review ? PP.p.texts.map((t, ti) => `<div class="card"><h2>${esc(t.title)}</h2>${t.qs.map((q, qi) => ppQ(ti, qi)).join("")}</div>`).join("") : ""}</div>`;
+}
+
 /* ---------- 🖋️ Writing workshop: genres (how to write, grammar, word bank, write) and picture prompts ---------- */
 let WS = null;
 function myWYear(){ const y = yearOf(me && me.grade); if(y !== null) return Math.max(0, Math.min(6, y)); const b = ns && ns.band || 6; return b <= 4 ? 0 : b <= 7 ? 1 : b <= 10 ? 2 : b <= 12 ? 3 : b <= 14 ? 4 : b <= 15 ? 5 : 6; }
@@ -740,30 +830,32 @@ async function wSave(submit, home){
   if(submit){ speak("Well done! Your writing has gone to your teacher."); WP = { done: true, title: T.title }; return go("mywriting"); }
   toast("Saved ✓"); if(home) go("home");
 }
+function wMax(x){ return x.kind === "paper" ? +((String(x.prompt).match(/\((\d) marks?\)/) || [])[1] || 2) : 2; }
+function wAnsLbl(x){ return x.kind === "paper" ? `⭐ ${x.score} / ${wMax(x)}` : `${(W_ANS[x.score] || ["", ""])[0]} ${(W_ANS[x.score] || ["", ""])[1]}`; }
 function writingCard(){
   const fresh = myW.filter(x => x.status === "marked" && !x.seen && x.kind !== "answer").length + myW.filter(x => x.status === "marked" && !x.seen && x.kind === "answer").length,
-    drafts = myW.filter(x => x.status === "draft" && x.kind !== "answer").length, sent = myW.filter(x => x.kind !== "answer" && x.status !== "draft").length;
+    drafts = myW.filter(x => x.status === "draft" && x.kind !== "answer" && x.kind !== "paper").length, sent = myW.filter(x => x.kind !== "answer" && x.kind !== "paper" && x.status !== "draft").length;
   return `<div class="card wcard"><div style="font-size:46px">✍️</div><div style="flex:1"><h2>My writing</h2><p class="sub" style="text-align:left;margin:2px 0 0">${fresh ? `<b class="wnew">${fresh} new ${fresh === 1 ? "message" : "messages"} from your teacher!</b> ` : ""}${sent} handed in${drafts ? ` · ${drafts} ${drafts === 1 ? "draft" : "drafts"} to finish` : ""}</p></div><button class="btn" onclick="WP=null;go('mywriting')">Open ➜</button></div>`;
 }
 function myWritingView(){
-  const L = myW.filter(x => x.kind !== "answer"), A = myW.filter(x => x.kind === "answer" && x.status === "marked");
+  const L = myW.filter(x => x.kind !== "answer" && x.kind !== "paper"), A = myW.filter(x => (x.kind === "answer" || x.kind === "paper") && x.status === "marked");
   const row = x => `<button class="wpiece" onclick="openPiece('${x.id}')"><span class="wst ${x.status}">${x.status === "marked" ? (x.seen ? "Marked" : "🆕 Feedback") : x.status === "submitted" ? "Handed in" : "Draft"}</span><b>${esc(x.title || "My writing")}</b><small>${x.words} words · ${new Date(x.updated_at).toLocaleDateString("en-GB")}</small></button>`;
   return head("✍️ My writing", "Your compositions and your teacher's feedback") + `<div class="body">
     ${WP && WP.done ? `<div class="card center" style="background:var(--green)"><div style="font-size:50px">📮</div><h2 class="big">Handed in!</h2><p class="sub" style="color:var(--gink)">Your teacher will read “${esc(WP.title)}” and send you feedback.</p></div>` : ""}
     ${L.length ? `<div class="card">${L.map(row).join("")}</div>` : `<div class="card center"><p class="sub">You haven't written anything yet. After you finish a reading, choose <b>Write like a writer</b>!</p></div>`}
-    ${A.length ? `<div class="card"><h2 style="margin-bottom:8px">💬 My written answers</h2>${A.map(x => `<button class="wpiece" onclick="openPiece('${x.id}')"><span class="wst marked">${(W_ANS[x.score] || ["", ""])[0]} ${(W_ANS[x.score] || ["", ""])[1]}</span><b>${esc(x.prompt)}</b><small>${esc(x.title || "")}</small></button>`).join("")}</div>` : ""}
+    ${A.length ? `<div class="card"><h2 style="margin-bottom:8px">💬 My written answers</h2>${A.map(x => `<button class="wpiece" onclick="openPiece('${x.id}')"><span class="wst marked">${wAnsLbl(x)}</span><b>${esc(x.prompt)}</b><small>${esc(x.title || "")}</small></button>`).join("")}</div>` : ""}
     <button class="btn ghost" onclick="go('home')">Back home</button></div>`;
 }
 async function openPiece(id){ const x = myW.find(r => r.id === id); if(!x) return; WP = { id }; if(x.status === "marked" && !x.seen){ db.rpc("ns_w_seen", { p_id: id }); x.seen = true; } go("wpiece"); }
 function pieceView(){
   const x = myW.find(r => r.id === WP.id); if(!x) return myWritingView();
-  const lvl = x.kind === "answer" ? W_ANS[x.score] : W_LEVELS[x.score];
-  return head(esc(x.title || "My writing"), x.kind === "answer" ? "My written answer" : "My composition") + `<div class="body">
-    ${x.status === "marked" ? `<div class="card wfeed"><div class="wlvl">${x.kind === "answer" ? lvl[0] : `<b>${lvl[0]}</b>`}</div><div><b>${x.kind === "answer" ? lvl[1] : `Level ${lvl[0]} · ${lvl[1]}`}</b>${x.comment ? `<p>💬 ${esc(x.comment)}</p>` : ""}</div></div>` : `<div class="card center"><p class="sub">${x.status === "submitted" ? "📮 Handed in. Your teacher hasn't marked it yet." : "📝 This is a draft. Finish it and hand it in!"}</p></div>`}
-    <div class="card wtask"><b>${x.kind === "answer" ? "Question" : "Task"}</b><p>${esc(x.prompt || "")}</p></div>
+  const isA = x.kind === "answer" || x.kind === "paper", lvl = x.kind === "paper" ? ["⭐", `${x.score} out of ${wMax(x)} marks`] : x.kind === "answer" ? W_ANS[x.score] : W_LEVELS[x.score];
+  return head(esc(x.title || "My writing"), isA ? "My written answer" : "My composition") + `<div class="body">
+    ${x.status === "marked" ? `<div class="card wfeed"><div class="wlvl">${isA ? lvl[0] : `<b>${lvl[0]}</b>`}</div><div><b>${isA ? lvl[1] : `Level ${lvl[0]} · ${lvl[1]}`}</b>${x.comment ? `<p>💬 ${esc(x.comment)}</p>` : ""}</div></div>` : `<div class="card center"><p class="sub">${x.status === "submitted" ? "📮 Handed in. Your teacher hasn't marked it yet." : "📝 This is a draft. Finish it and hand it in!"}</p></div>`}
+    <div class="card wtask"><b>${isA ? "Question" : "Task"}</b><p>${esc(x.prompt || "")}</p></div>
     <div class="card"><div class="wread">${esc(x.body).replace(/\n/g, "<br>")}</div></div>
-    ${x.status !== "marked" && x.kind !== "answer" ? `<button class="btn green" onclick="openWrite(writeTaskFromRow(myW.find(r=>r.id==='${x.id}')))">✏️ Keep writing</button>` : ""}
-    ${x.status === "marked" && x.kind !== "answer" ? `<button class="btn" onclick="(()=>{const r=myW.find(q=>q.id==='${x.id}');openWrite(writeTaskFromRow(r),r.body)})()">✨ Write an improved version</button>` : ""}
+    ${x.status !== "marked" && !isA ? `<button class="btn green" onclick="openWrite(writeTaskFromRow(myW.find(r=>r.id==='${x.id}')))">✏️ Keep writing</button>` : ""}
+    ${x.status === "marked" && !isA ? `<button class="btn" onclick="(()=>{const r=myW.find(q=>q.id==='${x.id}');openWrite(writeTaskFromRow(r),r.body)})()">✨ Write an improved version</button>` : ""}
     <button class="btn ghost" style="margin-top:10px" onclick="go('mywriting')">Back to my writing</button></div>`;
 }
 
