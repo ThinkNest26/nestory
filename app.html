@@ -10,6 +10,7 @@
 <script src="content.js"></script>
 <script src="qr.js"></script>
 <script src="grammar.js"></script>
+<script src="writing.js"></script>
 <style>
   .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.gcard.mine{box-shadow:0 0 0 3px #8FC9A8}.gcard a.btn{text-decoration:none}
   .homegrid{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}.stat.click{text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;font:inherit}.stat.click:hover{border-color:var(--blue)}.stat .hint{display:block;font-size:12px}
@@ -117,6 +118,13 @@
   .sn{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #EEF2F7}.sn:first-of-type{border-top:0}
   @media (max-width:860px){ .how{grid-template-columns:1fr 1fr} .hero{flex-direction:column;text-align:center} }
   @media (max-width:860px){ .stats{grid-template-columns:1fr 1fr} .grid2{grid-template-columns:1fr} .tabs{margin-left:0} .hide-sm{display:none} }
+  .wtrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.warow{padding:12px 0;border-top:1px solid var(--line)}.wq{font-weight:800;color:var(--navy);margin-top:4px}.wa{background:var(--sky2);border-radius:10px;padding:10px;margin-top:6px;font-size:16px}
+  .wfilter button{position:relative}.wfilter .n{background:#9A4022;color:#fff;border-radius:20px;padding:0 7px;font-size:12px}.wbody{font-size:18px;line-height:1.7;margin-top:8px;font-family:Georgia,serif}
+  .wchk{display:grid;gap:4px;margin-top:6px}.wchk span{color:var(--muted)}.wchk span.ok{color:var(--gink)}
+  .wlevels{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}.wlevels button{display:flex;flex-direction:column;gap:2px;align-items:center;padding:8px 4px;border-radius:12px;border:2px solid var(--line);background:#fff;text-align:center}.wlevels button b{font-size:22px;color:var(--navy)}.wlevels button span{font-weight:800;font-size:12px}.wlevels button small{font-size:10px;color:var(--muted);line-height:1.2}.wlevels button.on{border-color:var(--navy);background:var(--sky)}
+  .wquick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wquick button{font-size:12px;padding:5px 10px;border-radius:20px;background:var(--sky2);border:1px solid var(--line);color:var(--navy)}
+  .wlv{display:inline-block;font-size:12px;font-weight:900;padding:2px 9px;border-radius:20px;background:var(--sky);color:var(--navy)}.wlv.l5,.wlv.l6,.wlv.l7{background:var(--green);color:var(--gink)}.wlv.l1,.wlv.l2{background:var(--rose);color:var(--rink)}
+  @media(max-width:700px){.wlevels{grid-template-columns:repeat(4,1fr)}}
 </style>
 <style>
   .kt-wrap{margin:8px 0}
@@ -403,10 +411,57 @@ function render(){
   const alerts = S.kids.filter(k => ["down", "ready", "test", "slow"].includes(statusOf(k.id)[0])).length;
   app.innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><span class="sp"></span>${S.classes && S.classes.length && S.tab !== "school" ? `<select style="width:auto" onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}
     <button class="link" onclick="signOut()">Sign out</button></div>
-    <div class="in tabrow"><div class="tabs">${[["start", "🏠 Home"], ...(S.schoolRole === "admin" ? [["school", "🏫 Whole school"]] : []), ["class", "📋 My class"], ["alerts", `🔔 Alerts${alerts ? `<span class="n">${alerts}</span>` : ""}`], ["progress", "📈 Tracker"], ["grammar", "✏️ Grammar"], ["children", "🧒 Children"], ["guides", "📚 Guides"]].map(([k, l]) => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${l}</button>`).join("")}</div></div></div>
-    <div class="main">${S.error ? `<div class="err">⚠️ ${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">🐣<br><br>Start with the 🏠 Start here tab to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView })[S.tab]()}</div>
+    <div class="in tabrow"><div class="tabs">${[["start", "🏠 Home"], ...(S.schoolRole === "admin" ? [["school", "🏫 Whole school"]] : []), ["class", "📋 My class"], ["alerts", `🔔 Alerts${alerts ? `<span class="n">${alerts}</span>` : ""}`], ["progress", "📈 Tracker"], ["grammar", "✏️ Grammar"], ["writing", "✍️ Writing"], ["children", "🧒 Children"], ["guides", "📚 Guides"]].map(([k, l]) => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${l}</button>`).join("")}</div></div></div>
+    <div class="main">${S.error ? `<div class="err">⚠️ ${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">🐣<br><br>Start with the 🏠 Start here tab to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView })[S.tab]()}</div>
     ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}`;
 }
+/* ---------- ✍️ Writing: mark compositions and written answers ---------- */
+async function loadWriting(force){
+  if(!S.cls) return; if(!force && S.wr && S.wrCls === S.cls.id) return;
+  S.wrCls = S.cls.id; S.wr = null; const { data, error } = await db.rpc("ns_w_class", { p_class: S.cls.id });
+  S.wr = error ? [] : (data || []); if(error) S.error = "Couldn't load the writing. Has nest-writing.sql been run?"; if(S.tab === "writing") render();
+}
+function wName(x){ return esc(x.first_name + (x.last_name ? " " + x.last_name : "")); }
+function writingView(){
+  if(!S.wr || S.wrCls !== S.cls.id){ loadWriting(); return `<div class="card empty">Loading the children's writing…</div>`; }
+  const f = S.wrf || "mark", comp = S.wr.filter(x => x.kind !== "answer" && x.kind !== "paper"), ans = S.wr.filter(x => x.kind === "answer" || x.kind === "paper");
+  const toMark = comp.filter(x => x.status === "submitted"), aToMark = ans.filter(x => x.status === "submitted");
+  const marked = comp.filter(x => x.status === "marked");
+  const chip = (k, l, n) => `<button class="${f === k ? "on" : ""}" onclick="S.wrf='${k}';render()">${l}${n ? ` <span class="n">${n}</span>` : ""}</button>`;
+  let body = "";
+  if(f === "mark") body = toMark.length ? toMark.map(x => `<div class="wtrow"><div><b>${wName(x)}</b><div class="hint">${esc(x.title || "")} · ${x.words} words · ${bandName(x.band)} band · ${fmtDate(x.updated_at)}</div></div><button class="btn small" onclick="S.wm='${x.id}';render()">Read and mark ➜</button></div>`).join("") : `<div class="empty">🎉 Nothing waiting. New compositions appear here when children hand them in.</div>`;
+  if(f === "ans") body = aToMark.length ? aToMark.map(x => `<div class="warow" id="wa-${x.id}"><div class="hint"><b>${wName(x)}</b> · ${esc(x.title || "")}</div><div class="wq">❓ ${esc(x.prompt || "")}</div><div class="wa">${esc(x.body)}</div>
+      <div class="row" style="gap:6px;margin-top:8px">${[2, 1, 0].map(s => `<button class="btn small ${s === 2 ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${W_ANS[s][0]} ${W_ANS[s][1]}</button>`).join("")}<input placeholder="Optional comment" id="wc-${x.id}" style="flex:1;min-width:160px"></div></div>`).join("") : `<div class="empty">🎉 No written answers waiting.</div>`;
+  if(f === "done") body = marked.length ? marked.map(x => `<div class="wtrow"><div><b>${wName(x)}</b> <span class="wlv l${x.score}">Level ${x.score}</span><div class="hint">${esc(x.title || "")} · ${x.words} words · ${fmtDate(x.marked_at || x.updated_at)}${x.seen ? " · seen ✓" : ""}</div></div><button class="btn small soft" onclick="S.wm='${x.id}';render()">Open</button></div>`).join("") : `<div class="empty">Nothing marked yet.</div>`;
+  if(f === "kids"){ const byKid = {}; comp.filter(x => x.status === "marked").forEach(x => (byKid[x.student_id] = byKid[x.student_id] || []).push(x.score));
+    body = `<table class="codes"><tr><th style="text-align:left">Child</th><th>Pieces marked</th><th>Latest level</th><th>Average</th></tr>${S.kids.map(k => { const s = byKid[k.id] || [], last = comp.find(x => x.student_id === k.id && x.status === "marked");
+      return `<tr><td>${esc(k.first_name)} ${esc(k.last_name || "")}</td><td style="text-align:center">${s.length}</td><td style="text-align:center">${last ? `<span class="wlv l${last.score}">${last.score}</span>` : "–"}</td><td style="text-align:center">${s.length ? (s.reduce((a, b) => a + b, 0) / s.length).toFixed(1) : "–"}</td></tr>`; }).join("")}</table>`; }
+  return `<div class="card"><div class="row between"><h2>✍️ Writing · ${esc(S.cls.name)}</h2><button class="btn soft small" onclick="loadWriting(true)">↻ Refresh</button></div>
+    <p class="hint">Children write after their readings and in the Writing section. Mark each composition on the 1–7 scale and add a comment. Written comprehension answers are marked Correct, Partly or Not yet.</p>
+    <div class="tabs wfilter" style="margin:12px 0">${chip("mark", "📥 Compositions to mark", toMark.length)}${chip("ans", "💬 Written answers", aToMark.length)}${chip("done", "✅ Marked", 0)}${chip("kids", "🧒 By child", 0)}</div>${body}</div>
+    ${S.wm ? wMarkModal() : ""}`;
+}
+function wMarkModal(){
+  const x = (S.wr || []).find(r => r.id === S.wm); if(!x) return "";
+  const sc = S.wsc != null ? S.wsc : x.score, plan = (x.plan || []).filter(p => p.a), chk = x.checklist || [];
+  const quick = ["Great opening that hooks the reader!", "Lovely descriptive vocabulary.", "Next step: check capital letters and full stops.", "Next step: use paragraphs for each new idea.", "Next step: join ideas with because, when or if.", "Next step: add more detail to your ending.", "Next step: vary how your sentences start."];
+  return `<div class="modal" onclick="if(event.target===this){S.wm=null;S.wsc=null;render()}"><div class="box">
+    <div class="row between" style="margin-bottom:10px"><h1>${wName(x)}</h1><button class="btn soft small" onclick="S.wm=null;S.wsc=null;render()">Close</button></div>
+    <div class="card"><div class="lbl">${esc(x.title || "")} · ${bandName(x.band)} band · ${x.words} words</div><p style="margin-top:6px;font-weight:700">${esc(x.prompt || "")}</p></div>
+    ${plan.length ? `<div class="card"><div class="lbl">Plan</div>${plan.map(p => `<div style="margin-top:4px"><b>${esc(p.q)}:</b> ${esc(p.a)}</div>`).join("")}</div>` : ""}
+    <div class="card"><div class="lbl">Writing</div><div class="wbody">${esc(x.body).replace(/\n/g, "<br>")}</div></div>
+    ${chk.length ? `<div class="card"><div class="lbl">The child's checklist</div><div class="wchk">${chk.map(c => `<span class="${c.ok ? "ok" : ""}">${c.ok ? "✅" : "⬜"} ${esc(c.c)}</span>`).join("")}</div></div>` : ""}
+    <div class="card"><div class="lbl">Level</div><div class="wlevels">${W_LEVELS.slice(1).map(([n, name, d]) => `<button class="${sc == n ? "on" : ""}" onclick="S.wsc=${n};render()"><b>${n}</b><span>${name}</span><small>${d}</small></button>`).join("")}</div>
+      <div class="lbl" style="margin-top:12px">Comment for the child</div><textarea id="wcm" rows="3" style="width:100%">${esc(x.comment || "")}</textarea>
+      <div class="wquick">${quick.map(q => `<button onclick="const t=$('#wcm');t.value=(t.value?t.value+' ':'')+${esc(JSON.stringify(q))}">${esc(q)}</button>`).join("")}</div>
+      <button class="btn" style="margin-top:12px" onclick="markComp('${x.id}')">💾 Save mark and send to the child</button></div></div></div>`;
+}
+async function markComp(id){ const sc = S.wsc != null ? S.wsc : ((S.wr || []).find(r => r.id === id) || {}).score; if(!sc){ toast("Choose a level from 1 to 7"); return; }
+  const { error } = await db.rpc("ns_w_mark", { p_id: id, p_score: sc, p_comment: $("#wcm").value }); if(error){ toast("Couldn't save: " + error.message); return; }
+  toast("Marked ✓ The child will see your feedback."); S.wm = null; S.wsc = null; await loadWriting(true); }
+async function markAns(id, s){ const c = $("#wc-" + id); const { error } = await db.rpc("ns_w_mark", { p_id: id, p_score: s, p_comment: c ? c.value : "" }); if(error){ toast("Couldn't save: " + error.message); return; }
+  toast(W_ANS[s][0] + " Marked"); await loadWriting(true); }
+
 /* ---------- grammar quizzes: set topics and track results ---------- */
 const gBestOf = (sid, topic) => { const r = (S.gram || []).filter(x => x.student_id === sid && x.topic === topic); return r.length ? Math.max(...r.map(x => x.score)) : null; };
 const gLevel = sc => sc == null ? "" : sc >= 80 ? "ok" : sc >= 60 ? "mid" : "low";
