@@ -11,6 +11,7 @@
 <script src="qr.js"></script>
 <script src="grammar.js"></script>
 <script src="writing.js"></script>
+<script src="scenes.js"></script>
 <style>
   .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.gcard.mine{box-shadow:0 0 0 3px #8FC9A8}.gcard a.btn{text-decoration:none}
   .homegrid{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}.stat.click{text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;font:inherit}.stat.click:hover{border-color:var(--blue)}.stat .hint{display:block;font-size:12px}
@@ -125,6 +126,7 @@
   .wquick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wquick button{font-size:12px;padding:5px 10px;border-radius:20px;background:var(--sky2);border:1px solid var(--line);color:var(--navy)}
   .wlv{display:inline-block;font-size:12px;font-weight:900;padding:2px 9px;border-radius:20px;background:var(--sky);color:var(--navy)}.wlv.l5,.wlv.l6,.wlv.l7{background:var(--green);color:var(--gink)}.wlv.l1,.wlv.l2{background:var(--rose);color:var(--rink)}
   @media(max-width:700px){.wlevels{grid-template-columns:repeat(4,1fr)}}
+  .scbig{width:100%;height:auto;border-radius:12px;display:block}
 </style>
 <style>
   .kt-wrap{margin:8px 0}
@@ -447,7 +449,7 @@ function wMarkModal(){
   const quick = ["Great opening that hooks the reader!", "Lovely descriptive vocabulary.", "Next step: check capital letters and full stops.", "Next step: use paragraphs for each new idea.", "Next step: join ideas with because, when or if.", "Next step: add more detail to your ending.", "Next step: vary how your sentences start."];
   return `<div class="modal" onclick="if(event.target===this){S.wm=null;S.wsc=null;render()}"><div class="box">
     <div class="row between" style="margin-bottom:10px"><h1>${wName(x)}</h1><button class="btn soft small" onclick="S.wm=null;S.wsc=null;render()">Close</button></div>
-    <div class="card"><div class="lbl">${esc(x.title || "")} · ${bandName(x.band)} band · ${x.words} words</div><p style="margin-top:6px;font-weight:700">${esc(x.prompt || "")}</p></div>
+    <div class="card">${(() => { const m = String(x.ref || "").match(/^pic:(\w+)/); return m && typeof sceneSVG === "function" ? `<div style="max-width:420px;margin-bottom:10px">${sceneSVG(m[1], "scbig")}</div>` : ""; })()}<div class="lbl">${esc(x.title || "")} · ${bandName(x.band)} band · ${x.words} words</div><p style="margin-top:6px;font-weight:700">${esc(x.prompt || "")}</p></div>
     ${plan.length ? `<div class="card"><div class="lbl">Plan</div>${plan.map(p => `<div style="margin-top:4px"><b>${esc(p.q)}:</b> ${esc(p.a)}</div>`).join("")}</div>` : ""}
     <div class="card"><div class="lbl">Writing</div><div class="wbody">${esc(x.body).replace(/\n/g, "<br>")}</div></div>
     ${chk.length ? `<div class="card"><div class="lbl">The child's checklist</div><div class="wchk">${chk.map(c => `<span class="${c.ok ? "ok" : ""}">${c.ok ? "✅" : "⬜"} ${esc(c.c)}</span>`).join("")}</div></div>` : ""}
