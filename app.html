@@ -118,10 +118,54 @@
   @media (max-width:860px){ .how{grid-template-columns:1fr 1fr} .hero{flex-direction:column;text-align:center} }
   @media (max-width:860px){ .stats{grid-template-columns:1fr 1fr} .grid2{grid-template-columns:1fr} .tabs{margin-left:0} .hide-sm{display:none} }
 </style>
+<style>
+  .kt-wrap{margin:8px 0}
+  table.kt{width:100%;border-collapse:collapse}
+  table.kt th{text-align:left;font-size:13px;padding:4px 6px;color:inherit;opacity:.8}
+  table.kt th small{font-weight:400}
+  table.kt td{padding:3px 4px}
+  table.kt input{width:100%;box-sizing:border-box;margin:0}
+  .kt-x{border:0;background:transparent;font-size:16px;cursor:pointer;opacity:.6;padding:4px 8px}
+  .kt-x:hover{opacity:1}
+  .kt-add{margin-top:6px;border:1.5px dashed currentColor;background:transparent;border-radius:999px;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer;opacity:.85}
+  .kt-hint{font-size:12.5px;opacity:.7;margin:6px 0 0}
+</style>
 </head>
 <body>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
+<script>
+/* Add-children table (same layout as Nestopia): Student ID · First name · Last name.
+   Teachers can also paste three columns from Excel (ID, first name, last name) into any box. */
+(function(){
+  const ea = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const row = v => { v = v || ["", "", ""]; return `<tr><td><input class="kt-n" value="${ea(v[0])}" placeholder="e.g. 20145" aria-label="Student ID"></td><td><input class="kt-f" value="${ea(v[1])}" aria-label="First name"></td><td><input class="kt-l" value="${ea(v[2])}" aria-label="Last name"></td><td><button type="button" class="kt-x" aria-label="Remove this row" onclick="this.closest('tr').remove()">✕</button></td></tr>`; };
+  window.kidTable = (id, n) => `<div class="kt-wrap"><table class="kt" id="${id}"><thead><tr><th>Student ID <small>(optional)</small></th><th>First name</th><th>Last name</th><th></th></tr></thead><tbody>${Array.from({ length: n || 3 }, () => row()).join("")}</tbody></table>
+    <button type="button" class="kt-add" onclick="kidTableAdd('${id}')">+ Add student</button>
+    <p class="kt-hint">The student ID links a child to Nestopia, if your school uses it. Tip: you can paste a list from Excel (Student ID, First name, Last name) into the first box.</p></div>`;
+  window.kidTableAdd = id => { const tb = document.querySelector("#" + id + " tbody"); tb.insertAdjacentHTML("beforeend", row()); tb.lastElementChild.querySelector("input").focus(); };
+  window.kidTableRead = id => {
+    const rows = [...document.querySelectorAll("#" + id + " tbody tr")].map(tr => ({
+      ext_ref: tr.querySelector(".kt-n").value.trim() || null,
+      first_name: tr.querySelector(".kt-f").value.replace(/\s+/g, " ").trim().slice(0, 40),
+      last_name: tr.querySelector(".kt-l").value.replace(/\s+/g, " ").trim().slice(0, 60) || null })).filter(r => r.ext_ref || r.first_name || r.last_name);
+    const bad = rows.filter(r => !r.first_name || !r.last_name), nums = rows.map(r => (r.ext_ref || "").toLowerCase()).filter(Boolean);
+    return { rows, bad, dupe: nums.find((n, k) => nums.indexOf(n) !== k) || null };
+  };
+  document.addEventListener("paste", e => {
+    const inp = e.target; if (!inp || !inp.closest || !inp.closest("table.kt")) return;
+    const t = (e.clipboardData || window.clipboardData).getData("text"); if (!/[\t\n]/.test(t)) return;
+    e.preventDefault();
+    let tr = inp.closest("tr"); const tb = tr.parentNode;
+    t.replace(/\r/g, "").split("\n").filter(l => l.trim()).forEach((l, i) => {
+      if (i > 0) { tr = tr.nextElementSibling || (tb.insertAdjacentHTML("beforeend", row()), tb.lastElementChild); }
+      const c = l.split("\t").map(x => x.trim());
+      const v = c.length >= 3 ? [c[0], c[1], c[2]] : c.length === 2 ? ["", c[0], c[1]] : ["", c[0], ""];
+      tr.querySelector(".kt-n").value = v[0]; tr.querySelector(".kt-f").value = v[1]; tr.querySelector(".kt-l").value = v[2];
+    });
+  });
+})();
+</script>
 <script>
 /* ===== CONFIG: the shared ThinkNest Supabase project (public values) ===== */
 const SUPABASE_URL = "https://zmncqutjtgwxlvrdgwiq.supabase.co";
@@ -203,7 +247,7 @@ async function loadClasses(){
 async function openClass(id, first){
   S.cls = S.classes.find(c => c.id === id); localStorage.setItem("ns_class", id); S.kid = null;
   const [k, r, t, rd, m, lg, gq, gst] = await Promise.all([
-    db.from("students").select("id, first_name, picture, ext_ref").eq("class_id", id).order("first_name"),
+    db.from("students").select("id, first_name, last_name, picture, ext_ref").eq("class_id", id).order("first_name"),
     db.from("ns_readers").select("*").eq("class_id", id),
     db.from("ns_tests").select("*").eq("class_id", id).order("created_at"),
     db.from("ns_reads").select("id, student_id, band, text_id, comp, grammar, score, seconds, answers, created_at").eq("class_id", id).order("created_at"),
@@ -285,10 +329,13 @@ async function addClass(){
   toast("Class created ✓"); S.classes.push(data); if(S.tab !== "start") S.tab = "children"; openClass(data.id);
 }
 async function addKids(fromWiz){
-  const box = $(fromWiz ? "#wnk" : "#nk"); const names = (box ? box.value : "").split(/\n|,/).map(n => n.trim()).filter(Boolean).slice(0, 60);
-  if(!names.length){ toast("Type at least one name"); return; }
+  const t = kidTableRead(fromWiz ? "wkt" : "nkt");
+  if(t.bad.length){ toast("Every child needs a first name and a last name"); return; }
+  if(t.dupe){ toast("Two children have the same student ID (" + t.dupe + ")"); return; }
+  if(!t.rows.length){ toast("Type at least one child"); return; }
   const used = S.kids.map(k => k.picture);
-  const rows = names.map(n => { const free = PICTURES.filter(p => !used.includes(p)), pool = free.length ? free : PICTURES, pic = pool[Math.floor(Math.random() * pool.length)]; used.push(pic); return { class_id: S.cls.id, first_name: n.slice(0, 40), picture: pic }; });
+  const rows = t.rows.slice(0, 60).map(x => { const free = PICTURES.filter(p => !used.includes(p)), pool = free.length ? free : PICTURES, pic = pool[Math.floor(Math.random() * pool.length)]; used.push(pic);
+    return { class_id: S.cls.id, first_name: x.first_name, last_name: x.last_name, ext_ref: x.ext_ref, picture: pic }; });
   const { data, error } = await db.from("students").insert(rows).select("id"); if(error){ S.error = errMsg(error); return render(); }
   toast(`${rows.length} added ✓`); S.wiz = { step: 3, only: (data || []).map(x => x.id) }; await openClass(S.cls.id);
 }
@@ -308,8 +355,8 @@ function wizView(){
     <label style="margin-top:10px">Year group</label><select id="wcg">${GRADES.map(g => `<option>${g}</option>`).join("")}</select>
     <div class="row" style="margin-top:16px"><button class="btn" onclick="wizCreate()">Next: add children ➜</button></div>
     <p class="hint" style="margin-top:10px">Classes you already have in WonderNest are already here, with the same children. Choose them from the class menu at the top.</p>`;
-  if(W.step === 2) body = `<h2>Add the children in ${esc(S.cls.name)}</h2><label>Type one first name per line</label><textarea id="wnk" rows="8" placeholder="Layla&#10;Omar&#10;Sara"></textarea>
-    <p class="hint" style="margin-top:6px">You can paste a list from Excel or Word. Each child gets their own reading code straight away.</p>
+  if(W.step === 2) body = `<h2>Add the children in ${esc(S.cls.name)}</h2>${kidTable("wkt", 5)}
+    <p class="hint" style="margin-top:6px">Each child gets their own reading code straight away.</p>
     <div class="row" style="margin-top:14px"><button class="btn" onclick="addKids(true)">Next: get their codes ➜</button></div>`;
   if(W.step === 3){ const K = S.kids.filter(k => !W.only || W.only.includes(k.id)), url = readUrl();
     body = `<h2>🎉 ${K.length} ${K.length === 1 ? "child is" : "children are"} ready</h2><p class="hint" style="margin-bottom:12px">Each child has their own reading code. Print the cards and give one to each child. On an iPad, they point the camera at their QR code and they're in.</p>
@@ -378,7 +425,7 @@ function grammarView(){
   const rows = T.map((t, i) => { const st = stats(t);
     return `<tr><td><b>${i + 1}. ${esc(t.title)}</b><br><span class="hint">${esc(t.nc)}</span></td><td style="white-space:nowrap">${st.done}/${K.length}</td><td>${st.avg == null ? "–" : `<span class="gpill ${gLevel(st.avg)}">${st.avg}%</span>`}</td>
       <td style="text-align:right;white-space:nowrap">${isSet(t.id) ? `<span class="chip" style="background:var(--green)">✓ Set</span> <button class="link" onclick="toggleGSet('${t.id}', false)">Remove</button>` : `<button class="btn small soft" onclick="toggleGSet('${t.id}', true)">Set for class</button>`}</td></tr>`; }).join("");
-  const grid = `<table class="ggridt"><tr><th>Child</th>${T.map((t, i) => `<th title="${esc(t.title)}">${i + 1}</th>`).join("")}</tr>${K.map(k => `<tr><td><b>${esc(k.picture)} ${esc(k.first_name)}</b></td>${T.map(t => { const v = gBestOf(k.id, t.id); return `<td><span class="gcell ${gLevel(v)}">${v == null ? "·" : v}</span></td>`; }).join("")}</tr>`).join("")}</table>`;
+  const grid = `<table class="ggridt"><tr><th>Child</th>${T.map((t, i) => `<th title="${esc(t.title)}">${i + 1}</th>`).join("")}</tr>${K.map(k => `<tr><td><b>${esc(k.picture)} ${esc(k.first_name)}${k.last_name ? " " + esc(k.last_name) : ""}</b></td>${T.map(t => { const v = gBestOf(k.id, t.id); return `<td><span class="gcell ${gLevel(v)}">${v == null ? "·" : v}</span></td>`; }).join("")}</tr>`).join("")}</table>`;
   const gapTopics = T.map(t => [t, stats(t)]).filter(([t, st]) => st.gaps.length && (st.gaps.length >= 3 || st.gaps.length / Math.max(1, st.done) >= 0.3));
   const support = K.map(k => [k, T.filter(t => { const v = gBestOf(k.id, t.id); return v != null && v < 60; })]).filter(([k, g]) => g.length >= 2);
   const notDone = T.filter(t => isSet(t.id)).map(t => [t, K.filter(k => !(S.gram || []).some(x => x.student_id === k.id && x.topic === t.id && x.created_at >= ((S.gset || []).find(z => z.topic === t.id) || {}).set_at))]).filter(([t, n]) => n.length);
@@ -618,8 +665,8 @@ async function saveDates(){
 function childrenView(){
   return `<div class="grid2"><div>${S.cls ? `<div class="card"><div class="row between"><div class="lbl">${esc(S.cls.name)} · reading codes</div>${S.kids.length ? `<button class="btn small" onclick="printCards()">🖨️ Print all cards</button>` : ""}</div>
       <p class="hint" style="margin:6px 0 12px">Each child has their own code and QR card. Children scan the QR code with the iPad camera, or type their code at <b>nestory.thinknest.education/read.html</b>. Keep the cards safe. If a card is lost, give that child a new code: the old one stops working.</p>
-      ${S.kids.length ? `<table class="codes">${S.kids.map(k => `<tr><td><b>${esc(k.picture)} ${esc(k.first_name)}</b></td><td class="mono">${esc(S.codes[k.id] || "…")}</td><td style="text-align:right;white-space:nowrap"><button class="link" onclick="printCards('${k.id}')">🖨️ Card</button> · <button class="link" onclick="newCode('${k.id}')">🔄 New code</button></td></tr>`).join("")}</table>` : `<p class="hint">No children yet.</p>`}</div>
-    <div class="card"><div class="lbl">Add children to ${esc(S.cls.name)}</div><textarea id="nk" rows="5" placeholder="One first name per line"></textarea><button class="btn" style="margin-top:10px" onclick="addKids()">＋ Add children</button><p class="hint" style="margin-top:8px">Each child gets their own reading code. Print their card afterwards.</p></div>` : ""}</div>
+      ${S.kids.length ? `<table class="codes">${S.kids.map(k => `<tr><td><b>${esc(k.picture)} ${esc(k.first_name)}${k.last_name ? " " + esc(k.last_name) : ""}</b></td><td class="mono">${esc(S.codes[k.id] || "…")}</td><td style="text-align:right;white-space:nowrap"><button class="link" onclick="printCards('${k.id}')">🖨️ Card</button> · <button class="link" onclick="newCode('${k.id}')">🔄 New code</button></td></tr>`).join("")}</table>` : `<p class="hint">No children yet.</p>`}</div>
+    <div class="card"><div class="lbl">Add children to ${esc(S.cls.name)}</div>${kidTable("nkt", 3)}<button class="btn" style="margin-top:10px" onclick="addKids()">＋ Add children</button><p class="hint" style="margin-top:8px">Each child gets their own reading code. Print their card afterwards.</p></div>` : ""}</div>
     <div><div class="card"><div class="lbl">Create a class</div><p class="hint" style="margin-bottom:10px">Name your class, add the children, and get their codes in three quick steps.</p><button class="btn" onclick="newClass()">＋ New class</button>
       <p class="hint" style="margin-top:10px">Classes you already have in WonderNest appear here automatically, with the same children.</div></div></div>`;
 }
