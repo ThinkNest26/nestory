@@ -11,6 +11,7 @@
 <script src="content.js"></script>
 <script src="grammar.js"></script>
 <script src="writing.js"></script>
+<script src="writing-units.js"></script>
 <style>
   :root{--navy:#44546F;--ink:#2E3A4F;--blue:#7FA8DA;--blue2:#5F8FCB;--sky:#E3EDF8;--sky2:#F5F9FD;--green:#E2F1E8;--green2:#8FC9A8;--gink:#2D6248;--muted:#6B7689;--line:#DCE6F2}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -101,6 +102,10 @@
   .wpiece{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;width:100%;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:#fff;margin-bottom:8px}.wpiece b{flex:1;color:var(--ink)}.wpiece small{width:100%;color:var(--muted)}
   .wst{font-size:13px;font-weight:900;padding:3px 10px;border-radius:20px;background:var(--sky);color:var(--navy)}.wst.marked{background:var(--green);color:#2D6248}.wst.draft{background:#FFF4DE;color:#8A5A12}
   .wfeed{display:flex;gap:14px;align-items:center;background:var(--green)}.wlvl{flex:none;width:64px;height:64px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;color:#2D6248}.wfeed p{margin-top:4px;font-size:18px;color:var(--ink)}
+  .wmodel p{margin-bottom:10px}.wnotice{background:#F5F9FD}.wnotice div{font-weight:700;margin-top:6px;color:var(--ink)}
+  .wbank{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.wbank span{font-weight:900;color:var(--navy);font-size:15px}.wbank button{padding:6px 12px;border-radius:20px;background:#FFF4DE;border:1px solid #F3D9A6;color:#8A5A12;font-weight:800;font-size:15px}
+  .wyears{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.wyears button{padding:8px 14px;border-radius:20px;background:#fff;border:2px solid var(--line);font-weight:900;color:var(--muted)}.wyears button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .wunits{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:14px}.wunit{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px;border-radius:18px;background:#fff;border:2px solid var(--line);text-align:center}.wunit .wui{font-size:44px}.wunit b{font-size:18px;color:var(--navy)}.wunit small{color:var(--muted);font-weight:700}
 </style>
 </head>
 <body>
@@ -175,7 +180,7 @@ const SCREENS = {
     <div class="card"><h2 class="big">What's your reading code?</h2><p class="sub">It's on your Nestory card. Or point the iPad camera at the QR code on your card.</p>
     <input class="code" id="cc" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TIGER-4782" onkeydown="if(event.key==='Enter')$('#go').click()">
     <button class="btn" id="go" style="margin-top:14px" onclick="codeLogin($('#cc').value)">Let's go ➜</button><p class="msg"></p></div></div>`,
-  home: homeView, write: writeView, mywriting: myWritingView, wpiece: pieceView, grammar: grammarView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, intro: introView, assess: assessView, early: earlyView, test: testView, read: readView, check: checkView, result: resultView
+  home: homeView, workshop: workshopView, write: writeView, mywriting: myWritingView, wpiece: pieceView, grammar: grammarView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, intro: introView, assess: assessView, early: earlyView, test: testView, read: readView, check: checkView, result: resultView
 };
 function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)(); }
 
@@ -188,6 +193,7 @@ function homeView(){
     ${b ? `<div class="card"><div class="bandcard"><div class="dot" style="background:${bandColour(b)}"></div><div><small>I'm ${aBand(b)}</small><b>${bandName(b)} reader</b><small>${reads.length} ${reads.length === 1 ? "reading" : "readings"} done</small></div></div>${bandPath(b)}</div>` : ""}
     ${b && !needTest ? journeyCard() : ""}
     ${b === 20 && !needTest ? `<div class="card center" style="background:#F3F6FA"><div style="font-size:40px">💎</div><h2 class="big">You've reached the top band!</h2><p class="sub">Diamond is the highest band in Nestory. Every book here is a challenge worth taking.</p></div>` : ""}
+    ${b && !needTest ? workshopCard() : ""}
     ${b && !needTest ? writingCard() : ""}
     ${b && !needTest ? grammarCard() : ""}
     ${b && !needTest ? nextStepCard() : ""}
@@ -636,22 +642,26 @@ function nextDeep(){ RD.di++; RD.picked = null; RD.order = null; RD.ord = []; RD
 function openWrite(task, seed){
   const old = myW.find(x => x.kind === task.kind && x.ref === task.ref && x.status !== "marked");
   const planA = old && Array.isArray(old.plan) ? old.plan : [], chk = old && Array.isArray(old.checklist) ? old.checklist : [];
-  W = { task, plan: task.plan.map(q => { const f = planA.find(p => p.q === q); return f ? f.a : ""; }), body: old ? old.body : seed || "", check: task.check.map(c => { const f = chk.find(x => x.c === c); return !!(f && f.ok); }), status: old ? old.status : "new", step: (old && old.body) || seed ? "write" : "plan" };
+  W = { task, plan: task.plan.map(q => { const f = planA.find(p => p.q === q); return f ? f.a : ""; }), body: old ? old.body : seed || "", check: task.check.map(c => { const f = chk.find(x => x.c === c); return !!(f && f.ok); }), status: old ? old.status : "new", step: (old && old.body) || seed ? "write" : task.model ? "model" : "plan" };
   go("write");
 }
-function writeTaskFromRow(r){ return { kind: r.kind, ref: r.ref, band: r.band, title: r.title, prompt: r.prompt, plan: (r.plan || []).map(p => p.q), check: (r.checklist || []).map(c => c.c), target: wTarget(r.band || 5) }; }
+function writeTaskFromRow(r){ if(r.kind === "unit" && WU_BY_ID[r.ref]) return unitTask(WU_BY_ID[r.ref]); return { kind: r.kind, ref: r.ref, band: r.band, title: r.title, prompt: r.prompt, plan: (r.plan || []).map(p => p.q), check: (r.checklist || []).map(c => c.c), target: wTarget(r.band || 5) }; }
 function wSync(){ document.querySelectorAll("[data-wp]").forEach(el => W.plan[+el.dataset.wp] = el.value); const b = $("#wb"); if(b) W.body = b.value; }
 function writeView(){
   const T = W.task, early = (T.band || 5) <= 4, n = wWords(W.body), pct = Math.min(100, Math.round(n / T.target * 100));
-  const steps = [["plan", "1 · Plan"], ["write", "2 · Write"], ["check", "3 · Check"]];
+  const steps = T.model ? [["model", "1 · Read"], ["plan", "2 · Plan"], ["write", "3 · Write"], ["check", "4 · Check"]] : [["plan", "1 · Plan"], ["write", "2 · Write"], ["check", "3 · Check"]];
   let h = head(esc(T.title), early ? "Write with an adult" : "Plan, write, check") + `<div class="body"><div class="wsteps">${steps.map(([k, l]) => `<button class="${W.step === k ? "on" : ""}" onclick="wSync();W.step='${k}';draw()">${l}</button>`).join("")}</div>
     <div class="card wtask"><b>Your task</b><p>${esc(T.prompt)}</p>${early ? `<p class="sub" style="text-align:left;margin:4px 0 0">👩‍🏫 Say your sentence out loud first. An adult can help you write it.</p>` : `<p class="sub" style="text-align:left;margin:4px 0 0">🎯 Aim for about ${T.target} words.</p>`}</div>`;
+  if(W.step === "model") h += `<div class="card"><div class="lbl">📖 Read like a writer</div><h2 style="margin:6px 0 10px">${esc(T.model.title)}</h2><div class="reader wmodel ${prefs.easy || early ? "easy" : ""}" style="font-size:${prefs.size}px">${T.model.text.map(p => `<p>${esc(p)}</p>`).join("")}</div>
+      <button class="btn ghost" style="margin-top:8px" onclick="speak(${esc(JSON.stringify(T.model.title + ". " + T.model.text.join(" ")))})">🔊 Read it to me</button></div>
+      <div class="card wnotice"><h2 style="margin-bottom:8px">🔍 What did the writer do?</h2>${T.model.notice.map(n => `<div>⭐ ${esc(n)}</div>`).join("")}<p class="sub" style="text-align:left;margin-top:10px">Try to do the same in your writing!</p>
+      <button class="btn green" style="margin-top:10px" onclick="W.step='plan';draw()">Plan my writing ➜</button></div>`;
   if(W.step === "plan") h += `<div class="card"><h2 style="margin-bottom:10px">📝 Plan your ideas</h2><p class="sub" style="text-align:left">Write a few words for each box. These are notes, not sentences.</p>
       ${T.plan.map((q, i) => `<label class="wlab">${esc(q)}</label><input class="winput wide" data-wp="${i}" value="${esc(W.plan[i] || "")}" oninput="W.plan[${i}]=this.value">`).join("")}
       <button class="btn green" style="margin-top:14px" onclick="wSync();W.step='write';draw()">Start writing ➜</button></div>`;
   if(W.step === "write") h += `${W.plan.some(x => x) ? `<div class="card wplanmini"><b>My plan</b>${T.plan.map((q, i) => W.plan[i] ? `<div><span>${esc(q)}</span> ${esc(W.plan[i])}</div>` : "").join("")}</div>` : ""}
       <div class="card"><textarea class="wbox big" id="wb" rows="${early ? 4 : 14}" placeholder="Start writing here…" oninput="W.body=this.value;wCount()">${esc(W.body)}</textarea>
-      <div class="wcount"><span id="wn">${n} words</span><div class="prog"><i id="wpb" style="width:${pct}%"></i></div></div>
+      ${T.bank ? `<div class="wbank"><span>💡 Word bank:</span>${T.bank.map(w => `<button onclick="wInsert(${esc(JSON.stringify(w))})">${esc(w)}</button>`).join("")}</div>` : ""}<div class="wcount"><span id="wn">${n} words</span><div class="prog"><i id="wpb" style="width:${pct}%"></i></div></div>
       <div class="row" style="gap:10px;margin-top:12px"><button class="btn ghost" onclick="wSave(false)">💾 Save my draft</button><button class="btn green" onclick="wSync();W.step='check';draw()">Check my writing ➜</button></div></div>`;
   if(W.step === "check") h += `<div class="card"><h2 style="margin-bottom:6px">✅ Check your writing</h2><p class="sub" style="text-align:left">Read your writing again. Tick each one when you have done it.</p>
       <div class="wcheck">${T.check.map((c, i) => `<button class="${W.check[i] ? "on" : ""}" onclick="W.check[${i}]=!W.check[${i}];draw()"><span>${W.check[i] ? "✅" : "⬜"}</span>${esc(c)}</button>`).join("")}</div>
@@ -659,6 +669,17 @@ function writeView(){
       <div class="row" style="gap:10px;margin-top:14px"><button class="btn ghost" onclick="W.step='write';draw()">✏️ Improve my writing</button><button class="btn green" onclick="wSave(true)">📮 Hand in to my teacher</button></div></div>`;
   return h + `<button class="btn ghost" onclick="wSync();wSave(false,true)">Save and go home</button></div>`;
 }
+function wInsert(w){ const b = $("#wb"); if(!b) return; const s = b.selectionStart ?? b.value.length, e = b.selectionEnd ?? s, pre = b.value.slice(0, s), add = (pre && !/\s$/.test(pre) ? " " : "") + w + " ";
+  b.value = pre + add + b.value.slice(e); b.focus(); b.selectionStart = b.selectionEnd = s + add.length; W.body = b.value; wCount(); }
+function myWYear(){ const y = yearOf(me && me.grade); if(y !== null) return Math.max(0, Math.min(6, y)); const b = ns && ns.band || 6; return b <= 4 ? 0 : b <= 7 ? 1 : b <= 10 ? 2 : b <= 12 ? 3 : b <= 14 ? 4 : b <= 15 ? 5 : 6; }
+function workshopCard(){ const y = myWYear(), U = WRITING_UNITS.filter(u => u.year === y), done = U.filter(u => myW.some(x => x.kind === "unit" && x.ref === u.id && x.status !== "draft")).length;
+  return `<div class="card wcard" style="background:#FFF8E6"><div style="font-size:46px">🖋️</div><div style="flex:1"><h2>Writing workshop</h2><p class="sub" style="text-align:left;margin:2px 0 0">${U.length} writing projects for ${esc(yearLabel(y))} · ${done} done</p></div><button class="btn" onclick="WY=null;go('workshop')">Open ➜</button></div>`; }
+let WY = null;
+function workshopView(){ const my = myWYear(), y = WY ?? my, U = WRITING_UNITS.filter(u => u.year === y);
+  const st = u => { const r = myW.filter(x => x.kind === "unit" && x.ref === u.id); return r.some(x => x.status === "marked") ? ["marked", "✅ Marked"] : r.some(x => x.status === "submitted") ? ["submitted", "📮 Handed in"] : r.some(x => x.status === "draft") ? ["draft", "📝 Draft"] : ["", "New"]; };
+  return head("🖋️ Writing workshop", "Read a model, plan, write and check") + `<div class="body"><div class="wyears">${[0, 1, 2, 3, 4, 5, 6].filter(k => Math.abs(k - my) <= 1 || k === y).map(k => `<button class="${k === y ? "on" : ""}" onclick="WY=${k};draw()">${esc(yearLabel(k))}${k === my ? " ⭐" : ""}</button>`).join("")}</div>
+    <div class="wunits">${U.map(u => { const G = GENRES[u.genre] || GENRES.narrative, s = st(u); return `<button class="wunit" onclick="openWrite(unitTask(WU_BY_ID['${u.id}']))"><div class="wui">${G.icon}</div><b>${esc(u.title)}</b><small>${esc(G.name)}</small><span class="wst ${s[0]}">${s[1]}</span></button>`; }).join("")}</div>
+    <button class="btn ghost" onclick="go('home')">Back home</button></div>`; }
 function wCount(){ const n = wWords(W.body); const a = $("#wn"), b = $("#wpb"); if(a) a.textContent = n + " words"; if(b) b.style.width = Math.min(100, Math.round(n / W.task.target * 100)) + "%"; }
 async function wSave(submit, home){
   wSync(); const T = W.task;
