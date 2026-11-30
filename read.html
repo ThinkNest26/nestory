@@ -125,6 +125,10 @@
   .pptf{width:100%;border-collapse:collapse;margin-top:10px}.pptf td,.pptf th{border:1px solid var(--line);padding:8px;text-align:left;font-size:16px}.pptf th{background:var(--sky);font-size:14px;text-align:center}.pptf td:nth-child(n+2){width:70px;text-align:center}.pptf button{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:#fff;font-size:20px;color:var(--navy)}.pptf button.on{background:var(--navy);color:#fff}.pptf tr.ok td{background:#EEF8F2}.pptf tr.no td{background:#FDF2EE}
   .ppfb{margin-top:8px;font-weight:800;padding:8px 12px;border-radius:10px}.ppfb.ok{background:var(--green);color:#2D6248}.ppfb.part{background:#FFF4DE;color:#8A5A12}.ppfb.no{background:#FBEDE7;color:#9A4022}.ppfb.wr{background:var(--sky);color:var(--navy)}
   .ppq .btn.small,.pptext .btn.small{width:auto;padding:8px 14px;font-size:15px}.pplay .row .btn{width:auto;flex:1}
+  .psheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}.pbox{display:flex;flex-direction:column;gap:8px;border-radius:16px;padding:12px;border:2px solid transparent}.pbox:focus-within{border-color:var(--navy)}
+  .pq{display:flex;gap:8px;align-items:center;font-weight:900;color:var(--navy);font-size:17px}.pqi{font-size:26px}.pta{width:100%;font-size:18px;line-height:1.5;padding:10px;border:0;border-radius:12px;background:#fff;font-family:inherit;resize:vertical}
+  .wgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:8px}.wgroup{border-radius:14px;padding:10px 12px}.wgroup b{color:var(--navy);font-size:16px}.wgroup small{display:block;color:var(--muted);font-weight:700}.wgroup .wbank{margin-top:6px}.wgroup .wbank button{background:#fff}
+  .wg-n{background:#FFF4DE}.wg-adj{background:#F3E5F7}.wg-v{background:#E2F1E8}.wg-ph{background:#DCEBFA}
 </style>
 </head>
 <body>
@@ -805,18 +809,59 @@ function writeView(){
       <button class="btn ghost" style="margin-top:8px" onclick="speak(${esc(JSON.stringify(T.model.title + ". " + T.model.text.join(" ")))})">🔊 Read it to me</button></div>
       <div class="card wnotice"><h2 style="margin-bottom:8px">🔍 What did the writer do?</h2>${T.model.notice.map(n => `<div>⭐ ${esc(n)}</div>`).join("")}<p class="sub" style="text-align:left;margin-top:10px">Try to do the same in your writing!</p>
       <button class="btn green" style="margin-top:10px" onclick="W.step='plan';draw()">Plan my writing ➜</button></div>`;
-  if(W.step === "plan") h += `<div class="card"><h2 style="margin-bottom:10px">📝 Plan your ideas</h2><p class="sub" style="text-align:left">Write a few words for each box. These are notes, not sentences.</p>
+  if(W.step === "plan") h += T.scene ? planSheet(T) : `<div class="card"><h2 style="margin-bottom:10px">📝 Plan your ideas</h2><p class="sub" style="text-align:left">Write a few words for each box. These are notes, not sentences.</p>
       ${T.plan.map((q, i) => `<label class="wlab">${esc(q)}</label><input class="winput wide" data-wp="${i}" value="${esc(W.plan[i] || "")}" oninput="W.plan[${i}]=this.value">`).join("")}
       <button class="btn green" style="margin-top:14px" onclick="wSync();W.step='write';draw()">Start writing ➜</button></div>`;
   if(W.step === "write") h += `${W.plan.some(x => x) ? `<div class="card wplanmini"><b>My plan</b>${T.plan.map((q, i) => W.plan[i] ? `<div><span>${esc(q)}</span> ${esc(W.plan[i])}</div>` : "").join("")}</div>` : ""}
       <div class="card"><textarea class="wbox big" id="wb" rows="${early ? 4 : 14}" placeholder="Start writing here…" oninput="W.body=this.value;wCount()">${esc(W.body)}</textarea>
-      ${T.bank ? `<div class="wbank"><span>💡 Word bank:</span>${T.bank.map((w, i) => `<button onclick="wInsert(${esc(JSON.stringify(w))})">${T.bankPics ? `<span class="wpic sm">${(T.bankPics[i].match(/^\S+/) || [""])[0]}</span>` : ""}${esc(w)}</button>`).join("")}</div>` : ""}<div class="wcount"><span id="wn">${n} words</span><div class="prog"><i id="wpb" style="width:${pct}%"></i></div></div>
+      ${T.groups ? wbGroups(T, "write") : T.bank ? `<div class="wbank"><span>💡 Word bank:</span>${T.bank.map((w, i) => `<button onclick="wInsert(${esc(JSON.stringify(w))})">${T.bankPics ? `<span class="wpic sm">${(T.bankPics[i].match(/^\S+/) || [""])[0]}</span>` : ""}${esc(w)}</button>`).join("")}</div>` : ""}<div class="wcount"><span id="wn">${n} words</span><div class="prog"><i id="wpb" style="width:${pct}%"></i></div></div>
       <div class="row" style="gap:10px;margin-top:12px"><button class="btn ghost" onclick="wSave(false)">💾 Save my draft</button><button class="btn green" onclick="wSync();W.step='check';draw()">Check my writing ➜</button></div></div>`;
   if(W.step === "check") h += `<div class="card"><h2 style="margin-bottom:6px">✅ Check your writing</h2><p class="sub" style="text-align:left">Read your writing again. Tick each one when you have done it.</p>
       <div class="wcheck">${T.check.map((c, i) => `<button class="${W.check[i] ? "on" : ""}" onclick="W.check[${i}]=!W.check[${i}];draw()"><span>${W.check[i] ? "✅" : "⬜"}</span>${esc(c)}</button>`).join("")}</div>
       <details style="margin-top:12px"><summary style="font-weight:900;color:var(--navy);cursor:pointer">📄 Read my writing</summary><div class="wread">${esc(W.body).replace(/\n/g, "<br>") || "<i>Nothing written yet.</i>"}</div></details>
       <div class="row" style="gap:10px;margin-top:14px"><button class="btn ghost" onclick="W.step='write';draw()">✏️ Improve my writing</button><button class="btn green" onclick="wSave(true)">📮 Hand in to my teacher</button></div></div>`;
   return h + `<button class="btn ghost" onclick="wSync();wSave(false,true)">Save and go home</button></div>`;
+}
+/* ---------- 📝 planning sheet for picture prompts: colourful boxes, word bank in groups, print ---------- */
+let WPF = 0;
+const PS_COL = ["#FDECC8", "#DCEBFA", "#E2F1E8", "#F3E5F7", "#FFE1DA"];
+const WB_GROUPS = [["n", "🧸 Nouns", "naming words"], ["adj", "🎨 Adjectives", "describing words"], ["v", "🏃 Verbs", "doing words"], ["ph", "✨ Powerful phrases", "use them in your sentences"]];
+function wbGroups(T, mode){
+  const fn = mode === "plan" ? "wPlanInsert" : "wInsert", btn = w => `<button onclick="${fn}(${esc(JSON.stringify(w))})">${esc(w)}</button>`;
+  if(!T.groups) return `<div class="wbank">${T.bank.map((w, i) => `<button onclick="${fn}(${esc(JSON.stringify(w))})">${T.bankPics ? `<span class="wpic sm">${(T.bankPics[i].match(/^\S+/) || [""])[0]}</span>` : ""}${esc(w)}</button>`).join("")}</div>`;
+  return `<div class="wgroups">${WB_GROUPS.map(([k, t, sub]) => `<div class="wgroup wg-${k}"><b>${t}</b><small>${sub}</small><div class="wbank">${(T.groups[k] || []).map(btn).join("")}</div></div>`).join("")}</div>`;
+}
+function planSheet(T){
+  const icons = T.planIcons || [], s = SC_BY[T.scene] || {};
+  return `<div class="card"><div class="row"><h2>📝 My planning sheet</h2><button class="btn ghost" style="width:auto;padding:8px 14px;font-size:15px" onclick="wSync();printPlan()">🖨️ Print</button></div>
+    <p class="sub" style="text-align:left;margin:6px 0 0">Look closely at the picture. Write a few words in each box. Tap a word in the word bank to add it to the box you are working on.</p>
+    <div class="psheet">${T.plan.map((q, i) => `<label class="pbox" style="background:${PS_COL[i % PS_COL.length]}"><span class="pq"><span class="pqi">${icons[i] || "✏️"}</span>${esc(q)}</span><textarea class="pta" rows="3" data-wp="${i}" onfocus="WPF=${i}" oninput="W.plan[${i}]=this.value" placeholder="My ideas…">${esc(W.plan[i] || "")}</textarea></label>`).join("")}</div></div>
+    <div class="card"><h2 style="margin-bottom:6px">💡 Word bank: ${esc(s.name || "")}</h2>${wbGroups(T, "plan")}</div>
+    <button class="btn green" onclick="wSync();W.step='write';draw()">Start writing ➜</button>`;
+}
+function wPlanInsert(w){
+  const el = document.querySelector(`[data-wp="${WPF}"]`); if(!el) return;
+  const v = el.value; el.value = v + (v && !/[\s,]$/.test(v) ? ", " : "") + w; W.plan[WPF] = el.value; speak(w);
+}
+function printPlan(){
+  const T = W.task, s = SC_BY[T.scene] || {}, img = new URL("scenes/" + (SC_PIC[T.scene] || "") + ".jpg", location.href).href, name = me && me.first_name ? me.first_name : "";
+  const groups = T.groups ? WB_GROUPS.map(([k, t, sub]) => `<div class="g"><b>${t}</b> <i>(${sub})</i><p>${(T.groups[k] || []).map(esc).join(" · ")}</p></div>`).join("")
+    : `<p class="pics">${(T.bankPics || T.bank).map(esc).join("&nbsp;&nbsp;&nbsp; ")}</p>`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Planning sheet: ${esc(s.name || "")}</title><style>
+    @page{size:A4;margin:12mm} body{font-family:Nunito,Arial,sans-serif;color:#2E3A4F;margin:0} h1{font-size:20pt;margin:0 0 4px;color:#44546F}
+    .top{display:flex;justify-content:space-between;font-size:12pt;margin-bottom:8px} .pic{width:100%;height:80mm;object-fit:cover;border-radius:8px;display:block}
+    .task{background:#FFF8E6;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12pt} .boxes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .box{border:2px solid #DCE6F2;border-radius:10px;padding:8px;min-height:30mm;font-size:12pt;break-inside:avoid} .box b{display:block;margin-bottom:4px} .lines{border-bottom:1px dashed #9AA8BC;height:9mm}
+    .wb{margin-top:10px;border:2px solid #DCE6F2;border-radius:10px;padding:8px;font-size:11pt;break-inside:avoid} .g p{margin:2px 0 6px} .pics{font-size:14pt;line-height:1.8}
+  </style></head><body>
+    <h1>${esc(s.icon || "")} Planning sheet: ${esc(s.name || "")}</h1><div class="top"><span>Name: ${name ? esc(name) : "____________________"}</span><span>Date: ____________________</span></div>
+    <img class="pic" src="${img}" alt=""><div class="task"><b>My task:</b> ${esc(T.prompt)}</div>
+    <div class="boxes">${T.plan.map((q, i) => `<div class="box"><b>${(T.planIcons || [])[i] || ""} ${esc(q)}</b>${W.plan[i] ? `<div>${esc(W.plan[i])}</div>` : `<div class="lines"></div><div class="lines"></div><div class="lines"></div><div class="lines"></div>`}</div>`).join("")}</div>
+    <div class="wb"><b>💡 Word bank</b>${groups}</div></body></html>`;
+  const w = window.open("", "_blank"); if(!w){ toast("Please allow pop-ups to print"); return; }
+  w.document.write(html); w.document.close();
+  const go = () => { try{ w.focus(); w.print(); }catch(e){} }, im = w.document.querySelector("img");
+  if(im && !im.complete){ im.onload = go; im.onerror = go; } else setTimeout(go, 300);
 }
 function wInsert(w){ const b = $("#wb"); if(!b) return; const s = b.selectionStart ?? b.value.length, e = b.selectionEnd ?? s, pre = b.value.slice(0, s), add = (pre && !/\s$/.test(pre) ? " " : "") + w + " ";
   b.value = pre + add + b.value.slice(e); b.focus(); b.selectionStart = b.selectionEnd = s + add.length; W.body = b.value; wCount(); }
