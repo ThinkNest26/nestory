@@ -157,13 +157,8 @@ try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
 function speak(text){ try{ speechSynthesis.cancel(); if(!VOICE) pickVoice(); const u = new SpeechSynthesisUtterance(text);
   if(VOICE){ u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = "en-GB";
   u.rate = .86; u.pitch = 1; u.volume = 1; speechSynthesis.speak(u); }catch(e){} }
-/* Picture prompts: real pictures (in the scenes folder) instead of the drawn ones. Matched by the scene's name. */
-const SCENE_PICS = [[/desert/i,"desert-sunset"],[/beach/i,"sunny-beach"],[/jungle/i,"deep-in-the-jungle"],[/castle/i,"castle-on-the-hill"],[/sea/i,"under-the-sea"],[/moon/i,"on-the-moon"],[/snow|cabin/i,"snowy-mountain-cabin"],[/city/i,"city-at-night"],[/market/i,"busy-market"],[/house/i,"house-on-the-hill"]];
-function scenePic(key, cls){
-  const s = (typeof SCENES !== "undefined" ? SCENES : []).find(x => x.key === key), name = s ? s.name : String(key), hit = SCENE_PICS.find(([re]) => re.test(name));
-  if(!hit) return sceneSVG(key, cls);
-  return `<img class="${cls}" src="scenes/${hit[1]}.jpg" alt="${esc(name)}" loading="lazy">`;
-}
+/* Picture prompts: scenes.js chooses the picture for each scene. */
+function scenePic(key, cls){ return sceneSVG(key, cls); }
 const aBand = b => /^[AEIOU]/.test(bandName(b)) ? "an" : "a";
 function go(s){ screen = s; draw(); window.scrollTo(0, 0); }
 const head = (title, hi, back = "home") => `<div class="head"><img src="bird.png" alt=""><div><div class="hi">${hi}</div><h1>${title}</h1></div>${back ? `<button class="back" onclick="go('${back}')">‹ Back</button>` : ""}</div>`;
