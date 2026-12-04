@@ -391,6 +391,24 @@ async function newCode(id){
   if(error){ S.error = errMsg(error); return render(); }
   S.codes[id] = data; toast("New code ✓ Print a new card"); render();
 }
+/* Download for the Nestory vs NGRT reading-age check: same column order as the workbook's Data sheet (A–M). */
+function exportNGRT(){
+  const gm = /(\d+)/.exec(String(S.cls.grade || "")), grade = gm ? (/year/i.test(S.cls.grade) ? +gm[1] - 1 : +gm[1]) : "";
+  const ym = m => m == null || m === "" ? ["", ""] : [Math.floor(Math.round(m) / 12), Math.round(m) % 12];
+  const head = ["Child code", "Grade (1–5)", "Age at test: years", "Age at test: months", "EAL (Y/N)", "Nestory reading age: years", "Nestory reading age: months", "NGRT reading age: years", "NGRT reading age: months", "NGRT SAS", "Nestory retest: years (optional)", "Nestory retest: months (optional)", "Notes"];
+  let missing = 0;
+  const rows = S.kids.map(k => {
+    const r = reader(k.id), ts = testsOf(k.id), n = ts.length;
+    let first = n ? ts[n - 1] : null, re = null;
+    if(n > 1){ const a = ts[n - 2], b = ts[n - 1]; if((new Date(b.created_at) - new Date(a.created_at)) / 864e5 <= 21){ first = a; re = b; } }
+    const age = first ? ageAtTest(r, first) : null; if(first && age == null) missing++;
+    const notes = !first ? "No reading test yet" : ("Nestory test " + fmtDate(first.created_at) + (re ? "; retest " + fmtDate(re.created_at) : "") + (age == null ? "; add birth month in Nestory" : ""));
+    return [S.codes[k.id] || String(k.id).slice(0, 8), grade, ...ym(age), "", ...(first ? ym(first.reading_age) : ["", ""]), "", "", "", ...(re ? ym(re.reading_age) : ["", ""]), notes];
+  });
+  const csv = [head, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" })); a.download = `Nestory-${S.cls.name}-NGRT-check.csv`; a.click();
+  if(missing) toast(`${missing} child${missing === 1 ? " has" : "ren have"} no birth month, so their age is blank. Add it in Nestory and download again.`);
+}
 function exportCSV(){
   const ws = yearWindows(S.windows, pickYear(S.windows)), rows0 = S.kids.map(classChild);
   const head0 = ["Child", "Baseline band", "Baseline reading age", "Baseline date", ...ws.map(w => w.title + (w.kind === "age" ? " (reading age)" : " (%)")), "Band now", "Reading age now", "Progress (months)", "Vs age (months)", "Main gap", "Next step for teacher", "Texts read"];
@@ -592,7 +610,7 @@ function classView(){
   const atExp = withAge.filter(k => gapNow(k.id) >= 0).length;
   const avgGap = withAge.length ? Math.round(withAge.reduce((a, k) => a + gapNow(k.id), 0) / withAge.length) : null;
   const grew = K.map(k => grewOf(k.id)).filter(x => x != null), avgGrew = grew.length ? Math.round(grew.reduce((a, b) => a + b, 0) / grew.length) : null;
-  return `<div class="row between" style="margin-bottom:14px"><h1>${esc(S.cls.name)}</h1><div class="row"><button class="btn soft small" onclick="retestAll()">🗺️ Set reading test for everyone</button><button class="btn soft small" onclick="exportCSV()">⬇️ Excel (CSV)</button></div></div>
+  return `<div class="row between" style="margin-bottom:14px"><h1>${esc(S.cls.name)}</h1><div class="row"><button class="btn soft small" onclick="retestAll()">🗺️ Set reading test for everyone</button><button class="btn soft small" onclick="exportCSV()">⬇️ Excel (CSV)</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">⬇️ NGRT check</button></div></div>
   <div class="stats"><div class="stat"><small>Tested</small><b>${tested.length}/${K.length}</b></div><div class="stat"><small>At or above actual age</small><b>${withAge.length ? Math.round(atExp / withAge.length * 100) + "%" : "–"}</b></div>
     <div class="stat"><small>Average gap</small><b>${avgGap == null ? "–" : (avgGap >= 0 ? "+" : "") + avgGap + "m"}</b></div><div class="stat"><small>Average progress since start</small><b>${avgGrew == null ? "–" : (avgGrew >= 0 ? "+" : "") + avgGrew + "m"}</b></div><div class="stat"><small>Texts read</small><b>${S.reads.length}</b></div></div>
   <div class="card" style="overflow-x:auto"><table><tr><th>Child</th><th>Starting point</th><th>Now</th><th>Progress</th><th class="hide-sm">Actual age</th><th>Gap</th><th class="hide-sm">Texts</th><th class="hide-sm">Last 5</th><th>Status</th></tr>
@@ -699,7 +717,7 @@ function progressView(){
   const ws = yearWindows(S.windows, pickYear(S.windows)), rows = S.kids.map(classChild), years = yearsOf(S.windows);
   const prof = {}; rows.forEach(c => Object.entries(c.an.profile).forEach(([s, v]) => (prof[s] = prof[s] || []).push(v)));
   const classProf = Object.fromEntries(Object.entries(prof).map(([s, v]) => [s, avgOf(v)]));
-  return `<div class="row between" style="margin-bottom:14px"><h1>Tracker · ${esc(S.cls.name)}</h1><div class="row">${years.length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${years.map(y => `<option ${y === pickYear(S.windows) ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${pickYear(S.windows)}</span>`}<button class="btn soft small" onclick="exportCSV()">⬇️ Excel (CSV)</button></div></div>
+  return `<div class="row between" style="margin-bottom:14px"><h1>Tracker · ${esc(S.cls.name)}</h1><div class="row">${years.length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${years.map(y => `<option ${y === pickYear(S.windows) ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${pickYear(S.windows)}</span>`}<button class="btn soft small" onclick="exportCSV()">⬇️ Excel (CSV)</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">⬇️ NGRT check</button></div></div>
     ${datesNote(ws, S.schoolRole === "admin")}
     <div class="card" style="overflow-x:auto"><div class="lbl">📈 Reading tracker: baseline → checks → now</div>
       <table class="trk">${trackerHead(ws, "Child", "Next step")}${rows.map(c => childTrackRow(c, ws, `S.kid='${c.id}';render()`)).join("")}${groupTrackRow("Class average", "", rows, ws)}</table>
