@@ -535,8 +535,8 @@ function objStatusBtns(sid, code){
 }
 function objectivesView(){
   if(!S.cls) return `<div class="card empty">Create a class first.</div>`;
-  if(!S.obj || S.objCls !== S.cls.id){ loadObj(); return `<div class="card empty">Loading the objectives…</div>`; }
-  if(!S.wr || S.wrCls !== S.cls.id){ loadWriting(); return `<div class="card empty">Loading the children's work…</div>`; }
+  const needObj = !S.obj || S.objCls !== S.cls.id, needW = !S.wr || S.wrCls !== S.cls.id;
+  if(needObj || needW){ if(needObj && S.objCls !== S.cls.id) loadObj(); if(needW && S.wrCls !== S.cls.id) loadWriting(); return `<div class="card empty">Loading the objectives…</div>`; }
   S._oev = {};
   const y = S.oy != null ? S.oy : objClassYear(), sf = S.os || "all", view = S.ov || "list";
   const all = objOfYear(y), list = all.filter(o => sf === "all" || o.s === sf), K = S.kids;
@@ -625,7 +625,7 @@ function exportObjCSV(y){
 async function loadWriting(force){
   if(!S.cls) return; if(!force && S.wr && S.wrCls === S.cls.id) return;
   S.wrCls = S.cls.id; S.wr = null; const { data, error } = await db.rpc("ns_w_class", { p_class: S.cls.id });
-  S.wr = error ? [] : (data || []); if(error) S.error = "Couldn't load the writing. Has nest-writing.sql been run?"; if(S.tab === "writing") render();
+  S.wr = error ? [] : (data || []); if(error) S.error = "Couldn't load the writing. Has nest-writing.sql been run?"; if(["writing", "objectives"].includes(S.tab) || S.kid) render();
 }
 function wName(x){ return esc(x.first_name + (x.last_name ? " " + x.last_name : "")); }
 function writingView(){
