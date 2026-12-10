@@ -376,8 +376,8 @@ function objWritingOf(w){
 
 // Short description of where the evidence comes from
 function objSources(o){
-  const ev = o.ev; if(!ev) return [];
-  const out = [];
+  const ev = o.ev || {}, out = [], st = objTextsFor(o.code);
+  if(st.length) out.push(["📚", `In ${st.length} ${st.length === 1 ? "story" : "stories"}`]);
   if(ev.sk) out.push(["📖", "Reading questions: " + ev.sk.map(s => (typeof SKILL_NAMES !== "undefined" && SKILL_NAMES[s]) || s).join(", ")]);
   if(ev.gq) out.push(["✏️", "Grammar quiz: " + ev.gq.map(id => { const t = (typeof GQ_TOPICS !== "undefined" ? GQ_TOPICS : []).find(x => x.id === id); return t ? t.title : id; }).join(", ")]);
   if(ev.wu) out.push(["✍️", ev.wu === "all" ? "Marked writing (any genre)" : "Marked writing: " + ev.wu.join(", ")]);
@@ -387,14 +387,96 @@ function objSources(o){
 // Objective codes linked to a grammar quiz topic (shown on the Grammar tab)
 const objCodesForTopic = id => OBJECTIVES.filter(o => o.ev && o.ev.gq && o.ev.gq.includes(id) && o.s === "GP").map(o => o.code);
 
+/* ---------- Objectives in each story ----------
+   Each story teaches the reading objectives for its band's year that match the skills in its
+   questions, plus the objectives for its grammar focus (below).  */
+const OBJ_FOCUS = {
+  "Talking in sentences": ["FS-SL-6"],
+  "Words and spaces": ["FS-WR-3", "Y1-GP-1"],
+  "Capital letters and full stops": ["Y1-GP-3", "FS-WC-1"],
+  "Joining ideas with 'and'": ["Y1-GP-2", "FS-SL-6"],
+  "Capital letters for names and I": ["Y1-GP-4"],
+  "Joining with 'and'": ["Y1-GP-2"],
+  "Plurals: -s and -es": ["Y1-GP-5", "Y1-SP-6"],
+  "The prefix un-": ["Y1-GP-7", "Y1-SP-7"],
+  "Adding -ing, -ed, -er and -est": ["Y1-GP-6", "Y1-SP-8"],
+  "Question marks and exclamation marks": ["Y1-GP-3"],
+  "Four kinds of sentence": ["Y2-GP-1", "Y2-GP-5"],
+  "Expanded noun phrases": { 8: ["Y2-GP-2"], 13: ["Y4-GP-3"] },
+  "Commas in lists": ["Y2-GP-6"],
+  "Joining with and, but, or": ["Y2-GP-4"],
+  "Progressive tense (-ing)": ["Y2-GP-3"],
+  "Past tense": ["Y2-GP-3"],
+  "Present tense": ["Y2-GP-3"],
+  "Apostrophes": ["Y2-GP-7", "Y2-SP-4", "Y2-SP-5"],
+  "Joining with when, if, that and because": ["Y2-GP-4"],
+  "Suffixes -ness, -ful, -less and -ly": ["Y2-GP-8", "Y2-SP-7"],
+  "Conjunctions for time and cause": ["Y3-GP-4", "Y3-GP-6"],
+  "Adverbs and prepositions for time and cause": ["Y3-GP-6"],
+  "A or an": ["Y3-GP-1"],
+  "Present perfect tense": ["Y3-GP-5"],
+  "Inverted commas for speech": ["Y3-GP-9"],
+  "Word families": ["Y3-GP-2"],
+  "Fronted adverbials": ["Y4-GP-4", "Y4-GP-9"],
+  "Standard English verb forms": ["Y4-GP-2"],
+  "Plural and possessive -s": ["Y4-GP-1", "Y4-GP-8", "Y4-SP-4"],
+  "Pronouns and nouns for cohesion": ["Y4-GP-6"],
+  "Relative clauses · parenthesis · modal verbs": ["Y5-GP-2", "Y5-GP-6", "Y5-GP-3"],
+  "Parenthesis: brackets, dashes and commas": ["Y5-GP-6"],
+  "Modal verbs": ["Y5-GP-3"],
+  "Relative clauses": ["Y5-GP-2"],
+  "Brackets and dashes in a playscript": ["Y5-GP-6"],
+  "Semi-colons, colons and dashes": ["Y6-GP-7", "Y6-GP-8"],
+  "The passive voice": ["Y6-GP-3"],
+  "Formal and informal language": ["Y6-GP-1"],
+  "Short sentences for impact": ["Y6-WC-4", "Y6-RC-14"],
+  "Long sentences for description and flow": ["Y6-WC-4", "Y6-RC-14"],
+  "Varying sentence structure": ["Y6-WC-4", "Y6-RC-14"],
+  "Complex sentences": ["Y6-WC-4"],
+  "Register and tone": ["Y6-WC-12", "Y6-GP-1"],
+  "The subjunctive in formal writing": ["Y6-GP-4"],
+  "Cohesion across a longer text": ["Y6-GP-5", "Y6-WC-7"],
+  "Rhetorical devices": ["Y6-RC-15"],
+  "Degrees of certainty": ["Y5-GP-3"],
+  "Figurative language and imagery": ["Y6-RC-15"],
+  "Building an argument": ["Y6-WC-1", "Y6-RC-20"]
+};
+function objFocusCodes(focus, band){
+  const m = OBJ_FOCUS[focus]; if(!m) return [];
+  return (Array.isArray(m) ? m : (m[band] || Object.values(m)[0])).filter(c => OBJ_BY_CODE[c]);
+}
+// { reading: [codes], grammar: [codes] } for a story
+function objTextCodes(t){
+  const y = objBandYear(t.band), sk = new Set((t.questions || []).map(q => q[3]).filter(Boolean));
+  const reading = objOfYear(y).filter(o => (o.s === "RC" || o.s === "WR") && o.ev && o.ev.sk && o.ev.sk.some(k => sk.has(k))).map(o => o.code);
+  const grammar = t.grammar && t.grammar.focus ? objFocusCodes(t.grammar.focus, t.band) : [];
+  return { reading, grammar };
+}
+// Every objective code for a grammar quiz topic (grammar, plus spelling and writing links)
+const objCodesForTopicAll = id => OBJECTIVES.filter(o => o.ev && o.ev.gq && o.ev.gq.includes(id)).map(o => o.code);
+// Stories that teach a code (built once)
+let OBJ_TEXT_INDEX = null;
+function objTextsFor(code){
+  if(!OBJ_TEXT_INDEX){ OBJ_TEXT_INDEX = {};
+    (typeof TEXTS !== "undefined" ? TEXTS : []).forEach(t => { const c = objTextCodes(t); [...c.reading, ...c.grammar].forEach(k => (OBJ_TEXT_INDEX[k] = OBJ_TEXT_INDEX[k] || []).push(t)); }); }
+  return OBJ_TEXT_INDEX[code] || [];
+}
+const objTextById = id => (typeof TEXTS !== "undefined" ? TEXTS : []).find(t => t.id === id);
+// HTML list of objectives (used on the children's and teachers' pages)
+const objListHTML = codes => codes.map(c => OBJ_BY_CODE[c]).filter(Boolean).map(o => `<li><b class="ocode">${o.code}</b> ${o.t.replace(/[&<>]/g, x => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[x]))}</li>`).join("");
+
 /* ---------- Evidence from children's work ----------
    data = { reads: [{band, answers}], tests: [{answers}], gram: [{topic, score}], writing: [{kind, ref, band, score, status}] }
    Returns { pct, n, from, level } or null when there is not enough evidence.
    level: "sec" 80%+ or writing level 5+, "wt" 60–79% or level 3–4, "not" below.  */
 const OBJ_MIN_Q = 4;
 function objEvidence(o, data){
-  const ev = o.ev; if(!ev) return null;
-  const parts = [];
+  const ev = o.ev || {}, parts = [];
+  if(!o.ev && !objTextsFor(o.code).length) return null;
+  { let ok = 0, n = 0;   // grammar practice inside stories whose grammar focus teaches this objective
+    (data.reads || []).forEach(r => { const t = objTextById(r.text_id); if(!t || !t.grammar || !objFocusCodes(t.grammar.focus, t.band).includes(o.code)) return;
+      (r.answers || []).forEach(a => { if(a.part === "g"){ n++; if(a.ok) ok++; } }); });
+    if(n >= OBJ_MIN_Q) parts.push({ pct: Math.round(ok / n * 100), n, from: `${ok}/${n} grammar practice in stories` }); }
   if(ev.sk){
     let ok = 0, n = 0;
     (data.reads || []).forEach(r => { if(objBandYear(r.band) !== o.y) return;

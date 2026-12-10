@@ -30,7 +30,7 @@
   .ocell{display:inline-block;min-width:30px;padding:3px 5px;border-radius:7px;font-weight:900;font-size:12px;text-align:center;color:var(--muted);border:1.5px solid transparent}.ocell.sug{border-style:dashed;background:#fff}
   .ogrid th span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;text-transform:none;letter-spacing:0}.ogrid td,.ogrid th{padding:4px 3px;text-align:center}.ogrid td:first-child,.ogrid th:first-child{text-align:left;min-width:280px}
   .obtns{display:flex;gap:4px;flex-wrap:wrap}.obtns button{border:1.5px solid var(--line);border-radius:9px;padding:4px 8px;font-size:12px;font-weight:800;color:var(--muted);background:#fff}.obtns .clr{border:0}
-  .stat.sel{box-shadow:0 0 0 3px var(--blue)}.otable td{vertical-align:top}.ocode.gq{background:var(--sky);border-radius:8px;padding:1px 7px;font-size:11px;margin-left:6px}
+  .stat.sel{box-shadow:0 0 0 3px var(--blue)}.otable td{vertical-align:top}.ochip{font-weight:900;font-size:11px;letter-spacing:.4px;color:var(--navy);background:var(--sky);border-radius:8px;padding:2px 7px;margin:2px 3px 2px 0;display:inline-block}.ochip:hover{background:#CFE0F4}.ocode.gq{background:var(--sky);border-radius:8px;padding:1px 7px;font-size:11px;margin-left:6px}
   .ggridt td,.ggridt th{text-align:center;padding:6px 4px}.ggridt td:first-child,.ggridt th:first-child{text-align:left}.gcell{display:inline-block;min-width:38px;padding:4px 6px;border-radius:8px;font-weight:800;font-size:13px;color:var(--muted)}
   table.codes{width:100%;border-collapse:collapse}table.codes td{padding:8px 6px;border-top:1px solid var(--line)}table.codes .mono{font-weight:800;letter-spacing:1px;color:var(--navy)}
   :root{--navy:#44546F;--ink:#2E3A4F;--blue:#7FA8DA;--blue2:#5F8FCB;--sky:#E3EDF8;--sky2:#F5F9FD;--green:#E2F1E8;--gink:#2D6248;--amber:#FFF4DE;--aink:#8A5A12;--rose:#FBEDE7;--rink:#9A4022;--muted:#6B7689;--line:#DCE6F2}
@@ -522,13 +522,14 @@ function objectivesView(){
     return `<button class="stat click${sf === s ? " sel" : ""}" onclick="S.os='${sf === s ? "all" : s}';render()"><small>${OBJ_STRANDS[s]}</small><b>${tot ? Math.round(sec / tot * 100) : 0}%</b><span class="hint">secure · ${L.length} objectives${L.some(o => o.ev) ? "" : " · teacher only"}</span></button>`; };
   const head = `<div class="row between" style="margin-bottom:14px"><div><h1>🎯 National Curriculum objectives</h1><p class="hint">English programme of study for ${OBJ_YEAR_NAME(y)}. Nestory suggests a level from the children's reading, grammar quizzes and marked writing; you confirm it.</p></div>
     <div class="row"><select style="width:auto" onchange="S.oy=+this.value;S.os='all';render()">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${n === y ? "selected" : ""}>${OBJ_YEAR_NAME(n)}${n === objClassYear() ? " · your class" : ""}</option>`).join("")}</select>
-      <div class="tabs">${[["list", "Objectives"], ["grid", "Class grid"], ["child", "One child"]].map(([k, l]) => `<button class="${view === k ? "on" : ""}" onclick="S.ov='${k}';render()">${l}</button>`).join("")}</div></div></div>
+      <div class="tabs">${[["list", "Objectives"], ["grid", "Class grid"], ["child", "One child"], ["stories", "Stories and lessons"]].map(([k, l]) => `<button class="${view === k ? "on" : ""}" onclick="S.ov='${k}';render()">${l}</button>`).join("")}</div></div></div>
     ${S.objErr ? `<div class="err">⚠️ ${esc(S.objErr)}</div>` : ""}
     <div class="stats">${OBJ_STRAND_ORDER.map(strandCard).join("")}</div>
     <div class="row between" style="margin-bottom:12px"><div class="row" style="gap:12px">${OBJ_STATUS_ORDER.map(st => `<span class="row" style="gap:5px">${objPill(st, false, "")}<span class="hint">${OBJ_STATUS[st][0]}</span></span>`).join("")}<span class="row" style="gap:5px">${objPill("sec", true, "")}<span class="hint">Nestory's suggestion (dashed)</span></span></div>
       <div class="row">${sf !== "all" ? `<button class="link" onclick="S.os='all';render()">Show all strands</button>` : ""}<button class="btn small soft" onclick="objAcceptAll(objOfYear(${y}).filter(o => '${sf}' === 'all' || o.s === '${sf}'))">✓ Accept all suggestions</button><button class="btn small soft" onclick="exportObjCSV(${y})">⬇️ CSV</button></div></div>`;
   let body = "";
-  if(!K.length) body = `<div class="card empty">Add children to your class first.</div>`;
+  if(view === "stories") body = objStoriesView(y);
+  else if(!K.length) body = `<div class="card empty">Add children to your class first.</div>`;
   else if(view === "list"){
     body = OBJ_STRAND_ORDER.filter(s => list.some(o => o.s === s)).map(s => `<div class="card"><div class="lbl">${OBJ_STRANDS[s]}</div><table class="otable">${list.filter(o => o.s === s).map(o => { const c = objCounts(o);
       return `<tr class="click" onclick="S.oo='${o.code}';render()"><td class="ocode">${o.code}</td><td>${esc(o.t)}<div>${objSrcHTML(o)}</div></td><td style="width:200px">${objBar(c, K.length)}<span class="hint">${c.sec + c.gd} secure · ${c.judged}/${K.length} confirmed</span></td><td style="width:60px;text-align:right"><button class="link">Open</button></td></tr>`; }).join("")}</table></div>`).join("");
@@ -545,6 +546,24 @@ function objectivesView(){
   }
   return head + body + (S.oo ? objModal() : "");
 }
+const objChips = codes => codes.map(c => `<button class="ochip" onclick="S.oo='${c}';render()" title="${esc((OBJ_BY_CODE[c] || {}).t || "")}">${c}</button>`).join("");
+function objStoriesView(y){
+  const bands = BANDS.slice(1).map(b => b[0]).filter(b => objBandYear(b) === y), b = bands.includes(S.ob) ? S.ob : bands[0];
+  const T = TEXTS.filter(t => t.band === b), Q = GQ_TOPICS.filter(t => t.year === y);
+  return `<div class="card"><div class="row between"><div class="row"><label style="margin:0">Band</label><select style="width:auto" onchange="S.ob=+this.value;render()">${bands.map(n => `<option value="${n}" ${n === b ? "selected" : ""}>${n}. ${bandName(n)} (${BANDS[n][3]})</option>`).join("")}</select></div>
+      <span class="hint">${T.length} stories · click a code to see the objective and the class's progress</span></div></div>
+    <div class="card" style="overflow-x:auto"><div class="lbl">📚 Stories · ${bandName(b)} band</div><table class="otable"><tr><th>#</th><th>Story</th><th>Reading objectives</th><th>Grammar</th></tr>
+      ${T.map((t, i) => { const c = objTextCodes(t); return `<tr><td class="hint">${i + 1}</td><td style="min-width:180px"><b>${esc(t.title)}</b><br><span class="hint">${esc(t.type)}</span></td><td>${objChips(c.reading) || `<span class="hint">–</span>`}</td><td style="min-width:200px"><span class="hint">${esc((t.grammar || {}).focus || "")}</span><br>${objChips(c.grammar)}</td></tr>`; }).join("")}</table></div>
+    ${Q.length ? `<div class="card"><div class="lbl">✏️ Grammar quizzes · ${OBJ_YEAR_NAME(y)}</div><table class="otable">${Q.map(t => `<tr><td><b>${esc(t.title)}</b><br><span class="hint">${esc(t.nc)}</span></td><td style="width:260px">${objChips(objCodesForTopicAll(t.id))}</td></tr>`).join("")}</table></div>` : ""}`;
+}
+function objTaughtIn(o){
+  const st = objTextsFor(o.code), gq = (o.ev && o.ev.gq || []).map(id => GQ_TOPICS.find(t => t.id === id)).filter(Boolean);
+  if(!st.length && !gq.length) return "";
+  const byBand = {}; st.forEach(t => (byBand[t.band] = byBand[t.band] || []).push(t));
+  return `<div class="card"><div class="lbl">Where it is taught in Nestory</div>
+    ${gq.length ? `<p style="margin:6px 0">✏️ <b>Grammar ${gq.length === 1 ? "quiz" : "quizzes"}:</b> ${gq.map(t => esc(t.title)).join(", ")}</p>` : ""}
+    ${Object.entries(byBand).map(([bd, L]) => `<p style="margin:6px 0">${chip(+bd)} <span class="hint">${L.length} ${L.length === 1 ? "story" : "stories"}:</span> ${L.slice(0, 10).map(t => esc(t.title)).join(", ")}${L.length > 10 ? ` <span class="hint">and ${L.length - 10} more</span>` : ""}</p>`).join("")}</div>`;
+}
 function objAcceptChild(sid, y, sf){
   const by = {}; objOfYear(y).filter(o => sf === "all" || o.s === sf).forEach(o => { if(objJ(sid, o.code)) return; const e = objEv(sid, o); if(e) (by[e.level] = by[e.level] || []).push(o.code); });
   const n = Object.values(by).reduce((a, l) => a + l.length, 0); if(!n) return toast("No new suggestions to accept.");
@@ -557,6 +576,7 @@ function objModal(){
     <div class="row between" style="margin-bottom:10px"><div><span class="ocode" style="font-size:18px">${o.code}</span> <span class="hint">${OBJ_YEAR_NAME(o.y)} · ${OBJ_STRANDS[o.s]}</span></div><button class="btn soft small" onclick="S.oo=null;render()">Close</button></div>
     <div class="card"><h2 style="margin-bottom:8px">${esc(o.t)}</h2><div>${objSrcHTML(o)}</div>${objBar(c, S.kids.length)}<p class="hint">${c.sec + c.gd} secure · ${c.wt} working towards · ${c.not} not yet · ${c.none} no evidence · ${c.judged}/${S.kids.length} confirmed by you</p>
       <div class="row" style="margin-top:10px">${o.ev ? `<button class="btn small" onclick="objAccept('${o.code}')">✓ Accept Nestory's suggestions</button>` : ""}<button class="btn small soft" onclick="if(confirm('Mark every child Secure on ${o.code}?'))objSet(${esc(JSON.stringify(ids))}, ['${o.code}'], 'sec')">Mark whole class Secure</button></div></div>
+    ${objTaughtIn(o)}
     <div class="card"><table class="otable">${S.kids.map(k => { const e = objEv(k.id, o);
       return `<tr><td style="white-space:nowrap"><b>${esc(k.picture)} ${kName(k)}</b></td><td>${e ? `${objPill(e.level, true, "")} <span class="hint">${esc(e.from)}</span>` : `<span class="hint">${o.ev ? "No evidence yet" : "–"}</span>`}</td><td style="width:400px">${objStatusBtns(k.id, o.code)}</td></tr>`; }).join("")}</table></div>
   </div></div>`;

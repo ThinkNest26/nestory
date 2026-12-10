@@ -15,9 +15,11 @@
 <script src="writing-genres.js"></script>
 <script src="scenes.js"></script>
 <script src="papers.js"></script>
+<script src="objectives.js"></script>
 <style>
   :root{--navy:#44546F;--ink:#2E3A4F;--blue:#7FA8DA;--blue2:#5F8FCB;--sky:#E3EDF8;--sky2:#F5F9FD;--green:#E2F1E8;--green2:#8FC9A8;--gink:#2D6248;--muted:#6B7689;--line:#DCE6F2}
   *{box-sizing:border-box;margin:0;padding:0}
+  .obox{margin-top:12px}.obox summary{font-weight:900;color:var(--navy);cursor:pointer}.obox ul{margin:10px 0 0 18px;font-size:15px;line-height:1.45}.obox li{margin:6px 0}.obox .ocode{font-size:12px;color:var(--navy);background:var(--sky);border-radius:6px;padding:1px 6px;margin-right:4px;white-space:nowrap}
   body{font-family:"Nunito",system-ui,sans-serif;color:var(--ink);background:#F7F9FB;min-height:100vh;-webkit-tap-highlight-color:transparent}
   button{font-family:inherit;border:0;cursor:pointer;background:none;color:inherit}
   h1,h2,h3{font-family:"Fredoka","Nunito",sans-serif;color:var(--navy);font-weight:600}
@@ -487,7 +489,7 @@ function readView(){
   const t = RD.t, tools = `<div class="tools">${t.band === 1 ? "" : `<button onclick="readAloud()">🔊 Read to me</button><button onclick="speechSynthesis.cancel()">⏹ Stop</button>`}<button onclick="setPref('size',Math.max(16,prefs.size-2))">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
   const early = t.band <= 4, fs = early ? Math.max(prefs.size, 28) : prefs.size;
   if(RD.step === "read") return head(esc(t.title), `${bandName(t.band)} band · ${esc(t.type)}`) + `<div class="body">${early ? `<div class="adult"><b>👩‍🏫 Read this book with an adult.</b> ${t.band === 1 ? "Talk about each picture together. What is happening? What might happen next?" : "Point to each word as you read it."}</div>` : ""}<div class="card">${tools}<div class="reader ${prefs.easy || early ? "easy" : ""}" style="font-size:${fs}px">${t.text.map(p => t.band === 1 ? `<div class="pagepic">${esc(p)}</div><hr style="border:0;border-top:1px dashed var(--line);margin:8px 0">` : `<p>${marked(p, t)}</p>`).join("")}</div>
-      ${Object.keys(t.vocab || {}).length ? `<p class="sub" style="text-align:left">💡 Tap a dotted word to hear what it means.</p>` : ""}<button class="btn green" onclick="RD.step='q';go('read')">I've finished reading ➜</button></div></div>`;
+      ${Object.keys(t.vocab || {}).length ? `<p class="sub" style="text-align:left">💡 Tap a dotted word to hear what it means.</p>` : ""}<button class="btn green" onclick="RD.step='q';go('read')">I've finished reading ➜</button></div>${objBox([...objTextCodes(t).reading, ...objTextCodes(t).grammar], "🎯 What I'm learning in this story")}</div>`;
   if(RD.step === "q"){
     const q = t.questions[RD.qi]; if(!RD.order) RD.order = shuffle(q[1].map((o, k) => k));
     return head(esc(t.title), "Think about what you read") + `<div class="body"><div class="prog"><i style="width:${RD.qi / t.questions.length * 100}%"></i></div>
@@ -499,7 +501,7 @@ function readView(){
   if(RD.step === "deep") return deepView();
   if(RD.step === "gspot") return head("Grammar spot", esc(t.grammar.focus)) + `<div class="body"><div class="gram"><b>✏️ ${esc(t.grammar.focus)}</b><p style="margin-top:6px;font-weight:700">${esc(t.grammar.explain)}</p></div>
       <div class="card">${tools}<p class="lbl">Look for the highlighted parts</p><div class="reader ${prefs.easy ? "easy" : ""}" style="font-size:${prefs.size}px">${t.text.map(p => `<p>${marked(p, t, true)}</p>`).join("")}</div>
-      <button class="btn green" onclick="RD.step='g';go('read')">Let's practise ➜</button></div></div>`;
+      <button class="btn green" onclick="RD.step='g';go('read')">Let's practise ➜</button></div>${objBox(objTextCodes(t).grammar, "🎯 What I'm learning in this grammar")}</div>`;
   if(RD.step === "g"){
     const g = t.grammar.practice[RD.gi]; if(!RD.order) RD.order = shuffle(g[1].map((o, k) => k));
     return head("Grammar practice", esc(t.grammar.focus)) + `<div class="body"><div class="prog"><i style="width:${RD.gi / t.grammar.practice.length * 100}%"></i></div>
@@ -550,11 +552,13 @@ function grammarView(){
     <p class="sub center" style="margin-top:10px">⭐ means 80% or more. Try to get a star in every quiz!</p></div>`;
 }
 function gStart(id){ const t = GQ_BY_ID[id]; if(!t) return; GQ = { t, items: shuffle(t.qs).slice(0, G_N).map(q => ({ q: q[0], opts: q[1], order: shuffle(q[1].map((o, k) => k)) })), i: 0, right: 0, answers: [], picked: null }; go("gintro"); }
+function objBox(codes, title){ codes = [...new Set(codes)]; if(!codes.length) return "";
+  return `<details class="card obox"><summary>${title} <span class="sub" style="font-size:13px">(${codes.length})</span></summary><ul>${objListHTML(codes)}</ul></details>`; }
 function gIntroView(){
   const t = GQ.t, say = t.remember.join(" ");
   return head(esc(t.title), `Year ${t.year} grammar`, "grammar") + `<div class="body"><div class="card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><div class="lbl">Remember</div>
     ${t.remember.map(l => `<p style="font-size:19px;margin:8px 0">${esc(l)}</p>`).join("")}</div><button class="speak" onclick='speak(${JSON.stringify(say)})' aria-label="Read this to me">🔊</button></div></div>
-    <button class="btn green" onclick="go('gquiz')">Start the quiz: ${GQ.items.length} questions ➜</button></div>`;
+    <button class="btn green" onclick="go('gquiz')">Start the quiz: ${GQ.items.length} questions ➜</button>${objBox(objCodesForTopicAll(t.id), "🎯 What I'm learning")}</div>`;
 }
 function gQuizView(){
   const it = GQ.items[GQ.i], p = GQ.picked;
