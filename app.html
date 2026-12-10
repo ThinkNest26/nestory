@@ -31,6 +31,19 @@
   .ogrid th span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;text-transform:none;letter-spacing:0}.ogrid td,.ogrid th{padding:4px 3px;text-align:center}.ogrid td:first-child,.ogrid th:first-child{text-align:left;min-width:280px}
   .obtns{display:flex;gap:4px;flex-wrap:wrap}.obtns button{border:1.5px solid var(--line);border-radius:9px;padding:4px 8px;font-size:12px;font-weight:800;color:var(--muted);background:#fff}.obtns .clr{border:0}
   .stat.sel{box-shadow:0 0 0 3px var(--blue)}.otable td{vertical-align:top}.ochip{font-weight:900;font-size:11px;letter-spacing:.4px;color:var(--navy);background:var(--sky);border-radius:8px;padding:2px 7px;margin:2px 3px 2px 0;display:inline-block}.ochip:hover{background:#CFE0F4}.ocode.gq{background:var(--sky);border-radius:8px;padding:1px 7px;font-size:11px;margin-left:6px}
+  .pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}.pagehead h1{margin-bottom:2px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .kpi small{display:block;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.kpi b{display:block;font-family:"Nunito";font-weight:900;font-size:26px;color:var(--ink);margin:4px 0 2px;font-variant-numeric:tabular-nums}.kpi b em{font-style:normal;font-size:16px;color:var(--muted);font-weight:800}.kpi span{font-size:12.5px;color:var(--muted)}
+  .card.tablecard{padding:0;overflow:hidden}.tablewrap{overflow-x:auto}
+  table.dt{font-size:14px}table.dt th{background:#F7F9FC;font-size:11.5px;padding:11px 14px;border-bottom:1px solid var(--line);color:#5E6A7D;position:sticky;top:0}table.dt th.sortable{cursor:pointer;user-select:none}table.dt th.sortable:hover,table.dt th.sorted{color:var(--navy)}table.dt th .arr{font-size:9px;margin-left:5px}
+  table.dt td{padding:11px 14px;border-bottom:1px solid #EEF2F7;font-variant-numeric:tabular-nums;vertical-align:middle}table.dt tbody tr:last-child td{border-bottom:0}table.dt .num{text-align:right}
+  table.dt small{display:block;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap}table.dt .ra{font-weight:800;white-space:nowrap}
+  .who{display:flex;align-items:center;gap:10px}.who b{font-weight:800;white-space:nowrap}.av{width:32px;height:32px;border-radius:50%;background:var(--sky);color:var(--navy);font-weight:900;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none;letter-spacing:.03em}
+  tr.untested .av{background:#F1F3F6;color:var(--muted)}tr.untested b{color:#5E6A7D}
+  .bsw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);vertical-align:0}
+  .mut{color:#A3ADBB}.pos{color:#2D7A55;font-weight:800}.neg{color:#B4472A;font-weight:800}.zero{color:var(--muted);font-weight:700}
+  .sdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+  .tablefoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:#FBFCFE;font-size:12.5px;color:var(--muted)}.warnnote{color:var(--aink);font-weight:700}
   .ggridt td,.ggridt th{text-align:center;padding:6px 4px}.ggridt td:first-child,.ggridt th:first-child{text-align:left}.gcell{display:inline-block;min-width:38px;padding:4px 6px;border-radius:8px;font-weight:800;font-size:13px;color:var(--muted)}
   table.codes{width:100%;border-collapse:collapse}table.codes td{padding:8px 6px;border-top:1px solid var(--line)}table.codes .mono{font-weight:800;letter-spacing:1px;color:var(--navy)}
   :root{--navy:#44546F;--ink:#2E3A4F;--blue:#7FA8DA;--blue2:#5F8FCB;--sky:#E3EDF8;--sky2:#F5F9FD;--green:#E2F1E8;--gink:#2D6248;--amber:#FFF4DE;--aink:#8A5A12;--rose:#FBEDE7;--rink:#9A4022;--muted:#6B7689;--line:#DCE6F2}
@@ -776,21 +789,47 @@ function setupView(){
     <div class="card"><div class="row between"><div class="lbl">Get started: follow these steps</div>${S.setup ? `<button class="link" onclick="S.setup=false;render()">← Back to home</button>` : ""}</div>
       ${step(0, "Join your school", s1)}${step(1, "Create your class", s2)}${step(2, "Add your children", s3)}${step(3, "Give each child their reading card", s4)}${step(4, "Children take the reading test (their baseline)", s5)}${step(5, "Reading checks: twice a term", s6)}</div>`;
 }
+/* ---------- Class overview (data table) ---------- */
+const kFull = k => k.first_name + (k.last_name ? " " + k.last_name : "");
+const initials = k => ((k.first_name || "?")[0] + ((k.last_name || "")[0] || "")).toUpperCase();
+const ST_DOT = { ok: ["#3E9B6E", "On track"], test: ["#9AA5B5", ""], ready: ["#4E7FC2", ""], down: ["#D08A1E", ""], slow: ["#C2573A", ""] };
+const bandCell = b => b ? `<span class="bsw" style="background:${bandColour(b)}"></span>${bandName(b)}` : `<span class="mut">—</span>`;
+const mVal = (v, signed) => v == null ? `<span class="mut">—</span>` : `<span class="${signed ? (v > 0 ? "pos" : v < 0 ? "neg" : "zero") : ""}">${signed && v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}m</span>`;
+function classRows(){
+  return S.kids.map(k => { const r = reader(k.id), a = ageNow(r), s0 = startOf(k.id), n0 = nowOf(k.id), avg = avgLast(k.id, 5);
+    return { k, r, a, s0, n0, gr: grewOf(k.id), gap: gapNow(k.id), st: statusOf(k.id), avg: avg == null || isNaN(avg) ? null : avg, texts: readsInBand(k.id).length, name: kFull(k) }; });
+}
+function classSort(key){ S.csort = S.csort && S.csort[0] === key ? [key, -S.csort[1]] : [key, key === "name" ? 1 : -1]; render(); }
 function classView(){
-  const K = S.kids; if(!K.length) return `<div class="card empty">No children in ${esc(S.cls.name)} yet. Add them in the Children tab.</div>`;
-  const tested = K.filter(k => reader(k.id).band), withAge = K.filter(k => gapNow(k.id) != null);
-  const atExp = withAge.filter(k => gapNow(k.id) >= 0).length;
-  const avgGap = withAge.length ? Math.round(withAge.reduce((a, k) => a + gapNow(k.id), 0) / withAge.length) : null;
-  const grew = K.map(k => grewOf(k.id)).filter(x => x != null), avgGrew = grew.length ? Math.round(grew.reduce((a, b) => a + b, 0) / grew.length) : null;
-  return `<div class="row between" style="margin-bottom:14px"><h1>${esc(S.cls.name)}</h1><div class="row"><button class="btn soft small" onclick="retestAll()">🗺️ Set reading test for everyone</button><button class="btn soft small" onclick="exportCSV()">⬇️ Excel (CSV)</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">⬇️ NGRT check</button></div></div>
-  <div class="stats"><div class="stat"><small>Tested</small><b>${tested.length}/${K.length}</b></div><div class="stat"><small>At or above actual age</small><b>${withAge.length ? Math.round(atExp / withAge.length * 100) + "%" : "–"}</b></div>
-    <div class="stat"><small>Average gap</small><b>${avgGap == null ? "–" : (avgGap >= 0 ? "+" : "") + avgGap + "m"}</b></div><div class="stat"><small>Average progress since start</small><b>${avgGrew == null ? "–" : (avgGrew >= 0 ? "+" : "") + avgGrew + "m"}</b></div><div class="stat"><small>Texts read</small><b>${S.reads.length}</b></div></div>
-  <div class="card" style="overflow-x:auto"><table><tr><th>Child</th><th>Starting point</th><th>Now</th><th>Progress</th><th class="hide-sm">Actual age</th><th>Gap</th><th class="hide-sm">Texts</th><th class="hide-sm">Last 5</th><th>Status</th></tr>
-  ${K.map(k => { const r = reader(k.id), t = lastTest(k.id), a = ageNow(r), g = gapNow(k.id), st = statusOf(k.id), avg = avgLast(k.id, 5), s0 = startOf(k.id), n0 = nowOf(k.id), gr = grewOf(k.id);
-    return `<tr class="click" onclick="S.kid='${k.id}';render()"><td><b>${esc(k.picture)} ${esc(k.first_name)}</b>${r.rwi_group ? `<br><span class="hint">RWI ${esc(r.rwi_group)}</span>` : ""}</td><td>${s0 ? `${raTag(s0)}<br><span class="hint">${fmtDate(s0.at)}</span>` : `<span class="hint">Not tested</span>`}</td><td>${n0 && journey(k.id).length > 1 ? raTag(n0) : n0 ? `<span class="hint">same</span>` : "–"}</td>
-      <td>${gr == null ? "–" : `<span class="gap ${gr > 0 ? "up" : gr < 0 ? "dn" : ""}">${gr > 0 ? "+" : ""}${gr}m</span>`}</td><td class="hide-sm">${fmtAge(a)}</td>
-      <td>${g == null ? `<span class="hint">${a == null && n0 ? "add birth month" : "–"}</span>` : `<span class="gap ${g >= 0 ? "up" : "dn"}">${g >= 0 ? "+" : ""}${g}m</span>`}</td><td class="hide-sm">${readsInBand(k.id).length}</td><td class="hide-sm">${avg == null ? "–" : avg + "%"}</td><td><span class="status s-${st[0]}">${st[1]}</span></td></tr>`; }).join("")}</table>
-  <p class="hint" style="margin-top:10px"><b>Starting point</b> is the first reading test. <b>Now</b> changes when a child retakes the test or moves band. Tap a child to see their profile, move their band, set their RWI group or birth month, or ask them to retake the test.</p></div>`;
+  const K = S.kids; if(!K.length) return `<div class="card empty">No children in ${esc(S.cls.name)} yet. Add them in Children and codes.</div>`;
+  const rows = classRows(), tested = rows.filter(x => x.r.band), withAge = rows.filter(x => x.gap != null), noDob = rows.filter(x => x.n0 && x.a == null);
+  const atExp = withAge.filter(x => x.gap >= 0).length, avg = a => a.length ? Math.round(a.reduce((p, q) => p + q, 0) / a.length) : null;
+  const avgGap = avg(withAge.map(x => x.gap)), avgGrew = avg(rows.map(x => x.gr).filter(v => v != null));
+  const [sk, dir] = S.csort || ["name", 1];
+  const val = { name: x => x.name.toLowerCase(), base: x => x.s0 ? x.s0.ra : null, now: x => x.n0 ? x.n0.ra : null, grew: x => x.gr, gap: x => x.gap, age: x => x.a, texts: x => x.texts, avg: x => x.avg, status: x => x.st[1] }[sk];
+  rows.sort((p, q) => { const a = val(p), b = val(q); if(a == null && b == null) return p.name.localeCompare(q.name); if(a == null) return 1; if(b == null) return -1; return (a < b ? -1 : a > b ? 1 : 0) * dir; });
+  const th = (key, label, cls) => `<th class="${cls || ""} sortable${sk === key ? " sorted" : ""}" onclick="classSort('${key}')">${label}${sk === key ? `<span class="arr">${dir > 0 ? "▲" : "▼"}</span>` : ""}</th>`;
+  const kpi = (label, v, sub) => `<div class="kpi"><small>${label}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ""}</div>`;
+  return `<div class="pagehead"><div><h1>${esc(S.cls.name)}</h1><p class="hint">${esc(S.cls.grade || "")}${S.school ? " · " + esc(S.school.name) : ""} · ${K.length} ${K.length === 1 ? "pupil" : "pupils"}</p></div>
+    <div class="row"><button class="btn soft small" onclick="retestAll()">Set reading test for all</button><button class="btn soft small" onclick="exportCSV()">Export CSV</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">NGRT check</button></div></div>
+  <div class="kpis">${kpi("Tested", `${tested.length}<em>/${K.length}</em>`, `${K.length - tested.length} awaiting the test`)}
+    ${kpi("At or above actual age", withAge.length ? Math.round(atExp / withAge.length * 100) + "%" : "—", withAge.length ? `${atExp} of ${withAge.length} with a birth month` : "Needs birth months")}
+    ${kpi("Average gap", avgGap == null ? "—" : (avgGap > 0 ? "+" : avgGap < 0 ? "−" : "") + Math.abs(avgGap) + "m", "Reading age minus actual age")}
+    ${kpi("Average progress", avgGrew == null ? "—" : (avgGrew > 0 ? "+" : "") + avgGrew + "m", "Since the baseline test")}
+    ${kpi("Texts read", S.reads.length, "This class, all bands")}</div>
+  <div class="card tablecard"><div class="tablewrap"><table class="dt">
+    <thead><tr>${th("name", "Pupil")}${th("base", "Baseline")}${th("now", "Reading age now")}${th("grew", "Progress", "num")}${th("age", "Actual age", "num hide-sm")}${th("gap", "Gap", "num")}${th("texts", "Texts in band", "num hide-sm")}${th("avg", "Last 5 avg", "num hide-sm")}${th("status", "Status")}</tr></thead>
+    <tbody>${rows.map(x => { const k = x.k, dot = ST_DOT[x.st[0]] || ST_DOT.test;
+      return `<tr class="click${x.r.band ? "" : " untested"}" onclick="S.kid='${k.id}';render()">
+        <td><div class="who"><span class="av">${esc(initials(k))}</span><div><b>${esc(x.name)}</b>${x.r.rwi_group ? `<small>RWI ${esc(x.r.rwi_group)}</small>` : ""}</div></div></td>
+        <td>${x.s0 ? `<div class="ra">${fmtAge(x.s0.ra)}</div><small>${bandCell(x.s0.band)} · ${fmtDate(x.s0.at)}</small>` : `<span class="mut">Not tested</span>`}</td>
+        <td>${x.n0 ? `<div class="ra">${fmtAge(x.n0.ra)}</div><small>${bandCell(x.r.band || x.n0.band)}</small>` : `<span class="mut">—</span>`}</td>
+        <td class="num">${mVal(x.gr, true)}</td><td class="num hide-sm">${x.a == null ? `<span class="mut">—</span>` : fmtAge(x.a)}</td>
+        <td class="num">${x.gap == null ? `<span class="mut"${x.n0 && x.a == null ? ' title="Add a birth month to see the gap"' : ""}>—</span>` : mVal(x.gap, true)}</td>
+        <td class="num hide-sm">${x.r.band ? x.texts : `<span class="mut">—</span>`}</td>
+        <td class="num hide-sm">${x.avg == null ? `<span class="mut">—</span>` : `<span class="${x.avg >= 80 ? "pos" : x.avg < 60 ? "neg" : ""}">${x.avg}%</span>`}</td>
+        <td><span class="sdot" style="background:${dot[0]}"></span>${x.st[0] === "test" && !x.r.band ? "Awaiting test" : esc(x.st[1])}</td></tr>`; }).join("")}</tbody></table></div>
+  <div class="tablefoot"><span>Baseline is the first reading test. Reading age now updates when a pupil retakes the test or moves band. Select a pupil to open their profile.</span>${noDob.length ? `<span class="warnnote">${noDob.length} ${noDob.length === 1 ? "pupil needs" : "pupils need"} a birth month for the gap: ${noDob.slice(0, 6).map(x => esc(x.k.first_name)).join(", ")}${noDob.length > 6 ? "…" : ""}</span>` : ""}</div></div>`;
 }
 function alertsView(){
   const by = t => S.kids.filter(k => statusOf(k.id)[0] === t);
