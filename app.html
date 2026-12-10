@@ -44,7 +44,10 @@
   .brand{display:flex;align-items:center;gap:8px;font-family:"Fredoka";font-size:24px;color:var(--navy);font-weight:600;text-decoration:none}
   .brand img{height:40px}
   .tabs{display:flex;gap:4px;flex-wrap:wrap}
-  .top .in.tabrow{padding-top:0;padding-bottom:8px}
+  .nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:18px}.nav button{padding:8px 14px;border-radius:10px;font-weight:800;color:var(--muted);font-size:15px;white-space:nowrap}.nav button:hover{color:var(--navy)}.nav button.on{background:var(--sky);color:var(--navy)}
+  .nav .n,.subnav .n{background:var(--blue2);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:5px}
+  .top .in.subnav{padding-top:0;padding-bottom:0;gap:22px;flex-wrap:wrap;border-top:1px solid #EEF2F7}.subnav button{padding:10px 2px 8px;font-weight:800;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}.subnav button:hover{color:var(--navy)}.subnav button.on{color:var(--navy);border-bottom-color:var(--blue2)}
+  @media (max-width:860px){ .nav{order:3;width:100%;margin-left:0} .top .in{flex-wrap:wrap} }
   .tabs button{padding:8px 10px;border-radius:12px;font-weight:800;color:var(--muted);font-size:14px;white-space:nowrap}
   .tabs button.on{background:var(--sky);color:var(--navy)}
   .tabs .n{background:var(--blue2);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:4px}
@@ -442,15 +445,22 @@ function exportCSV(){
 }
 
 /* ---------- views ---------- */
+// Top menu: main sections, each with its own pages
+const NAV_LABEL = { start: "Home", class: "Class overview", children: "Children and codes", alerts: "Alerts", progress: "Reading tracker", objectives: "Curriculum objectives", grammar: "Grammar quizzes", writing: "Writing", guides: "Band guides", school: "Whole school" };
+function navGroups(){ return [["home", "Home", ["start"]], ["class", "My class", ["class", "children", "alerts"]], ["progress", "Progress", ["progress", "objectives"]], ["teach", "Teaching", ["grammar", "writing", "guides"]], ...(S.schoolRole === "admin" ? [["school", "Whole school", ["school"]]] : [])]; }
+const navGroupOf = tab => (navGroups().find(g => g[2].includes(tab)) || ["home"])[0];
+function navGo(g){ const grp = navGroups().find(x => x[0] === g); if(!grp) return; S.navLast = S.navLast || {}; S.tab = grp[2].includes(S.navLast[g]) ? S.navLast[g] : grp[2][0]; S.kid = null; render(); }
 function render(){
   const app = $("#app");
+  if(S.tab){ S.navLast = S.navLast || {}; S.navLast[navGroupOf(S.tab)] = S.tab; }
   if(!S.user) return app.innerHTML = loginView();
   if(S.mode === "newpass") return app.innerHTML = `<div class="login"><img src="logo.png" alt="Nestory"><div class="card"><h2>Choose a new password</h2>${S.error ? `<div class="err">${esc(S.error)}</div>` : ""}<label>New password</label><input type="password" id="np"><button class="btn" style="margin-top:12px;width:100%;justify-content:center" onclick="newPass()">Save password</button></div></div>`;
   const alerts = S.kids.filter(k => ["down", "ready", "test", "slow"].includes(statusOf(k.id)[0])).length;
-  app.innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><span class="sp"></span>${S.classes && S.classes.length && S.tab !== "school" ? `<select style="width:auto" onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}
+  const G = navGroups(), cur = navGroupOf(S.tab), subs = (G.find(g => g[0] === cur) || [0, 0, []])[2];
+  app.innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><nav class="nav">${G.map(([g, l, tabs]) => `<button class="${g === cur ? "on" : ""}" onclick="navGo('${g}')">${l}${g === "class" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</nav><span class="sp"></span>${S.classes && S.classes.length && S.tab !== "school" ? `<select style="width:auto" onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}
     <button class="link" onclick="signOut()">Sign out</button></div>
-    <div class="in tabrow"><div class="tabs">${[["start", "🏠 Home"], ...(S.schoolRole === "admin" ? [["school", "🏫 Whole school"]] : []), ["class", "📋 My class"], ["alerts", `🔔 Alerts${alerts ? `<span class="n">${alerts}</span>` : ""}`], ["progress", "📈 Tracker"], ["objectives", "🎯 Objectives"], ["grammar", "✏️ Grammar"], ["writing", "✍️ Writing"], ["children", "🧒 Children"], ["guides", "📚 Guides"]].map(([k, l]) => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${l}</button>`).join("")}</div></div></div>
-    <div class="main">${S.error ? `<div class="err">⚠️ ${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">🐣<br><br>Start with the 🏠 Start here tab to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView })[S.tab]()}</div>
+    ${subs.length > 1 ? `<div class="in subnav">${subs.map(k => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${NAV_LABEL[k]}${k === "alerts" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</div>` : ""}</div>
+    <div class="main">${S.error ? `<div class="err">⚠️ ${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">🐣<br><br>Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView })[S.tab]()}</div>
     ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}`;
 }
 /* ---------- 🎯 National Curriculum objectives ---------- */
