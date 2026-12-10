@@ -13,6 +13,7 @@
 <script src="writing.js"></script>
 <script src="scenes.js"></script>
 <script src="papers.js"></script>
+<script src="objectives.js"></script>
 <style>
   .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.gcard.mine{box-shadow:0 0 0 3px #8FC9A8}.gcard a.btn{text-decoration:none}
   .homegrid{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}.stat.click{text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;font:inherit}.stat.click:hover{border-color:var(--blue)}.stat .hint{display:block;font-size:12px}
@@ -23,6 +24,13 @@
   .wiz{max-width:720px}.wiz h2{margin-bottom:12px}.wizsteps{display:flex;gap:8px;align-items:center;font-weight:800;font-size:14px;color:var(--muted)}.wizsteps i{font-style:normal;opacity:.5}.wizsteps .now{color:var(--navy);background:var(--sky);padding:4px 12px;border-radius:20px}.wizsteps .ok{color:var(--gink)}
   .wizkids{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.wk{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px;background:#fff}.wk .mono{font-weight:800;letter-spacing:1px;color:var(--navy)}
   .gpill{font-weight:900;font-size:13px;padding:3px 10px;border-radius:20px;white-space:nowrap}.gpill.ok,.gcell.ok{background:var(--green);color:var(--gink)}.gpill.mid,.gcell.mid{background:var(--amber);color:var(--aink)}.gpill.low,.gcell.low{background:var(--rose);color:var(--rink)}
+  .ocode{font-weight:900;letter-spacing:.5px;color:var(--navy);font-size:13px;white-space:nowrap}
+  .osrc{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--muted);background:var(--sky2);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin:5px 4px 0 0}.osrc.t{background:#fff}
+  .obar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:#EEF2F7;margin:6px 0 4px}.obar i{display:block;height:100%}
+  .ocell{display:inline-block;min-width:30px;padding:3px 5px;border-radius:7px;font-weight:900;font-size:12px;text-align:center;color:var(--muted);border:1.5px solid transparent}.ocell.sug{border-style:dashed;background:#fff}
+  .ogrid th span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;text-transform:none;letter-spacing:0}.ogrid td,.ogrid th{padding:4px 3px;text-align:center}.ogrid td:first-child,.ogrid th:first-child{text-align:left;min-width:280px}
+  .obtns{display:flex;gap:4px;flex-wrap:wrap}.obtns button{border:1.5px solid var(--line);border-radius:9px;padding:4px 8px;font-size:12px;font-weight:800;color:var(--muted);background:#fff}.obtns .clr{border:0}
+  .stat.sel{box-shadow:0 0 0 3px var(--blue)}.otable td{vertical-align:top}.ocode.gq{background:var(--sky);border-radius:8px;padding:1px 7px;font-size:11px;margin-left:6px}
   .ggridt td,.ggridt th{text-align:center;padding:6px 4px}.ggridt td:first-child,.ggridt th:first-child{text-align:left}.gcell{display:inline-block;min-width:38px;padding:4px 6px;border-radius:8px;font-weight:800;font-size:13px;color:var(--muted)}
   table.codes{width:100%;border-collapse:collapse}table.codes td{padding:8px 6px;border-top:1px solid var(--line)}table.codes .mono{font-weight:800;letter-spacing:1px;color:var(--navy)}
   :root{--navy:#44546F;--ink:#2E3A4F;--blue:#7FA8DA;--blue2:#5F8FCB;--sky:#E3EDF8;--sky2:#F5F9FD;--green:#E2F1E8;--gink:#2D6248;--amber:#FFF4DE;--aink:#8A5A12;--rose:#FBEDE7;--rink:#9A4022;--muted:#6B7689;--line:#DCE6F2}
@@ -441,9 +449,134 @@ function render(){
   const alerts = S.kids.filter(k => ["down", "ready", "test", "slow"].includes(statusOf(k.id)[0])).length;
   app.innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><span class="sp"></span>${S.classes && S.classes.length && S.tab !== "school" ? `<select style="width:auto" onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}
     <button class="link" onclick="signOut()">Sign out</button></div>
-    <div class="in tabrow"><div class="tabs">${[["start", "🏠 Home"], ...(S.schoolRole === "admin" ? [["school", "🏫 Whole school"]] : []), ["class", "📋 My class"], ["alerts", `🔔 Alerts${alerts ? `<span class="n">${alerts}</span>` : ""}`], ["progress", "📈 Tracker"], ["grammar", "✏️ Grammar"], ["writing", "✍️ Writing"], ["children", "🧒 Children"], ["guides", "📚 Guides"]].map(([k, l]) => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${l}</button>`).join("")}</div></div></div>
-    <div class="main">${S.error ? `<div class="err">⚠️ ${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">🐣<br><br>Start with the 🏠 Start here tab to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView })[S.tab]()}</div>
+    <div class="in tabrow"><div class="tabs">${[["start", "🏠 Home"], ...(S.schoolRole === "admin" ? [["school", "🏫 Whole school"]] : []), ["class", "📋 My class"], ["alerts", `🔔 Alerts${alerts ? `<span class="n">${alerts}</span>` : ""}`], ["progress", "📈 Tracker"], ["objectives", "🎯 Objectives"], ["grammar", "✏️ Grammar"], ["writing", "✍️ Writing"], ["children", "🧒 Children"], ["guides", "📚 Guides"]].map(([k, l]) => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${l}</button>`).join("")}</div></div></div>
+    <div class="main">${S.error ? `<div class="err">⚠️ ${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">🐣<br><br>Start with the 🏠 Start here tab to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView })[S.tab]()}</div>
     ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}`;
+}
+/* ---------- 🎯 National Curriculum objectives ---------- */
+async function loadObj(force){
+  if(!S.cls) return; if(!force && S.obj && S.objCls === S.cls.id) return;
+  S.objCls = S.cls.id; S.obj = null;
+  const { data, error } = await db.rpc("ns_obj_class", { p_class: S.cls.id });
+  S.obj = error ? [] : (data || []); S.objErr = error ? "Teacher judgements can't be saved yet. Run nest-objectives.sql in Supabase first." : "";
+  if(S.tab === "objectives" || S.kid) render();
+}
+function objClassYear(){ const y = yearOf(S.cls && S.cls.grade); return y == null ? 1 : y <= 0 ? 0 : Math.min(6, y); }
+const objJ = (sid, code) => { const r = (S.obj || []).find(x => x.student_id === sid && x.code === code); return r ? r.status : null; };
+function objEv(sid, o){
+  const key = sid + "|" + o.code; if(S._oev && key in S._oev) return S._oev[key];
+  const d = { reads: S.reads.filter(x => x.student_id === sid), tests: S.tests.filter(x => x.student_id === sid), gram: (S.gram || []).filter(x => x.student_id === sid), writing: (S.wr || []).filter(x => x.student_id === sid) };
+  return (S._oev = S._oev || {})[key] = objEvidence(o, d);
+}
+const objNow = (sid, o) => objJ(sid, o.code) || ((objEv(sid, o) || {}).level) || null;
+const OBJ_SHORT = { not: "N", wt: "WT", sec: "S", gd: "GD" };
+function objPill(st, suggested, title){
+  if(!st) return `<span class="ocell" title="${esc(title || "No evidence yet")}">·</span>`;
+  const [l, bg, ink] = OBJ_STATUS[st];
+  return `<span class="ocell${suggested ? " sug" : ""}" style="${suggested ? `border-color:${ink};color:${ink}` : `background:${bg};color:${ink}`}" title="${esc((suggested ? "Nestory suggests: " : "") + l + (title ? " · " + title : ""))}">${OBJ_SHORT[st]}</span>`;
+}
+function objCellFor(sid, o){ const j = objJ(sid, o.code), e = objEv(sid, o); return j ? objPill(j, false, e ? e.from : "") : objPill(e && e.level, true, e ? e.from : ""); }
+function objCounts(o){ const c = { not: 0, wt: 0, sec: 0, gd: 0, none: 0, judged: 0 };
+  S.kids.forEach(k => { const j = objJ(k.id, o.code), st = j || ((objEv(k.id, o) || {}).level); c[st || "none"]++; if(j) c.judged++; }); return c; }
+function objBar(c, total){
+  const seg = (k, col) => c[k] ? `<i style="width:${c[k] / total * 100}%;background:${col}" title="${c[k]} ${k === "none" ? "no evidence" : OBJ_STATUS[k][0]}"></i>` : "";
+  return `<div class="obar">${seg("gd", "#9DB8DE")}${seg("sec", "#8FC9A8")}${seg("wt", "#F1C27D")}${seg("not", "#E6A595")}${seg("none", "#EEF2F7")}</div>`;
+}
+async function objSet(sids, codes, status){
+  const st = status || null;
+  sids.forEach(sid => codes.forEach(code => { S.obj = (S.obj || []).filter(x => !(x.student_id === sid && x.code === code)); if(st) S.obj.push({ student_id: sid, code, status: st, set_at: new Date().toISOString() }); }));
+  render();
+  const { data, error } = await db.rpc("ns_obj_set", { p_students: sids, p_codes: codes, p_status: st });
+  if(error || (data && data.error)){ toast("Couldn't save. " + (error ? errMsg(error) : data.error)); await loadObj(true); }
+}
+function objCycle(sid, code){ const j = objJ(sid, code), i = j ? OBJ_STATUS_ORDER.indexOf(j) : -1; objSet([sid], [code], i === OBJ_STATUS_ORDER.length - 1 ? null : OBJ_STATUS_ORDER[i + 1]); }
+function objAccept(code){
+  const o = OBJ_BY_CODE[code]; const by = {};
+  S.kids.forEach(k => { if(objJ(k.id, code)) return; const e = objEv(k.id, o); if(e) (by[e.level] = by[e.level] || []).push(k.id); });
+  const n = Object.values(by).reduce((a, l) => a + l.length, 0); if(!n) return toast("No new suggestions to accept.");
+  Object.entries(by).forEach(([st, ids]) => objSet(ids, [code], st)); toast(`Accepted ${n} ${n === 1 ? "suggestion" : "suggestions"} ✓`);
+}
+function objAcceptAll(list){
+  if(!confirm("Accept Nestory's suggestion for every child on every objective shown, where you haven't made a judgement yet?")) return;
+  const by = {}; let n = 0;
+  list.forEach(o => S.kids.forEach(k => { if(objJ(k.id, o.code)) return; const e = objEv(k.id, o); if(e){ const key = e.level; (by[key] = by[key] || []).push([k.id, o.code]); n++; } }));
+  if(!n) return toast("No new suggestions to accept.");
+  Object.entries(by).forEach(([st, pairs]) => { const codes = {}; pairs.forEach(([sid, c]) => (codes[c] = codes[c] || []).push(sid)); Object.entries(codes).forEach(([c, ids]) => objSet(ids, [c], st)); });
+  toast(`Accepted ${n} ${n === 1 ? "suggestion" : "suggestions"} ✓`);
+}
+const objSrcHTML = o => { const s = objSources(o); return s.length ? s.map(([i, t]) => `<span class="osrc">${i} ${esc(t)}</span>`).join("") : `<span class="osrc t">👩‍🏫 Teacher judgement</span>`; };
+const kName = k => esc(k.first_name + (k.last_name ? " " + k.last_name : ""));
+function objStatusBtns(sid, code){
+  const j = objJ(sid, code);
+  return `<div class="obtns">${OBJ_STATUS_ORDER.map(st => `<button class="${j === st ? "on" : ""}" style="${j === st ? `background:${OBJ_STATUS[st][1]};color:${OBJ_STATUS[st][2]};border-color:${OBJ_STATUS[st][2]}` : ""}" onclick="objSet(['${sid}'], ['${code}'], '${st}')">${OBJ_STATUS[st][0]}</button>`).join("")}${j ? `<button class="clr" title="Clear" onclick="objSet(['${sid}'], ['${code}'], null)">✕</button>` : ""}</div>`;
+}
+function objectivesView(){
+  if(!S.cls) return `<div class="card empty">Create a class first.</div>`;
+  if(!S.obj || S.objCls !== S.cls.id){ loadObj(); return `<div class="card empty">Loading the objectives…</div>`; }
+  if(!S.wr || S.wrCls !== S.cls.id){ loadWriting(); return `<div class="card empty">Loading the children's work…</div>`; }
+  S._oev = {};
+  const y = S.oy != null ? S.oy : objClassYear(), sf = S.os || "all", view = S.ov || "list";
+  const all = objOfYear(y), list = all.filter(o => sf === "all" || o.s === sf), K = S.kids;
+  const strandCard = s => { const L = all.filter(o => o.s === s); if(!L.length) return ""; let sec = 0, tot = 0, ev = 0;
+    L.forEach(o => K.forEach(k => { const st = objNow(k.id, o); tot++; if(st === "sec" || st === "gd") sec++; if(st) ev++; }));
+    return `<button class="stat click${sf === s ? " sel" : ""}" onclick="S.os='${sf === s ? "all" : s}';render()"><small>${OBJ_STRANDS[s]}</small><b>${tot ? Math.round(sec / tot * 100) : 0}%</b><span class="hint">secure · ${L.length} objectives${L.some(o => o.ev) ? "" : " · teacher only"}</span></button>`; };
+  const head = `<div class="row between" style="margin-bottom:14px"><div><h1>🎯 National Curriculum objectives</h1><p class="hint">English programme of study for ${OBJ_YEAR_NAME(y)}. Nestory suggests a level from the children's reading, grammar quizzes and marked writing; you confirm it.</p></div>
+    <div class="row"><select style="width:auto" onchange="S.oy=+this.value;S.os='all';render()">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${n === y ? "selected" : ""}>${OBJ_YEAR_NAME(n)}${n === objClassYear() ? " · your class" : ""}</option>`).join("")}</select>
+      <div class="tabs">${[["list", "Objectives"], ["grid", "Class grid"], ["child", "One child"]].map(([k, l]) => `<button class="${view === k ? "on" : ""}" onclick="S.ov='${k}';render()">${l}</button>`).join("")}</div></div></div>
+    ${S.objErr ? `<div class="err">⚠️ ${esc(S.objErr)}</div>` : ""}
+    <div class="stats">${OBJ_STRAND_ORDER.map(strandCard).join("")}</div>
+    <div class="row between" style="margin-bottom:12px"><div class="row" style="gap:12px">${OBJ_STATUS_ORDER.map(st => `<span class="row" style="gap:5px">${objPill(st, false, "")}<span class="hint">${OBJ_STATUS[st][0]}</span></span>`).join("")}<span class="row" style="gap:5px">${objPill("sec", true, "")}<span class="hint">Nestory's suggestion (dashed)</span></span></div>
+      <div class="row">${sf !== "all" ? `<button class="link" onclick="S.os='all';render()">Show all strands</button>` : ""}<button class="btn small soft" onclick="objAcceptAll(objOfYear(${y}).filter(o => '${sf}' === 'all' || o.s === '${sf}'))">✓ Accept all suggestions</button><button class="btn small soft" onclick="exportObjCSV(${y})">⬇️ CSV</button></div></div>`;
+  let body = "";
+  if(!K.length) body = `<div class="card empty">Add children to your class first.</div>`;
+  else if(view === "list"){
+    body = OBJ_STRAND_ORDER.filter(s => list.some(o => o.s === s)).map(s => `<div class="card"><div class="lbl">${OBJ_STRANDS[s]}</div><table class="otable">${list.filter(o => o.s === s).map(o => { const c = objCounts(o);
+      return `<tr class="click" onclick="S.oo='${o.code}';render()"><td class="ocode">${o.code}</td><td>${esc(o.t)}<div>${objSrcHTML(o)}</div></td><td style="width:200px">${objBar(c, K.length)}<span class="hint">${c.sec + c.gd} secure · ${c.judged}/${K.length} confirmed</span></td><td style="width:60px;text-align:right"><button class="link">Open</button></td></tr>`; }).join("")}</table></div>`).join("");
+  } else if(view === "grid"){
+    body = `<div class="card" style="overflow-x:auto"><p class="hint" style="margin-bottom:8px">Click a cell to change it: Not yet → Working towards → Secure → Greater depth → clear. Dashed cells are Nestory's suggestions; click a code to see the evidence.</p>
+      <table class="ogrid"><tr><th>Objective</th>${K.map(k => `<th title="${kName(k)}"><span>${esc(k.first_name)}</span></th>`).join("")}</tr>
+      ${list.map(o => `<tr><td><button class="ocode link" onclick="S.oo='${o.code}';render()" title="${esc(o.t)}">${o.code}</button> <span class="hint">${esc(o.t.length > 60 ? o.t.slice(0, 58) + "…" : o.t)}</span></td>${K.map(k => `<td><button onclick="objCycle('${k.id}', '${o.code}')">${objCellFor(k.id, o)}</button></td>`).join("")}</tr>`).join("")}</table></div>`;
+  } else {
+    const kid = K.find(k => k.id === S.okid) || K[0]; S.okid = kid.id;
+    body = `<div class="card"><div class="row between"><div class="row"><label style="margin:0">Child</label><select style="width:auto" onchange="S.okid=this.value;render()">${K.map(k => `<option value="${k.id}" ${k.id === kid.id ? "selected" : ""}>${esc(k.picture)} ${kName(k)}</option>`).join("")}</select></div>
+      <button class="btn small soft" onclick="objAcceptChild('${kid.id}', ${y}, '${sf}')">✓ Accept suggestions for ${esc(kid.first_name)}</button></div></div>
+      ${OBJ_STRAND_ORDER.filter(s => list.some(o => o.s === s)).map(s => `<div class="card"><div class="lbl">${OBJ_STRANDS[s]}</div><table class="otable">${list.filter(o => o.s === s).map(o => { const e = objEv(kid.id, o);
+        return `<tr><td class="ocode">${o.code}</td><td>${esc(o.t)}<div>${e ? `<span class="osrc">${objPill(e.level, true, "")} ${esc(e.from)}</span>` : o.ev ? `<span class="osrc t">No Nestory evidence yet</span>` : `<span class="osrc t">👩‍🏫 Teacher judgement</span>`}</div></td><td style="width:400px">${objStatusBtns(kid.id, o.code)}</td></tr>`; }).join("")}</table></div>`).join("")}`;
+  }
+  return head + body + (S.oo ? objModal() : "");
+}
+function objAcceptChild(sid, y, sf){
+  const by = {}; objOfYear(y).filter(o => sf === "all" || o.s === sf).forEach(o => { if(objJ(sid, o.code)) return; const e = objEv(sid, o); if(e) (by[e.level] = by[e.level] || []).push(o.code); });
+  const n = Object.values(by).reduce((a, l) => a + l.length, 0); if(!n) return toast("No new suggestions to accept.");
+  Object.entries(by).forEach(([st, codes]) => objSet([sid], codes, st)); toast(`Accepted ${n} ✓`);
+}
+function objModal(){
+  const o = OBJ_BY_CODE[S.oo]; if(!o) return "";
+  const ids = S.kids.map(k => k.id), c = objCounts(o);
+  return `<div class="modal" onclick="if(event.target===this){S.oo=null;render()}"><div class="box">
+    <div class="row between" style="margin-bottom:10px"><div><span class="ocode" style="font-size:18px">${o.code}</span> <span class="hint">${OBJ_YEAR_NAME(o.y)} · ${OBJ_STRANDS[o.s]}</span></div><button class="btn soft small" onclick="S.oo=null;render()">Close</button></div>
+    <div class="card"><h2 style="margin-bottom:8px">${esc(o.t)}</h2><div>${objSrcHTML(o)}</div>${objBar(c, S.kids.length)}<p class="hint">${c.sec + c.gd} secure · ${c.wt} working towards · ${c.not} not yet · ${c.none} no evidence · ${c.judged}/${S.kids.length} confirmed by you</p>
+      <div class="row" style="margin-top:10px">${o.ev ? `<button class="btn small" onclick="objAccept('${o.code}')">✓ Accept Nestory's suggestions</button>` : ""}<button class="btn small soft" onclick="if(confirm('Mark every child Secure on ${o.code}?'))objSet(${esc(JSON.stringify(ids))}, ['${o.code}'], 'sec')">Mark whole class Secure</button></div></div>
+    <div class="card"><table class="otable">${S.kids.map(k => { const e = objEv(k.id, o);
+      return `<tr><td style="white-space:nowrap"><b>${esc(k.picture)} ${kName(k)}</b></td><td>${e ? `${objPill(e.level, true, "")} <span class="hint">${esc(e.from)}</span>` : `<span class="hint">${o.ev ? "No evidence yet" : "–"}</span>`}</td><td style="width:400px">${objStatusBtns(k.id, o.code)}</td></tr>`; }).join("")}</table></div>
+  </div></div>`;
+}
+function objKidCard(k){
+  if(!S.obj || S.objCls !== (S.cls && S.cls.id)) loadObj();
+  if(!S.wr || S.wrCls !== (S.cls && S.cls.id)) loadWriting();
+  const y = objClassYear(), L = objOfYear(y); S._oev = {};
+  const rows = OBJ_STRAND_ORDER.map(s => { const X = L.filter(o => o.s === s); if(!X.length) return "";
+    const sec = X.filter(o => ["sec", "gd"].includes(objNow(k.id, o))).length, v = Math.round(sec / X.length * 100);
+    return `<div class="b"><span>${OBJ_STRANDS[s]}</span><div class="t"><i style="width:${v}%;background:${v >= 80 ? "#8FC9A8" : v >= 50 ? "#F1C27D" : "#E6A595"}"></i></div><span>${sec}/${X.length}</span></div>`; }).join("");
+  return `<div class="card"><div class="row between"><div class="lbl">🎯 Curriculum objectives · ${OBJ_YEAR_NAME(y)}</div><button class="link" onclick="S.tab='objectives';S.ov='child';S.okid='${k.id}';S.oy=null;S.os='all';S.kid=null;render()">Open →</button></div><div class="bars">${rows}</div><p class="hint" style="margin-top:6px">Objectives secure (your judgement, or Nestory's suggestion where you haven't judged yet).</p></div>`;
+}
+function exportObjCSV(y){
+  S._oev = {};
+  const L = objOfYear(y), K = S.kids, q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [["Code", "Strand", "Objective", ...K.map(k => k.first_name + (k.last_name ? " " + k.last_name : ""))]];
+  L.forEach(o => rows.push([o.code, OBJ_STRANDS[o.s], o.t, ...K.map(k => { const j = objJ(k.id, o.code), e = objEv(k.id, o); return j ? OBJ_STATUS[j][0] : e ? "Suggested: " + OBJ_STATUS[e.level][0] : ""; })]));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" }));
+  a.download = `Nestory objectives ${S.cls.name} ${OBJ_YEAR_NAME(y).replace(/[()]/g, "")}.csv`; a.click();
 }
 /* ---------- ✍️ Writing: mark compositions and written answers ---------- */
 async function loadWriting(force){
@@ -517,7 +650,7 @@ function grammarView(){
   const isSet = id => (S.gset || []).some(x => x.topic === id);
   const stats = t => { const sc = K.map(k => gBestOf(k.id, t.id)).filter(v => v != null); return { done: sc.length, avg: sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null, gaps: K.filter(k => { const v = gBestOf(k.id, t.id); return v != null && v < 60; }) }; };
   const rows = T.map((t, i) => { const st = stats(t);
-    return `<tr><td><b>${i + 1}. ${esc(t.title)}</b><br><span class="hint">${esc(t.nc)}</span></td><td style="white-space:nowrap">${st.done}/${K.length}</td><td>${st.avg == null ? "–" : `<span class="gpill ${gLevel(st.avg)}">${st.avg}%</span>`}</td>
+    return `<tr><td><b>${i + 1}. ${esc(t.title)}</b>${objCodesForTopic(t.id).map(c => `<span class="ocode gq">${c}</span>`).join("")}<br><span class="hint">${esc(t.nc)}</span></td><td style="white-space:nowrap">${st.done}/${K.length}</td><td>${st.avg == null ? "–" : `<span class="gpill ${gLevel(st.avg)}">${st.avg}%</span>`}</td>
       <td style="text-align:right;white-space:nowrap">${isSet(t.id) ? `<span class="chip" style="background:var(--green)">✓ Set</span> <button class="link" onclick="toggleGSet('${t.id}', false)">Remove</button>` : `<button class="btn small soft" onclick="toggleGSet('${t.id}', true)">Set for class</button>`}</td></tr>`; }).join("");
   const grid = `<table class="ggridt"><tr><th>Child</th>${T.map((t, i) => `<th title="${esc(t.title)}">${i + 1}</th>`).join("")}</tr>${K.map(k => `<tr><td><b>${esc(k.picture)} ${esc(k.first_name)}${k.last_name ? " " + esc(k.last_name) : ""}</b></td>${T.map(t => { const v = gBestOf(k.id, t.id); return `<td><span class="gcell ${gLevel(v)}">${v == null ? "·" : v}</span></td>`; }).join("")}</tr>`).join("")}</table>`;
   const gapTopics = T.map(t => [t, stats(t)]).filter(([t, st]) => st.gaps.length && (st.gaps.length >= 3 || st.gaps.length / Math.max(1, st.done) >= 0.3));
@@ -897,6 +1030,7 @@ function kidModal(){
       <div class="card"><div class="lbl">Reading skills</div>${skillBars(cc.an.profile)}<p class="hint" style="margin-top:6px">From the reading test, band checks and the questions in their texts.</p></div></div>
     <div class="grid2"><div class="card"><div class="lbl">⭐ Strengths and 🎯 next steps</div>${insightHTML(cc)}</div>
       <div class="card" style="overflow-x:auto"><div class="lbl">📅 Checks this year</div>${checksTable(cc)}</div></div>
+    ${objKidCard(k)}
     <div class="grid2"><div class="card"><div class="lbl">Settings</div>
         <label>Move to a band</label><div class="row"><select id="mb" style="flex:1">${BANDS.slice(1).map(b => `<option value="${b[0]}" ${b[0] === r.band ? "selected" : ""}>${b[0]}. ${b[1]} (${b[3]})</option>`).join("")}</select><button class="btn small" onclick="setBand('${k.id}', +$('#mb').value, $('#mn').value || 'teacher choice')">Move</button></div>
         <input id="mn" placeholder="Reason (optional)" style="margin-top:6px">
