@@ -44,6 +44,16 @@
   .mut{color:#A3ADBB}.pos{color:#2D7A55;font-weight:800}.neg{color:#B4472A;font-weight:800}.zero{color:var(--muted);font-weight:700}
   .sdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
   table.bm td{padding:7px 10px}table.bm input{padding:6px 9px}table.bm input.empty{border-color:#F1C27D;background:#FFFBF2}.bm .who b{font-weight:700}
+  .tablehead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  p.tablefoot{display:block;margin:0}.thsub{display:block;font-size:10px;font-weight:700;text-transform:none;letter-spacing:0;color:#8A95A6;margin-top:2px}
+  table.trk.dt th,table.trk.dt td{text-align:left;padding:10px 12px;font-size:14px;white-space:nowrap}table.trk.dt th{font-size:11px}table.trk.dt .num{text-align:right}table.trk.dt td:first-child{min-width:190px}
+  table.trk.dt tr.grp td{background:#F7F9FC}table.trk.dt tr.grp.sub td{background:#FBFCFE}.caret{color:var(--muted);width:14px;flex:none;font-size:12px}
+  .opentag{font-size:12px;font-weight:800;color:var(--aink);background:var(--amber);border-radius:6px;padding:2px 8px}
+  .skilltag{font-size:12.5px;font-weight:800;color:var(--navy);background:var(--sky);border-radius:6px;padding:3px 8px;white-space:nowrap}.skilltag.gap{color:var(--rink);background:var(--rose)}
+  .alertsec{border-left:4px solid var(--line)}.alertsec.t-amber{border-left-color:#E0A84A}.alertsec.t-green{border-left-color:#5DAE85}.alertsec.t-rose{border-left-color:#D88A73}.alertsec.t-grey{border-left-color:#B9C2CF}
+  .alertsec .count{display:inline-block;background:#EEF2F7;color:var(--navy);border-radius:999px;padding:0 8px;margin-left:6px;font-size:12px}
+  .arow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid #EEF2F7}.arow .who small{display:block;font-size:12.5px;color:var(--muted)}
+  .todo .ic:empty{display:none}
   .tablefoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:#FBFCFE;font-size:12.5px;color:var(--muted)}.warnnote{color:var(--aink);font-weight:700}
   .ggridt td,.ggridt th{text-align:center;padding:6px 4px}.ggridt td:first-child,.ggridt th:first-child{text-align:left}.gcell{display:inline-block;min-width:38px;padding:4px 6px;border-radius:8px;font-weight:800;font-size:13px;color:var(--muted)}
   table.codes{width:100%;border-collapse:collapse}table.codes td{padding:8px 6px;border-top:1px solid var(--line)}table.codes .mono{font-weight:800;letter-spacing:1px;color:var(--navy)}
@@ -474,10 +484,10 @@ function render(){
   app.innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><nav class="nav">${G.map(([g, l, tabs]) => `<button class="${g === cur ? "on" : ""}" onclick="navGo('${g}')">${l}${g === "class" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</nav><span class="sp"></span>${S.classes && S.classes.length && S.tab !== "school" ? `<select style="width:auto" onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}
     <button class="link" onclick="signOut()">Sign out</button></div>
     ${subs.length > 1 ? `<div class="in subnav">${subs.map(k => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${NAV_LABEL[k]}${k === "alerts" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</div>` : ""}</div>
-    <div class="main">${S.error ? `<div class="err">⚠️ ${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">🐣<br><br>Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView })[S.tab]()}</div>
+    <div class="main">${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView })[S.tab]()}</div>
     ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}`;
 }
-/* ---------- 🎯 National Curriculum objectives ---------- */
+/* ---------- National Curriculum objectives ---------- */
 async function loadObj(force){
   if(!S.cls) return; if(!force && S.obj && S.objCls === S.cls.id) return;
   S.objCls = S.cls.id; S.obj = null;
@@ -528,7 +538,7 @@ function objAcceptAll(list){
   Object.entries(by).forEach(([st, pairs]) => { const codes = {}; pairs.forEach(([sid, c]) => (codes[c] = codes[c] || []).push(sid)); Object.entries(codes).forEach(([c, ids]) => objSet(ids, [c], st)); });
   toast(`Accepted ${n} ${n === 1 ? "suggestion" : "suggestions"} ✓`);
 }
-const objSrcHTML = o => { const s = objSources(o); return s.length ? s.map(([i, t]) => `<span class="osrc">${i} ${esc(t)}</span>`).join("") : `<span class="osrc t">👩‍🏫 Teacher judgement</span>`; };
+const objSrcHTML = o => { const s = objSources(o); return s.length ? s.map(([i, t]) => `<span class="osrc">${esc(t)}</span>`).join("") : `<span class="osrc t">Teacher judgement</span>`; };
 const kName = k => esc(k.first_name + (k.last_name ? " " + k.last_name : ""));
 function objStatusBtns(sid, code){
   const j = objJ(sid, code);
@@ -544,13 +554,13 @@ function objectivesView(){
   const strandCard = s => { const L = all.filter(o => o.s === s); if(!L.length) return ""; let sec = 0, tot = 0, ev = 0;
     L.forEach(o => K.forEach(k => { const st = objNow(k.id, o); tot++; if(st === "sec" || st === "gd") sec++; if(st) ev++; }));
     return `<button class="stat click${sf === s ? " sel" : ""}" onclick="S.os='${sf === s ? "all" : s}';render()"><small>${OBJ_STRANDS[s]}</small><b>${tot ? Math.round(sec / tot * 100) : 0}%</b><span class="hint">secure · ${L.length} objectives${L.some(o => o.ev) ? "" : " · teacher only"}</span></button>`; };
-  const head = `<div class="row between" style="margin-bottom:14px"><div><h1>🎯 National Curriculum objectives</h1><p class="hint">English programme of study for ${OBJ_YEAR_NAME(y)}. Nestory suggests a level from the children's reading, grammar quizzes and marked writing; you confirm it.</p></div>
+  const head = `<div class="row between" style="margin-bottom:14px"><div><h1>National Curriculum objectives</h1><p class="hint">English programme of study for ${OBJ_YEAR_NAME(y)}. Nestory suggests a level from the children's reading, grammar quizzes and marked writing; you confirm it.</p></div>
     <div class="row"><select style="width:auto" onchange="S.oy=+this.value;S.os='all';render()">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${n === y ? "selected" : ""}>${OBJ_YEAR_NAME(n)}${n === objClassYear() ? " · your class" : ""}</option>`).join("")}</select>
       <div class="tabs">${[["list", "Objectives"], ["grid", "Class grid"], ["child", "One child"], ["stories", "Stories and lessons"]].map(([k, l]) => `<button class="${view === k ? "on" : ""}" onclick="S.ov='${k}';render()">${l}</button>`).join("")}</div></div></div>
-    ${S.objErr ? `<div class="err">⚠️ ${esc(S.objErr)}</div>` : ""}
+    ${S.objErr ? `<div class="err">${esc(S.objErr)}</div>` : ""}
     <div class="stats">${OBJ_STRAND_ORDER.map(strandCard).join("")}</div>
     <div class="row between" style="margin-bottom:12px"><div class="row" style="gap:12px">${OBJ_STATUS_ORDER.map(st => `<span class="row" style="gap:5px">${objPill(st, false, "")}<span class="hint">${OBJ_STATUS[st][0]}</span></span>`).join("")}<span class="row" style="gap:5px">${objPill("sec", true, "")}<span class="hint">Nestory's suggestion (dashed)</span></span></div>
-      <div class="row">${sf !== "all" ? `<button class="link" onclick="S.os='all';render()">Show all strands</button>` : ""}<button class="btn small soft" onclick="objAcceptAll(objOfYear(${y}).filter(o => '${sf}' === 'all' || o.s === '${sf}'))">✓ Accept all suggestions</button><button class="btn small soft" onclick="exportObjCSV(${y})">⬇️ CSV</button></div></div>`;
+      <div class="row">${sf !== "all" ? `<button class="link" onclick="S.os='all';render()">Show all strands</button>` : ""}<button class="btn small soft" onclick="objAcceptAll(objOfYear(${y}).filter(o => '${sf}' === 'all' || o.s === '${sf}'))">✓ Accept all suggestions</button><button class="btn small soft" onclick="exportObjCSV(${y})">CSV</button></div></div>`;
   let body = "";
   if(view === "stories") body = objStoriesView(y);
   else if(!K.length) body = `<div class="card empty">Add children to your class first.</div>`;
@@ -563,10 +573,10 @@ function objectivesView(){
       ${list.map(o => `<tr><td><button class="ocode link" onclick="S.oo='${o.code}';render()" title="${esc(o.t)}">${o.code}</button> <span class="hint">${esc(o.t.length > 60 ? o.t.slice(0, 58) + "…" : o.t)}</span></td>${K.map(k => `<td><button onclick="objCycle('${k.id}', '${o.code}')">${objCellFor(k.id, o)}</button></td>`).join("")}</tr>`).join("")}</table></div>`;
   } else {
     const kid = K.find(k => k.id === S.okid) || K[0]; S.okid = kid.id;
-    body = `<div class="card"><div class="row between"><div class="row"><label style="margin:0">Child</label><select style="width:auto" onchange="S.okid=this.value;render()">${K.map(k => `<option value="${k.id}" ${k.id === kid.id ? "selected" : ""}>${esc(k.picture)} ${kName(k)}</option>`).join("")}</select></div>
+    body = `<div class="card"><div class="row between"><div class="row"><label style="margin:0">Child</label><select style="width:auto" onchange="S.okid=this.value;render()">${K.map(k => `<option value="${k.id}" ${k.id === kid.id ? "selected" : ""}>${kName(k)}</option>`).join("")}</select></div>
       <button class="btn small soft" onclick="objAcceptChild('${kid.id}', ${y}, '${sf}')">✓ Accept suggestions for ${esc(kid.first_name)}</button></div></div>
       ${OBJ_STRAND_ORDER.filter(s => list.some(o => o.s === s)).map(s => `<div class="card"><div class="lbl">${OBJ_STRANDS[s]}</div><table class="otable">${list.filter(o => o.s === s).map(o => { const e = objEv(kid.id, o);
-        return `<tr><td class="ocode">${o.code}</td><td>${esc(o.t)}<div>${e ? `<span class="osrc">${objPill(e.level, true, "")} ${esc(e.from)}</span>` : o.ev ? `<span class="osrc t">No Nestory evidence yet</span>` : `<span class="osrc t">👩‍🏫 Teacher judgement</span>`}</div></td><td style="width:400px">${objStatusBtns(kid.id, o.code)}</td></tr>`; }).join("")}</table></div>`).join("")}`;
+        return `<tr><td class="ocode">${o.code}</td><td>${esc(o.t)}<div>${e ? `<span class="osrc">${objPill(e.level, true, "")} ${esc(e.from)}</span>` : o.ev ? `<span class="osrc t">No Nestory evidence yet</span>` : `<span class="osrc t">Teacher judgement</span>`}</div></td><td style="width:400px">${objStatusBtns(kid.id, o.code)}</td></tr>`; }).join("")}</table></div>`).join("")}`;
   }
   return head + body + (S.oo ? objModal() : "");
 }
@@ -576,16 +586,16 @@ function objStoriesView(y){
   const T = TEXTS.filter(t => t.band === b), Q = GQ_TOPICS.filter(t => t.year === y);
   return `<div class="card"><div class="row between"><div class="row"><label style="margin:0">Band</label><select style="width:auto" onchange="S.ob=+this.value;render()">${bands.map(n => `<option value="${n}" ${n === b ? "selected" : ""}>${n}. ${bandName(n)} (${BANDS[n][3]})</option>`).join("")}</select></div>
       <span class="hint">${T.length} stories · click a code to see the objective and the class's progress</span></div></div>
-    <div class="card" style="overflow-x:auto"><div class="lbl">📚 Stories · ${bandName(b)} band</div><table class="otable"><tr><th>#</th><th>Story</th><th>Reading objectives</th><th>Grammar</th></tr>
+    <div class="card" style="overflow-x:auto"><div class="lbl">Stories · ${bandName(b)} band</div><table class="otable"><tr><th>#</th><th>Story</th><th>Reading objectives</th><th>Grammar</th></tr>
       ${T.map((t, i) => { const c = objTextCodes(t); return `<tr><td class="hint">${i + 1}</td><td style="min-width:180px"><b>${esc(t.title)}</b><br><span class="hint">${esc(t.type)}</span></td><td>${objChips(c.reading) || `<span class="hint">–</span>`}</td><td style="min-width:200px"><span class="hint">${esc((t.grammar || {}).focus || "")}</span><br>${objChips(c.grammar)}</td></tr>`; }).join("")}</table></div>
-    ${Q.length ? `<div class="card"><div class="lbl">✏️ Grammar quizzes · ${OBJ_YEAR_NAME(y)}</div><table class="otable">${Q.map(t => `<tr><td><b>${esc(t.title)}</b><br><span class="hint">${esc(t.nc)}</span></td><td style="width:260px">${objChips(objCodesForTopicAll(t.id))}</td></tr>`).join("")}</table></div>` : ""}`;
+    ${Q.length ? `<div class="card"><div class="lbl">Grammar quizzes · ${OBJ_YEAR_NAME(y)}</div><table class="otable">${Q.map(t => `<tr><td><b>${esc(t.title)}</b><br><span class="hint">${esc(t.nc)}</span></td><td style="width:260px">${objChips(objCodesForTopicAll(t.id))}</td></tr>`).join("")}</table></div>` : ""}`;
 }
 function objTaughtIn(o){
   const st = objTextsFor(o.code), gq = (o.ev && o.ev.gq || []).map(id => GQ_TOPICS.find(t => t.id === id)).filter(Boolean);
   if(!st.length && !gq.length) return "";
   const byBand = {}; st.forEach(t => (byBand[t.band] = byBand[t.band] || []).push(t));
   return `<div class="card"><div class="lbl">Where it is taught in Nestory</div>
-    ${gq.length ? `<p style="margin:6px 0">✏️ <b>Grammar ${gq.length === 1 ? "quiz" : "quizzes"}:</b> ${gq.map(t => esc(t.title)).join(", ")}</p>` : ""}
+    ${gq.length ? `<p style="margin:6px 0"><b>Grammar ${gq.length === 1 ? "quiz" : "quizzes"}:</b> ${gq.map(t => esc(t.title)).join(", ")}</p>` : ""}
     ${Object.entries(byBand).map(([bd, L]) => `<p style="margin:6px 0">${chip(+bd)} <span class="hint">${L.length} ${L.length === 1 ? "story" : "stories"}:</span> ${L.slice(0, 10).map(t => esc(t.title)).join(", ")}${L.length > 10 ? ` <span class="hint">and ${L.length - 10} more</span>` : ""}</p>`).join("")}</div>`;
 }
 function objAcceptChild(sid, y, sf){
@@ -602,7 +612,7 @@ function objModal(){
       <div class="row" style="margin-top:10px">${o.ev ? `<button class="btn small" onclick="objAccept('${o.code}')">✓ Accept Nestory's suggestions</button>` : ""}<button class="btn small soft" onclick="if(confirm('Mark every child Secure on ${o.code}?'))objSet(${esc(JSON.stringify(ids))}, ['${o.code}'], 'sec')">Mark whole class Secure</button></div></div>
     ${objTaughtIn(o)}
     <div class="card"><table class="otable">${S.kids.map(k => { const e = objEv(k.id, o);
-      return `<tr><td style="white-space:nowrap"><b>${esc(k.picture)} ${kName(k)}</b></td><td>${e ? `${objPill(e.level, true, "")} <span class="hint">${esc(e.from)}</span>` : `<span class="hint">${o.ev ? "No evidence yet" : "–"}</span>`}</td><td style="width:400px">${objStatusBtns(k.id, o.code)}</td></tr>`; }).join("")}</table></div>
+      return `<tr><td style="white-space:nowrap"><b>${kName(k)}</b></td><td>${e ? `${objPill(e.level, true, "")} <span class="hint">${esc(e.from)}</span>` : `<span class="hint">${o.ev ? "No evidence yet" : "–"}</span>`}</td><td style="width:400px">${objStatusBtns(k.id, o.code)}</td></tr>`; }).join("")}</table></div>
   </div></div>`;
 }
 function objKidCard(k){
@@ -612,7 +622,7 @@ function objKidCard(k){
   const rows = OBJ_STRAND_ORDER.map(s => { const X = L.filter(o => o.s === s); if(!X.length) return "";
     const sec = X.filter(o => ["sec", "gd"].includes(objNow(k.id, o))).length, v = Math.round(sec / X.length * 100);
     return `<div class="b"><span>${OBJ_STRANDS[s]}</span><div class="t"><i style="width:${v}%;background:${v >= 80 ? "#8FC9A8" : v >= 50 ? "#F1C27D" : "#E6A595"}"></i></div><span>${sec}/${X.length}</span></div>`; }).join("");
-  return `<div class="card"><div class="row between"><div class="lbl">🎯 Curriculum objectives · ${OBJ_YEAR_NAME(y)}</div><button class="link" onclick="S.tab='objectives';S.ov='child';S.okid='${k.id}';S.oy=null;S.os='all';S.kid=null;render()">Open →</button></div><div class="bars">${rows}</div><p class="hint" style="margin-top:6px">Objectives secure (your judgement, or Nestory's suggestion where you haven't judged yet).</p></div>`;
+  return `<div class="card"><div class="row between"><div class="lbl">Curriculum objectives · ${OBJ_YEAR_NAME(y)}</div><button class="link" onclick="S.tab='objectives';S.ov='child';S.okid='${k.id}';S.oy=null;S.os='all';S.kid=null;render()">Open →</button></div><div class="bars">${rows}</div><p class="hint" style="margin-top:6px">Objectives secure (your judgement, or Nestory's suggestion where you haven't judged yet).</p></div>`;
 }
 function exportObjCSV(y){
   S._oev = {};
@@ -622,7 +632,7 @@ function exportObjCSV(y){
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" }));
   a.download = `Nestory objectives ${S.cls.name} ${OBJ_YEAR_NAME(y).replace(/[()]/g, "")}.csv`; a.click();
 }
-/* ---------- ✍️ Writing: mark compositions and written answers ---------- */
+/* ---------- Writing: mark compositions and written answers ---------- */
 async function loadWriting(force){
   if(!S.cls) return; if(!force && S.wr && S.wrCls === S.cls.id) return;
   S.wrCls = S.cls.id; S.wr = null; const { data, error } = await db.rpc("ns_w_class", { p_class: S.cls.id });
@@ -636,17 +646,17 @@ function writingView(){
   const marked = comp.filter(x => x.status === "marked");
   const chip = (k, l, n) => `<button class="${f === k ? "on" : ""}" onclick="S.wrf='${k}';render()">${l}${n ? ` <span class="n">${n}</span>` : ""}</button>`;
   let body = "";
-  if(f === "mark") body = toMark.length ? toMark.map(x => `<div class="wtrow"><div><b>${wName(x)}</b><div class="hint">${esc(x.title || "")} · ${x.words} words · ${bandName(x.band)} band · ${fmtDate(x.updated_at)}</div></div><button class="btn small" onclick="S.wm='${x.id}';render()">Read and mark ➜</button></div>`).join("") : `<div class="empty">🎉 Nothing waiting. New compositions appear here when children hand them in.</div>`;
-  if(f === "ans") body = aToMark.length ? aToMark.map(x => `<div class="warow" id="wa-${x.id}"><div class="hint"><b>${wName(x)}</b> · ${esc(x.title || "")}</div><div class="wq">❓ ${esc(x.prompt || "")}</div><div class="wa">${esc(x.body)}</div>
-      <div class="row" style="gap:6px;margin-top:8px">${x.kind === "paper" ? (() => { const mx = +((String(x.prompt).match(/\((\d) marks?\)/) || [])[1] || 2); return Array.from({ length: mx + 1 }, (_, k) => mx - k).map(s => `<button class="btn small ${s === mx ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${s} / ${mx}</button>`).join(""); })() : [2, 1, 0].map(s => `<button class="btn small ${s === 2 ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${W_ANS[s][0]} ${W_ANS[s][1]}</button>`).join("")}<input placeholder="Optional comment" id="wc-${x.id}" style="flex:1;min-width:160px"></div></div>`).join("") : `<div class="empty">🎉 No written answers waiting.</div>`;
+  if(f === "mark") body = toMark.length ? toMark.map(x => `<div class="wtrow"><div><b>${wName(x)}</b><div class="hint">${esc(x.title || "")} · ${x.words} words · ${bandName(x.band)} band · ${fmtDate(x.updated_at)}</div></div><button class="btn small" onclick="S.wm='${x.id}';render()">Read and mark ➜</button></div>`).join("") : `<div class="empty">Nothing waiting. New compositions appear here when children hand them in.</div>`;
+  if(f === "ans") body = aToMark.length ? aToMark.map(x => `<div class="warow" id="wa-${x.id}"><div class="hint"><b>${wName(x)}</b> · ${esc(x.title || "")}</div><div class="wq">${esc(x.prompt || "")}</div><div class="wa">${esc(x.body)}</div>
+      <div class="row" style="gap:6px;margin-top:8px">${x.kind === "paper" ? (() => { const mx = +((String(x.prompt).match(/\((\d) marks?\)/) || [])[1] || 2); return Array.from({ length: mx + 1 }, (_, k) => mx - k).map(s => `<button class="btn small ${s === mx ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${s} / ${mx}</button>`).join(""); })() : [2, 1, 0].map(s => `<button class="btn small ${s === 2 ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${W_ANS[s][0]} ${W_ANS[s][1]}</button>`).join("")}<input placeholder="Optional comment" id="wc-${x.id}" style="flex:1;min-width:160px"></div></div>`).join("") : `<div class="empty">No written answers waiting.</div>`;
   if(f === "done") body = marked.length ? marked.map(x => `<div class="wtrow"><div><b>${wName(x)}</b> <span class="wlv l${x.score}">Level ${x.score}</span><div class="hint">${esc(x.title || "")} · ${x.words} words · ${fmtDate(x.marked_at || x.updated_at)}${x.seen ? " · seen ✓" : ""}</div></div><button class="btn small soft" onclick="S.wm='${x.id}';render()">Open</button></div>`).join("") : `<div class="empty">Nothing marked yet.</div>`;
   if(f === "kids"){ const byKid = {}; comp.filter(x => x.status === "marked").forEach(x => (byKid[x.student_id] = byKid[x.student_id] || []).push(x.score));
     body = `<table class="codes"><tr><th style="text-align:left">Child</th><th>Pieces marked</th><th>Latest level</th><th>Average</th></tr>${S.kids.map(k => { const s = byKid[k.id] || [], last = comp.find(x => x.student_id === k.id && x.status === "marked");
       return `<tr><td>${esc(k.first_name)} ${esc(k.last_name || "")}</td><td style="text-align:center">${s.length}</td><td style="text-align:center">${last ? `<span class="wlv l${last.score}">${last.score}</span>` : "–"}</td><td style="text-align:center">${s.length ? (s.reduce((a, b) => a + b, 0) / s.length).toFixed(1) : "–"}</td></tr>`; }).join("")}</table>`; }
   if(f === "papers") body = papersTable();
-  return `<div class="card"><div class="row between"><h2>✍️ Writing · ${esc(S.cls.name)}</h2><button class="btn soft small" onclick="loadWriting(true)">↻ Refresh</button></div>
+  return `<div class="card"><div class="row between"><h2>Writing · ${esc(S.cls.name)}</h2><button class="btn soft small" onclick="loadWriting(true)">Refresh</button></div>
     <p class="hint">Children write after their readings and in the Writing section. Mark each composition on the 1–7 scale and add a comment. Written comprehension answers are marked Correct, Partly or Not yet.</p>
-    <div class="tabs wfilter" style="margin:12px 0">${chip("mark", "📥 Compositions to mark", toMark.length)}${chip("ans", "💬 Written answers", aToMark.length)}${chip("done", "✅ Marked", 0)}${chip("kids", "🧒 By child", 0)}${chip("papers", "📄 Reading papers", 0)}</div>${body}</div>
+    <div class="tabs wfilter" style="margin:12px 0">${chip("mark", "Compositions to mark", toMark.length)}${chip("ans", "Written answers", aToMark.length)}${chip("done", "Marked", 0)}${chip("kids", "By child", 0)}${chip("papers", "Reading papers", 0)}</div>${body}</div>
     ${S.wm ? wMarkModal() : ""}`;
 }
 function wMarkModal(){
@@ -658,19 +668,19 @@ function wMarkModal(){
     <div class="card">${(() => { const m = String(x.ref || "").match(/^pic:(\w+)/); return m && typeof sceneSVG === "function" ? `<div style="max-width:420px;margin-bottom:10px">${sceneSVG(m[1], "scbig")}</div>` : ""; })()}<div class="lbl">${esc(x.title || "")} · ${bandName(x.band)} band · ${x.words} words</div><p style="margin-top:6px;font-weight:700">${esc(x.prompt || "")}</p></div>
     ${plan.length ? `<div class="card"><div class="lbl">Plan</div>${plan.map(p => `<div style="margin-top:4px"><b>${esc(p.q)}:</b> ${esc(p.a)}</div>`).join("")}</div>` : ""}
     <div class="card"><div class="lbl">Writing</div><div class="wbody">${esc(x.body).replace(/\n/g, "<br>")}</div></div>
-    ${chk.length ? `<div class="card"><div class="lbl">The child's checklist</div><div class="wchk">${chk.map(c => `<span class="${c.ok ? "ok" : ""}">${c.ok ? "✅" : "⬜"} ${esc(c.c)}</span>`).join("")}</div></div>` : ""}
+    ${chk.length ? `<div class="card"><div class="lbl">The child's checklist</div><div class="wchk">${chk.map(c => `<span class="${c.ok ? "ok" : ""}">${c.ok ? "" : "⬜"} ${esc(c.c)}</span>`).join("")}</div></div>` : ""}
     <div class="card"><div class="lbl">Level</div><div class="wlevels">${W_LEVELS.slice(1).map(([n, name, d]) => `<button class="${sc == n ? "on" : ""}" onclick="S.wsc=${n};render()"><b>${n}</b><span>${name}</span><small>${d}</small></button>`).join("")}</div>
       <div class="lbl" style="margin-top:12px">Comment for the child</div><textarea id="wcm" rows="3" style="width:100%">${esc(x.comment || "")}</textarea>
       <div class="wquick">${quick.map(q => `<button onclick="const t=$('#wcm');t.value=(t.value?t.value+' ':'')+${esc(JSON.stringify(q))}">${esc(q)}</button>`).join("")}</div>
-      <button class="btn" style="margin-top:12px" onclick="markComp('${x.id}')">💾 Save mark and send to the child</button></div></div></div>`;
+      <button class="btn" style="margin-top:12px" onclick="markComp('${x.id}')">Save mark and send to the child</button></div></div></div>`;
 }
 function papersTable(){
   if(!S.pap || S.papCls !== S.cls.id){ S.papCls = S.cls.id; S.pap = null; db.rpc("ns_paper_class", { p_class: S.cls.id }).then(({ data, error }) => { S.pap = error ? [] : (data || []); if(error) S.error = "Couldn't load reading papers. Has nest-papers.sql been run?"; render(); }); return `<div class="empty">Loading…</div>`; }
   const pw = (S.wr || []).filter(x => x.kind === "paper");
-  return `<p class="hint">Scores for questions marked automatically. Written answers from the papers appear under 💬 Written answers.</p><div style="overflow:auto"><table class="codes"><tr><th style="text-align:left">Child</th>${PAPERS.map(p => `<th>${esc(p.title.replace("Reading Paper · ", ""))}</th>`).join("")}</tr>
+  return `<p class="hint">Scores for questions marked automatically. Written answers from the papers appear under Written answers.</p><div style="overflow:auto"><table class="codes"><tr><th style="text-align:left">Child</th>${PAPERS.map(p => `<th>${esc(p.title.replace("Reading Paper · ", ""))}</th>`).join("")}</tr>
     ${S.kids.map(k => `<tr><td>${esc(k.first_name)} ${esc(k.last_name || "")}</td>${PAPERS.map(p => { const r = S.pap.filter(x => x.student_id === k.id && x.paper === p.id); if(!r.length) return `<td style="text-align:center;color:var(--muted)">–</td>`;
       const t = r.filter(x => x.mode === "test").slice(-1)[0], best = r.reduce((a, b) => b.score / b.max_auto > a.score / a.max_auto ? b : a), wm = pw.filter(x => x.student_id === k.id && String(x.ref).startsWith(p.id + "#") && x.status === "marked").reduce((s, x) => s + (x.score || 0), 0);
-      return `<td style="text-align:center">${t ? `⏱️ <b>${t.score}/${t.max_auto}</b>` : ""}${t && best !== t ? "<br>" : ""}${!t || best !== t ? `🌱 ${best.score}/${best.max_auto}` : ""}${wm ? `<br><small>+${wm} written</small>` : ""}</td>`; }).join("")}</tr>`).join("")}</table></div>`;
+      return `<td style="text-align:center">${t ? `⏱️ <b>${t.score}/${t.max_auto}</b>` : ""}${t && best !== t ? "<br>" : ""}${!t || best !== t ? `${best.score}/${best.max_auto}` : ""}${wm ? `<br><small>+${wm} written</small>` : ""}</td>`; }).join("")}</tr>`).join("")}</table></div>`;
 }
 async function markComp(id){ const sc = S.wsc != null ? S.wsc : ((S.wr || []).find(r => r.id === id) || {}).score; if(!sc){ toast("Choose a level from 1 to 7"); return; }
   const { error } = await db.rpc("ns_w_mark", { p_id: id, p_score: sc, p_comment: $("#wcm").value }); if(error){ toast("Couldn't save: " + error.message); return; }
@@ -696,18 +706,18 @@ function grammarView(){
   const rows = T.map((t, i) => { const st = stats(t);
     return `<tr><td><b>${i + 1}. ${esc(t.title)}</b>${objCodesForTopic(t.id).map(c => `<span class="ocode gq">${c}</span>`).join("")}<br><span class="hint">${esc(t.nc)}</span></td><td style="white-space:nowrap">${st.done}/${K.length}</td><td>${st.avg == null ? "–" : `<span class="gpill ${gLevel(st.avg)}">${st.avg}%</span>`}</td>
       <td style="text-align:right;white-space:nowrap">${isSet(t.id) ? `<span class="chip" style="background:var(--green)">✓ Set</span> <button class="link" onclick="toggleGSet('${t.id}', false)">Remove</button>` : `<button class="btn small soft" onclick="toggleGSet('${t.id}', true)">Set for class</button>`}</td></tr>`; }).join("");
-  const grid = `<table class="ggridt"><tr><th>Child</th>${T.map((t, i) => `<th title="${esc(t.title)}">${i + 1}</th>`).join("")}</tr>${K.map(k => `<tr><td><b>${esc(k.picture)} ${esc(k.first_name)}${k.last_name ? " " + esc(k.last_name) : ""}</b></td>${T.map(t => { const v = gBestOf(k.id, t.id); return `<td><span class="gcell ${gLevel(v)}">${v == null ? "·" : v}</span></td>`; }).join("")}</tr>`).join("")}</table>`;
+  const grid = `<table class="ggridt"><tr><th>Child</th>${T.map((t, i) => `<th title="${esc(t.title)}">${i + 1}</th>`).join("")}</tr>${K.map(k => `<tr><td><b>${esc(k.first_name)}${k.last_name ? " " + esc(k.last_name) : ""}</b></td>${T.map(t => { const v = gBestOf(k.id, t.id); return `<td><span class="gcell ${gLevel(v)}">${v == null ? "·" : v}</span></td>`; }).join("")}</tr>`).join("")}</table>`;
   const gapTopics = T.map(t => [t, stats(t)]).filter(([t, st]) => st.gaps.length && (st.gaps.length >= 3 || st.gaps.length / Math.max(1, st.done) >= 0.3));
   const support = K.map(k => [k, T.filter(t => { const v = gBestOf(k.id, t.id); return v != null && v < 60; })]).filter(([k, g]) => g.length >= 2);
   const notDone = T.filter(t => isSet(t.id)).map(t => [t, K.filter(k => !(S.gram || []).some(x => x.student_id === k.id && x.topic === t.id && x.created_at >= ((S.gset || []).find(z => z.topic === t.id) || {}).set_at))]).filter(([t, n]) => n.length);
-  return `<div class="row between" style="margin-bottom:14px"><div><h1>✏️ Grammar quizzes</h1><p class="hint">National Curriculum grammar and punctuation, separate from reading. Each quiz has 15 questions, drawn from a bank of 20.</p></div>
+  return `<div class="row between" style="margin-bottom:14px"><div><h1>Grammar quizzes</h1><p class="hint">National Curriculum grammar and punctuation, separate from reading. Each quiz has 15 questions, drawn from a bank of 20.</p></div>
       <div class="row"><label style="margin:0">Year group</label><select style="width:auto" onchange="S.gy=+this.value;render()">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${n === y ? "selected" : ""}>Year ${n}${n === classGYear() ? " (your class)" : ""}</option>`).join("")}</select></div></div>
     ${notDone.length ? `<div class="card" style="background:var(--amber)"><div class="lbl">Still to do</div>${notDone.map(([t, n]) => `<p style="margin:6px 0"><b>${esc(t.title)}</b>: ${n.length} ${n.length === 1 ? "child hasn't" : "children haven't"} done it yet <span class="hint">(${n.slice(0, 8).map(k => esc(k.first_name)).join(", ")}${n.length > 8 ? "…" : ""})</span></p>`).join("")}</div>` : ""}
     <div class="card" style="overflow-x:auto"><div class="lbl">Year ${y} topics</div><p class="hint" style="margin-bottom:8px">Click <b>Set for class</b> and children see that quiz first on their home page. They can also practise any topic for their year.</p>
       <table><tr><th>Topic</th><th>Done</th><th>Class average</th><th></th></tr>${rows}</table></div>
     <div class="grid2"><div class="card"><div class="lbl">Gaps and next steps</div>
-      ${gapTopics.length ? gapTopics.map(([t, st]) => `<p style="margin:8px 0">🔁 <b>Reteach ${esc(t.title)}</b> to ${st.gaps.map(k => esc(k.first_name)).join(", ")} <span class="hint">(below 60%)</span></p>`).join("") : `<p class="hint">No group gaps yet. They appear here when several children score below 60% on a topic.</p>`}
-      ${support.length ? `<p class="lbl" style="margin-top:12px">Extra support</p>${support.map(([k, g]) => `<p style="margin:6px 0">🤝 <b>${esc(k.first_name)}</b> needs help with ${g.map(t => esc(t.title)).join(", ")}</p>`).join("")}` : ""}</div>
+      ${gapTopics.length ? gapTopics.map(([t, st]) => `<p style="margin:8px 0"><b>Reteach ${esc(t.title)}</b> to ${st.gaps.map(k => esc(k.first_name)).join(", ")} <span class="hint">(below 60%)</span></p>`).join("") : `<p class="hint">No group gaps yet. They appear here when several children score below 60% on a topic.</p>`}
+      ${support.length ? `<p class="lbl" style="margin-top:12px">Extra support</p>${support.map(([k, g]) => `<p style="margin:6px 0"><b>${esc(k.first_name)}</b> needs help with ${g.map(t => esc(t.title)).join(", ")}</p>`).join("")}` : ""}</div>
       <div class="card"><div class="lbl">Key</div><p style="margin:6px 0"><span class="gpill ok">80%+</span> Secure</p><p style="margin:6px 0"><span class="gpill mid">60–79%</span> Developing</p><p style="margin:6px 0"><span class="gpill low">below 60%</span> Gap: reteach</p><p class="hint" style="margin-top:8px">Each child's best score is shown.</p></div></div>
     <div class="card" style="overflow-x:auto"><div class="lbl">Grammar tracker · Year ${y}</div>${K.length ? grid : `<p class="hint">No children yet.</p>`}<p class="hint" style="margin-top:8px">Numbers across the top match the topic list above.</p></div>`;
 }
@@ -718,9 +728,9 @@ function guidesView(){
   const card = b => { const B = BANDS[b], file = "guides/Nestory-" + B[1].replace(/ /g, "-") + "-Band-Guide", n = TEXTS.filter(t => t.band === b).length;
     return `<div class="gcard${b === mine ? " mine" : ""}" style="border-top:8px solid ${B[2]}"><div class="row between"><b style="font-size:17px">${b}. ${esc(B[1])}</b>${b === mine ? `<span class="chip" style="background:var(--green)">${esc(S.cls.grade)}</span>` : ""}</div>
       <p class="hint" style="margin:4px 0 2px">${esc(B[3])} · reading age ${yrs(B[4])}–${yrs(B[5])}</p><p class="hint" style="margin-bottom:10px">${n} texts · ${esc(B[6])}</p>
-      <div class="row"><a class="btn small" href="${file}.pdf" target="_blank" rel="noopener">👁 View</a><a class="btn small soft" href="${file}.docx" download>⬇ Word</a></div></div>`; };
-  return `<div class="card"><h2 style="margin-bottom:4px">📚 Band guides</h2><p class="hint">Everything about each colour band: year group, reading age, grammar focus, and every reading text with its vocabulary, questions, answers and grammar practice. <b>View</b> opens the guide here; <b>Word</b> downloads a copy you can edit or print.</p></div>
-    <div class="lbl" style="margin:18px 4px 8px">Grammar quizzes · Years 1 to 6</div><div class="ggrid"><div class="gcard" style="border-top:8px solid #DDD0F2"><b style="font-size:17px">✏️ Grammar quiz guide</b><p class="hint" style="margin:4px 0 10px">All 39 National Curriculum topics: Remember cards and every question with its answer.</p><div class="row"><a class="btn small" href="Nestory-Grammar-Quizzes.pdf" target="_blank" rel="noopener">👁 View</a><a class="btn small soft" href="Nestory-Grammar-Quizzes.docx" download>⬇ Word</a></div></div></div>
+      <div class="row"><a class="btn small" href="${file}.pdf" target="_blank" rel="noopener">View</a><a class="btn small soft" href="${file}.docx" download>Word</a></div></div>`; };
+  return `<div class="card"><h2 style="margin-bottom:4px">Band guides</h2><p class="hint">Everything about each colour band: year group, reading age, grammar focus, and every reading text with its vocabulary, questions, answers and grammar practice. <b>View</b> opens the guide here; <b>Word</b> downloads a copy you can edit or print.</p></div>
+    <div class="lbl" style="margin:18px 4px 8px">Grammar quizzes · Years 1 to 6</div><div class="ggrid"><div class="gcard" style="border-top:8px solid #DDD0F2"><b style="font-size:17px">Grammar quiz guide</b><p class="hint" style="margin:4px 0 10px">All 39 National Curriculum topics: Remember cards and every question with its answer.</p><div class="row"><a class="btn small" href="Nestory-Grammar-Quizzes.pdf" target="_blank" rel="noopener">View</a><a class="btn small soft" href="Nestory-Grammar-Quizzes.docx" download>Word</a></div></div></div>
     ${stages.map(([t, a, z]) => `<div class="lbl" style="margin:18px 4px 8px">${t}</div><div class="ggrid">${Array.from({ length: z - a + 1 }, (_, i) => card(a + i)).join("")}</div>`).join("")}`;
 }
 function loginView(){
@@ -739,29 +749,29 @@ function startView(){
   const openW = wsY.find(w => w.opens <= today && today <= w.closes), nextW = wsY.find(w => w.opens > today);
   const stat = (label, val, sub, tab) => `<button class="stat click" onclick="S.tab='${tab}';render()"><small>${label}</small><b>${val}</b>${sub ? `<span class="hint">${sub}</span>` : ""}</button>`;
   const todo = [];
-  if(untested.length) todo.push(["🗺️", `<b>${untested.length} ${untested.length === 1 ? "child hasn't" : "children haven't"}</b> taken the reading test yet`, untested.slice(0, 6).map(k => esc(k.first_name)).join(", ") + (untested.length > 6 ? "…" : ""), `<button class="btn small" onclick="S.tab='class';render()">See who</button>`]);
-  if(moves) todo.push(["🔔", `<b>${moves} ${moves === 1 ? "child needs" : "children need"}</b> your attention`, "Moving up, moving down or a slower start", `<button class="btn small" onclick="S.tab='alerts';render()">Open alerts</button>`]);
+  if(untested.length) todo.push(["", `<b>${untested.length} ${untested.length === 1 ? "child hasn't" : "children haven't"}</b> taken the reading test yet`, untested.slice(0, 6).map(k => esc(k.first_name)).join(", ") + (untested.length > 6 ? "…" : ""), `<button class="btn small" onclick="S.tab='class';render()">See who</button>`]);
+  if(moves) todo.push(["", `<b>${moves} ${moves === 1 ? "child needs" : "children need"}</b> your attention`, "Moving up, moving down or a slower start", `<button class="btn small" onclick="S.tab='alerts';render()">Open alerts</button>`]);
   const gTodo = (S.gset || []).map(x => [GQ_BY_ID[x.topic], K.filter(k => !(S.gram || []).some(g => g.student_id === k.id && g.topic === x.topic && g.created_at >= x.set_at)).length]).filter(([t, n]) => t && n);
-  gTodo.forEach(([t, n]) => todo.push(["✏️", `<b>${n} ${n === 1 ? "child hasn't" : "children haven't"}</b> done the grammar quiz: ${esc(t.title)}`, "Set for your class", `<button class="btn small soft" onclick="S.tab='grammar';render()">See grammar</button>`]));
-  if(openW) todo.push(["📝", `<b>${esc(openW.title)}</b> is open now`, `Until ${fmtDate(openW.closes)}. Children see it on their home page.`, `<button class="btn small soft" onclick="S.tab='progress';render()">See results</button>`]);
-  else if(nextW) todo.push(["📅", `<b>${esc(nextW.title)}</b> opens on ${fmtDate(nextW.opens)}`, "Children will see it on their home page.", ""]);
+  gTodo.forEach(([t, n]) => todo.push(["", `<b>${n} ${n === 1 ? "child hasn't" : "children haven't"}</b> done the grammar quiz: ${esc(t.title)}`, "Set for your class", `<button class="btn small soft" onclick="S.tab='grammar';render()">See grammar</button>`]));
+  if(openW) todo.push(["", `<b>${esc(openW.title)}</b> is open now`, `Until ${fmtDate(openW.closes)}. Children see it on their home page.`, `<button class="btn small soft" onclick="S.tab='progress';render()">See results</button>`]);
+  else if(nextW) todo.push(["", `<b>${esc(nextW.title)}</b> opens on ${fmtDate(nextW.opens)}`, "Children will see it on their home page.", ""]);
   const steps = [["School", !!S.school], ["Class", !!S.cls], ["Children", K.length > 0], ["Cards", K.length > 0], [`Reading test ${tested}/${K.length}`, tested === K.length]];
-  return `<div class="row between" style="margin-bottom:14px"><div><h1>${esc(S.cls.name)}</h1><p class="hint">${esc(S.cls.grade)} · ${esc(S.school.name)}</p></div><div class="row"><button class="btn small soft" onclick="addChildren()">＋ Add children</button><button class="btn small soft" onclick="newClass()">＋ New class</button><button class="link" onclick="S.how=!S.how;render()">${S.how ? "Hide" : "❓ How it works"}</button></div></div>
+  return `<div class="row between" style="margin-bottom:14px"><div><h1>${esc(S.cls.name)}</h1><p class="hint">${esc(S.cls.grade)} · ${esc(S.school.name)}</p></div><div class="row"><button class="btn small soft" onclick="addChildren()">Add children</button><button class="btn small soft" onclick="newClass()">New class</button><button class="link" onclick="S.how=!S.how;render()">${S.how ? "Hide" : "How it works"}</button></div></div>
     ${S.how ? howCard() : ""}
     <div class="stats">${stat("Children", K.length, "", "children")}${stat("Tested", `${tested}/${K.length}`, tested === K.length ? "all done ✓" : "", "class")}${stat("Alerts", alerts, alerts ? "to review" : "none", "alerts")}${stat("Next check", nextW ? fmtDate(nextW.opens) : openW ? "Open now" : "–", nextW ? esc(nextW.title) : openW ? esc(openW.title) : "", "progress")}</div>
     <div class="homegrid"><div class="card"><div class="lbl">To do now</div>
-      ${todo.length ? todo.map(([ic, t, sub, btn]) => `<div class="todo"><span class="ic">${ic}</span><div class="tx">${t}<br><span class="hint">${sub}</span></div>${btn}</div>`).join("") : `<p style="padding:10px 0">🎉 Nothing urgent. Your class is all set.</p>`}
+      ${todo.length ? todo.map(([ic, t, sub, btn]) => `<div class="todo"><span class="ic">${ic}</span><div class="tx">${t}<br><span class="hint">${sub}</span></div>${btn}</div>`).join("") : `<p style="padding:10px 0">Nothing urgent. Your class is all set.</p>`}
       <div class="setupline">${steps.map(([n, ok]) => `<span class="${ok ? "ok" : "todo2"}">${ok ? "✓" : "●"} ${n}</span>`).join("")}<button class="link" onclick="S.setup=true;render()">Setup steps</button></div></div>
-    <div><div class="card side"><div class="lbl">Reading cards</div><p class="hint">Each child has their own code and QR card.</p><button class="btn small" style="margin-top:8px" onclick="printCards()">🖨️ Print all cards</button> <button class="link" onclick="S.tab='children';render()">See codes</button></div>
-      <div class="card side"><div class="lbl">Reading checks ${esc(pickYear(S.windows) || "")}</div>${wsY.length ? wsY.map(w => `<div class="wrow"><span>${esc(w.title)}</span><span class="hint">${fmtDate(w.opens)}</span><span>${today > w.closes ? "✓" : w === openW ? "🟢" : ""}</span></div>`).join("") : `<p class="hint">Your school leader sets the dates.</p>`}</div>
+    <div><div class="card side"><div class="lbl">Reading cards</div><p class="hint">Each child has their own code and QR card.</p><button class="btn small" style="margin-top:8px" onclick="printCards()">Print all cards</button> <button class="link" onclick="S.tab='children';render()">See codes</button></div>
+      <div class="card side"><div class="lbl">Reading checks ${esc(pickYear(S.windows) || "")}</div>${wsY.length ? wsY.map(w => `<div class="wrow"><span>${esc(w.title)}</span><span class="hint">${fmtDate(w.opens)}</span><span>${today > w.closes ? "✓" : w === openW ? "" : ""}</span></div>`).join("") : `<p class="hint">Your school leader sets the dates.</p>`}</div>
       <div class="card side"><div class="lbl">School code for teachers</div><b class="mono" style="font-size:22px;letter-spacing:2px">${esc(S.school.code || "")}</b><p class="hint">Share it with teachers at your school. Children don't need it.</p></div></div></div>`;
 }
 function howCard(){
   return `<div class="card"><div class="how">
-      <div><span class="n">1</span><b>🗺️ Reading test</b><p class="hint">Each child takes a reading test. It gives their reading age and colour band. This is their starting point.</p></div>
-      <div><span class="n">2</span><b>📚 Read at their band</b><p class="hint">Children read texts at their band, answer questions and practise grammar.</p></div>
-      <div><span class="n">3</span><b>🌟 Move up or down</b><p class="hint">80% over 5 texts unlocks a band check (70% to pass). Below 50% over 4 texts sends you an alert.</p></div>
-      <div><span class="n">4</span><b>📈 Track progress</b><p class="hint">The tracker shows each child's starting point, their reading age now, and their band colour.</p></div></div></div>`;
+      <div><span class="n">1</span><b>Reading test</b><p class="hint">Each child takes a reading test. It gives their reading age and colour band. This is their starting point.</p></div>
+      <div><span class="n">2</span><b>Read at their band</b><p class="hint">Children read texts at their band, answer questions and practise grammar.</p></div>
+      <div><span class="n">3</span><b>Move up or down</b><p class="hint">80% over 5 texts unlocks a band check (70% to pass). Below 50% over 4 texts sends you an alert.</p></div>
+      <div><span class="n">4</span><b>Track progress</b><p class="hint">The tracker shows each child's starting point, their reading age now, and their band colour.</p></div></div></div>`;
 }
 function setupView(){
   const hasClass = !!S.cls, kids = hasClass ? S.kids : [], tested = kids.filter(k => testsOf(k.id).length).length;
@@ -771,22 +781,22 @@ function setupView(){
     : `<p class="hint" style="margin-bottom:10px">Your school code connects you to your school, so leaders can see reading across the school. Ask your coordinator for it. It's the same code as WonderNest.</p>
       <div class="grid2"><div><label>School code (8 characters)</label><div class="row"><input id="sc" placeholder="ABCD1234" style="flex:1;text-transform:uppercase;letter-spacing:2px"><button class="btn" onclick="joinSchool()">Join</button></div></div>
       <div><label>Nobody at my school uses ThinkNest yet</label><div class="row"><input id="sn" placeholder="School name" style="flex:1"><button class="btn soft" onclick="createSchool()">Create</button></div></div></div>`;
-  const s2 = hasClass ? `<p>Your class: <b>${esc(S.cls.name)}</b> · ${esc(S.cls.grade)}. <button class="link" onclick="newClass()">Add another class</button></p>` : `<button class="btn" onclick="newClass()">＋ Create my class</button><p class="hint" style="margin-top:6px">Classes you already have in WonderNest appear here automatically, with the same children.</p>`;
-  const s3 = !hasClass ? `<p class="hint">Create your class first.</p>` : kids.length ? `<p><b>${kids.length}</b> children in ${esc(S.cls.name)}. <button class="link" onclick="addChildren()">Add more</button></p>` : `<button class="btn" onclick="addChildren()">＋ Add my children</button><p class="hint" style="margin-top:6px">Type their first names. Each child gets their own reading code straight away.</p>`;
-  const s4 = !kids.length ? `<p class="hint">Add your children first.</p>` : `<p class="hint">Every child has their own reading code, such as <b>TIGER-4782</b>, and a card with a QR code. On an iPad, they point the camera at their QR code and they are signed straight in. They can also type their code at <b>nestory.thinknest.education/read.html</b>. Nobody can sign in as somebody else without their card.</p><button class="btn soft small" style="margin-top:8px" onclick="printCards()">🖨️ Print a card for each child</button> <button class="link" onclick="S.tab='children';render()">See all codes</button>`;
+  const s2 = hasClass ? `<p>Your class: <b>${esc(S.cls.name)}</b> · ${esc(S.cls.grade)}. <button class="link" onclick="newClass()">Add another class</button></p>` : `<button class="btn" onclick="newClass()">Create my class</button><p class="hint" style="margin-top:6px">Classes you already have in WonderNest appear here automatically, with the same children.</p>`;
+  const s3 = !hasClass ? `<p class="hint">Create your class first.</p>` : kids.length ? `<p><b>${kids.length}</b> children in ${esc(S.cls.name)}. <button class="link" onclick="addChildren()">Add more</button></p>` : `<button class="btn" onclick="addChildren()">Add my children</button><p class="hint" style="margin-top:6px">Type their first names. Each child gets their own reading code straight away.</p>`;
+  const s4 = !kids.length ? `<p class="hint">Add your children first.</p>` : `<p class="hint">Every child has their own reading code, such as <b>TIGER-4782</b>, and a card with a QR code. On an iPad, they point the camera at their QR code and they are signed straight in. They can also type their code at <b>nestory.thinknest.education/read.html</b>. Nobody can sign in as somebody else without their card.</p><button class="btn soft small" style="margin-top:8px" onclick="printCards()">Print a card for each child</button> <button class="link" onclick="S.tab='children';render()">See all codes</button>`;
   const s5 = !kids.length ? `<p class="hint">Children see the reading test as soon as they sign in for the first time.</p>` : `<p><b>${tested} of ${kids.length}</b> children have taken the test.${tested ? " Their starting points are saved in the tracker." : ""}</p>
       <div class="prog-sm" style="height:10px;background:#EEF2F7;border-radius:8px;overflow:hidden;margin:8px 0"><i style="display:block;height:100%;width:${kids.length ? tested / kids.length * 100 : 0}%;background:#8FC9A8"></i></div>
-      <p class="hint">The test takes about 10 to 15 minutes. Children see some example questions first, so they know what to do.</p>${tested ? `<button class="btn soft small" style="margin-top:8px" onclick="S.tab='progress';render()">📈 Open the tracker</button>` : ""}`;
+      <p class="hint">The test takes about 10 to 15 minutes. Children see some example questions first, so they know what to do.</p>${tested ? `<button class="btn soft small" style="margin-top:8px" onclick="S.tab='progress';render()">Open the tracker</button>` : ""}`;
   const wsY = yearWindows(S.windows, pickYear(S.windows));
-  const s6 = `<p class="hint" style="margin-bottom:8px">Mid-term: a band check on an unseen text. End of term: the reading-age test again. Children see each check on their home page while it is open.</p>${wsY.length ? `<table>${wsY.map(w => `<tr><td><b>${esc(w.title)}</b></td><td class="hint">${fmtDate(w.opens)} – ${fmtDate(w.closes)}</td><td>${todayISO() > w.closes ? "✓ closed" : todayISO() >= w.opens ? `<span class="pill mid">open now</span>` : "coming"}</td></tr>`).join("")}</table>` : `<p>${S.schoolRole === "admin" ? `Set the dates in the <button class="link" onclick="S.tab='school';render()">🏫 Whole school</button> tab.` : "Your school admin will set the dates."}</p>`}`;
+  const s6 = `<p class="hint" style="margin-bottom:8px">Mid-term: a band check on an unseen text. End of term: the reading-age test again. Children see each check on their home page while it is open.</p>${wsY.length ? `<table>${wsY.map(w => `<tr><td><b>${esc(w.title)}</b></td><td class="hint">${fmtDate(w.opens)} – ${fmtDate(w.closes)}</td><td>${todayISO() > w.closes ? "✓ closed" : todayISO() >= w.opens ? `<span class="pill mid">open now</span>` : "coming"}</td></tr>`).join("")}</table>` : `<p>${S.schoolRole === "admin" ? `Set the dates in the <button class="link" onclick="S.tab='school';render()">Whole school</button> tab.` : "Your school admin will set the dates."}</p>`}`;
   done.push(wsY.length > 0);
   return `<div class="card hero"><img src="bird.png" alt=""><div><h1 style="margin-bottom:6px">Welcome to Nestory</h1>
       <p>Nestory finds each child's <b>reading age</b> and <b>colour band</b> with a short reading test. Children then read texts at their band, answer questions and learn the National Curriculum grammar for their level. As they improve, they move up the colour bands, and you can see their progress over time.</p></div></div>
     <div class="card"><div class="lbl">How Nestory works</div><div class="how">
-      <div><span class="n">1</span><b>🗺️ Reading test</b><p class="hint">Each child takes a reading test. It gives their reading age and colour band. This is their starting point.</p></div>
-      <div><span class="n">2</span><b>📚 Read at their band</b><p class="hint">Children read texts at their band, answer questions and practise grammar.</p></div>
-      <div><span class="n">3</span><b>🌟 Move up or down</b><p class="hint">80% over 5 texts unlocks a band check (70% to pass). Below 50% over 4 texts sends you an alert.</p></div>
-      <div><span class="n">4</span><b>📈 Track progress</b><p class="hint">The tracker shows each child's starting point, their reading age now, and their band colour.</p></div></div></div>
+      <div><span class="n">1</span><b>Reading test</b><p class="hint">Each child takes a reading test. It gives their reading age and colour band. This is their starting point.</p></div>
+      <div><span class="n">2</span><b>Read at their band</b><p class="hint">Children read texts at their band, answer questions and practise grammar.</p></div>
+      <div><span class="n">3</span><b>Move up or down</b><p class="hint">80% over 5 texts unlocks a band check (70% to pass). Below 50% over 4 texts sends you an alert.</p></div>
+      <div><span class="n">4</span><b>Track progress</b><p class="hint">The tracker shows each child's starting point, their reading age now, and their band colour.</p></div></div></div>
     <div class="card"><div class="row between"><div class="lbl">Get started: follow these steps</div>${S.setup ? `<button class="link" onclick="S.setup=false;render()">← Back to home</button>` : ""}</div>
       ${step(0, "Join your school", s1)}${step(1, "Create your class", s2)}${step(2, "Add your children", s3)}${step(3, "Give each child their reading card", s4)}${step(4, "Children take the reading test (their baseline)", s5)}${step(5, "Reading checks: twice a term", s6)}</div>`;
 }
@@ -834,17 +844,18 @@ function classView(){
 }
 function alertsView(){
   const by = t => S.kids.filter(k => statusOf(k.id)[0] === t);
-  const sec = (t, title, sub, item) => { const L = by(t); return L.length ? `<div class="card"><div class="lbl">${title} (${L.length})</div>${sub ? `<p class="hint" style="margin:-6px 0 10px">${sub}</p>` : ""}${L.map(item).join("")}</div>` : ""; };
-  const html = sec("down", "Waiting for you: move down?", "These children scored below 50% on average over their last 4 texts. Nothing changes until you decide.", k => { const r = reader(k.id);
-      return `<div class="alert" style="background:var(--rose)"><div class="tx"><b>${esc(k.picture)} ${esc(k.first_name)}</b> · ${chip(r.band)} → ${chip(r.pending.to)}<br><span class="hint">Last 4 texts average ${avgLast(k.id, 4)}%</span></div><button class="btn small soft" onclick="setBand('${k.id}', null, 'kept in band')">Keep in ${bandName(r.band)}</button><button class="btn small" onclick="setBand('${k.id}', ${r.pending.to}, 'moved down after texts')">Move to ${bandName(r.pending.to)}</button></div>`; })
-    + sec("ready", "Ready to move up", "80% or more over their last 5 texts. They will see a band check on their home page; passing it (70%+) moves them up.", k => `<div class="alert" style="background:var(--green)"><div class="tx"><b>${esc(k.picture)} ${esc(k.first_name)}</b> · ${chip(reader(k.id).band)} · last 5 average ${avgLast(k.id, 5)}%</div><button class="btn small soft" onclick="S.kid='${k.id}';render()">Profile</button></div>`)
-    + sec("test", "Reading test to take", "These children will see the reading quest when they sign in.", k => `<div class="alert" style="background:var(--sky)"><div class="tx"><b>${esc(k.picture)} ${esc(k.first_name)}</b> · ${reader(k.id).band ? "retest set" : "not tested yet"}</div></div>`)
-    + sec("slow", "Progress slowed", "Reading age grew more slowly than time passed between the last two tests.", k => `<div class="alert" style="background:var(--amber)"><div class="tx"><b>${esc(k.picture)} ${esc(k.first_name)}</b> · progress rate ${progressRate(k.id)}</div><button class="btn small soft" onclick="S.kid='${k.id}';render()">Profile</button></div>`);
-  return `<h1 style="margin-bottom:14px">Alerts · ${esc(S.cls.name)}</h1>` + (html || `<div class="card empty">🎉<br><br>Nothing needs you right now.</div>`);
+  const who = (k, sub) => `<div class="who"><span class="av">${esc(initials(k))}</span><div><b>${esc(kFull(k))}</b><small>${sub}</small></div></div>`;
+  const sec = (t, title, sub, tone, item) => { const L = by(t); return L.length ? `<div class="card tablecard alertsec ${tone}"><div class="tablehead"><div><div class="lbl" style="margin:0">${title} <span class="count">${L.length}</span></div>${sub ? `<p class="hint" style="margin-top:3px">${sub}</p>` : ""}</div></div>${L.map(k => `<div class="arow">${item(k)}</div>`).join("")}</div>` : ""; };
+  const html = sec("down", "Waiting for your decision: move down?", "Average below 50% over the last 4 texts. Nothing changes until you decide.", "t-amber", k => { const r = reader(k.id);
+      return `${who(k, `${bandCell(r.band)} → ${bandCell(r.pending.to)} · last 4 texts ${avgLast(k.id, 4)}%`)}<div class="row"><button class="btn small soft" onclick="setBand('${k.id}', null, 'kept in band')">Keep in ${bandName(r.band)}</button><button class="btn small" onclick="setBand('${k.id}', ${r.pending.to}, 'moved down after texts')">Move to ${bandName(r.pending.to)}</button></div>`; })
+    + sec("ready", "Ready to move up", "80% or more over the last 5 texts. They will see a band check on their home page; 70% or more moves them up.", "t-green", k => `${who(k, `${bandCell(reader(k.id).band)} · last 5 texts ${avgLast(k.id, 5)}%`)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button>`)
+    + sec("slow", "Progress slowed", "Reading age grew more slowly than time passed between the last two tests.", "t-rose", k => `${who(k, `${bandCell(reader(k.id).band)} · progress rate ${progressRate(k.id)}`)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button>`)
+    + sec("test", "Reading test to take", "These pupils see the reading test when they sign in.", "t-grey", k => `${who(k, reader(k.id).band ? "Retest set" : "Not tested yet")}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button>`);
+  return `<div class="pagehead"><div><h1>Alerts</h1><p class="hint">${esc(S.cls.name)} · pupils who need a decision or a check</p></div></div>` + (html || `<div class="card empty">Nothing needs your attention right now.</div>`);
 }
 function trackerCard(K){
   const rows = K.map(k => ({ k, j: journey(k.id) })), withJ = rows.filter(x => x.j.length);
-  if(!withJ.length) return `<div class="card"><div class="lbl">📈 Reading tracker</div><p class="hint">The tracker fills in as children take their first reading test.</p></div>`;
+  if(!withJ.length) return `<div class="card"><div class="lbl">Reading tracker</div><p class="hint">The tracker fills in as children take their first reading test.</p></div>`;
   const all = withJ.flatMap(x => x.j.map(e => e.band)), exp = expectedBand(S.cls.grade);
   if(exp) all.push(exp);
   const lo = Math.max(1, Math.min(...all) - 1), hi = Math.min(20, Math.max(...all) + 1), bands = BANDS.slice(lo, hi + 1);
@@ -853,13 +864,13 @@ function trackerCard(K){
       return `<div class="seg ${inPath ? "on" : ""} ${n === n0.band ? "now" : ""}" style="background:${inPath ? b[2] : "#F1F3F6"}" title="${b[1]}">${tag ? `<span>${tag}</span>` : ""}</div>`; }).join("")}</div>`;
   const head = `<div class="trow thead"><div>Child</div><div class="ladder">${bands.map(b => `<div class="segname" style="--c:${b[2]}" title="${b[1]}">${b[1]}${b[0] === exp ? " ★" : ""}</div>`).join("")}</div><div>Starting point</div><div>Now</div><div>Progress</div></div>`;
   const body = rows.map(({ k, j }) => {
-    if(!j.length) return `<div class="trow" style="opacity:.6"><div><b>${esc(k.picture)} ${esc(k.first_name)}</b></div><div class="hint">Not tested yet</div><div></div><div></div><div></div></div>`;
+    if(!j.length) return `<div class="trow" style="opacity:.6"><div><b>${esc(kFull(k))}</b></div><div class="hint">Not tested yet</div><div></div><div></div><div></div></div>`;
     const s0 = j[0], n0 = j[j.length - 1], gr = n0.ra - s0.ra;
-    return `<div class="trow click" onclick="S.kid='${k.id}';render()"><div><b>${esc(k.picture)} ${esc(k.first_name)}</b></div>${ladder(s0, n0)}
+    return `<div class="trow click" onclick="S.kid='${k.id}';render()"><div><b>${esc(kFull(k))}</b></div>${ladder(s0, n0)}
       <div><b class="ra">${fmtAge(s0.ra)}</b><span class="hint">${bandName(s0.band)} · ${fmtDate(s0.at)}</span></div>
       <div><b class="ra">${fmtAge(n0.ra)}</b><span class="hint">${bandName(n0.band)}${j.length > 1 ? " · " + fmtDate(n0.at) : ""}</span></div>
-      <div><span class="pill ${gr > 0 ? "up" : gr < 0 ? "dn" : ""}">${gr > 0 ? "▲ +" : gr < 0 ? "▼ " : ""}${gr}m</span></div></div>`; }).join("");
-  return `<div class="card" style="overflow-x:auto"><div class="lbl">📈 Reading tracker · starting point → now</div><div class="tracker">${head}${body}</div>
+      <div>${mVal(gr, true)}</div></div>`; }).join("");
+  return `<div class="card" style="overflow-x:auto"><div class="lbl">Reading tracker · starting point → now</div><div class="tracker">${head}${body}</div>
     <p class="hint" style="margin-top:10px">Each colour is a reading band. <b>Start</b> is the band from the first reading test. <b>Now</b> is the band today.${exp ? ` ★ is the expected band for ${esc(S.cls.grade)}.` : ""} Tap a child to see their chart.</p></div>`;
 }
 /* ---------- tracker: baseline, the six checks, now ---------- */
@@ -876,7 +887,7 @@ function normChild(c){
 }
 function classChild(k){
   const r = reader(k.id);
-  return normChild({ id: k.id, name: k.first_name, pic: k.picture, band: r.band, grade: S.cls.grade, birth: r.birth_month,
+  return normChild({ id: k.id, name: kFull(k), pic: k.picture, band: r.band, grade: S.cls.grade, birth: r.birth_month,
     tests: S.tests.filter(t => t.student_id === k.id).map(t => ({ at: t.created_at, kind: t.kind, band: t.band, ra: t.reading_age, score: t.score, skills: t.skills, window_id: t.window_id })),
     moves: S.moves.filter(m => m.student_id === k.id).map(m => ({ at: m.created_at, from: m.from_band, to: m.to_band, reason: m.reason })),
     reads: S.reads.filter(x => x.student_id === k.id).map(x => Object.assign({ at: x.created_at }, x)) });
@@ -885,40 +896,42 @@ const scoreCls = v => v >= 80 ? "up" : v >= 60 ? "mid" : "dn";
 const dot = b => b ? `<i class="bdot" style="background:${bandColour(b)}" title="${bandName(b)}"></i>` : "";
 function checkCell(c, w){
   const t = c.tests.find(x => x.window_id === w.id), td = todayISO();
-  if(t) return w.kind === "age" ? `<b>${fmtAge(t.ra)}</b><br>${dot(t.band)}<span class="hint">${bandName(t.band)}</span>` : `<span class="pill ${scoreCls(t.score)}">${t.score}%</span><br>${dot(t.band)}<span class="hint">${bandName(t.band)}</span>`;
-  if(td > w.closes) return `<span class="hint">missed</span>`;
-  if(td >= w.opens) return `<span class="pill mid">open</span>`;
-  return `<span class="hint">–</span>`;
+  if(t) return w.kind === "age" ? `<div class="ra">${fmtAge(t.ra)}</div><small>${bandCell(t.band)}</small>` : `<div class="ra ${t.score >= 80 ? "pos" : t.score < 60 ? "neg" : ""}">${t.score}%</div><small>${bandCell(t.band)}</small>`;
+  if(td > w.closes) return `<span class="mut">Missed</span>`;
+  if(td >= w.opens) return `<span class="opentag">Open</span>`;
+  return `<span class="mut">—</span>`;
 }
 function groupCell(rows, w){
-  const done = rows.map(c => c.tests.find(x => x.window_id === w.id)).filter(Boolean); if(!done.length) return `<span class="hint">–</span>`;
-  if(w.kind === "age"){ const a = avgOf(done.map(t => t.ra)); return `<b>${fmtAge(a)}</b><br><span class="hint">${done.length}/${rows.length} done</span>`; }
-  const a = avgOf(done.map(t => t.score)); return `<span class="pill ${scoreCls(a)}">${a}%</span><br><span class="hint">${done.length}/${rows.length} done</span>`;
+  const done = rows.map(c => c.tests.find(x => x.window_id === w.id)).filter(Boolean); if(!done.length) return `<span class="mut">—</span>`;
+  if(w.kind === "age"){ const a = avgOf(done.map(t => t.ra)); return `<div class="ra">${fmtAge(a)}</div><small>${done.length}/${rows.length} done</small>`; }
+  const a = avgOf(done.map(t => t.score)); return `<div class="ra ${a >= 80 ? "pos" : a < 60 ? "neg" : ""}">${a}%</div><small>${done.length}/${rows.length} done</small>`;
 }
-const raBand = e => e ? `<b>${fmtAge(e.ra)}</b><br>${dot(e.band)}<span class="hint">${bandName(e.band)}</span>` : `<span class="hint">Not tested</span>`;
-const nextChip = c => { const s = c.an.gaps[0] || c.an.developing[0]; return s ? `<span class="chip" style="padding:3px 10px">${SKILL_NAMES[s.skill] || s.skill}</span>` : c.an.enough ? `<span class="hint">On track</span>` : `<span class="hint">–</span>`; };
+const raBand = e => e ? `<div class="ra">${fmtAge(e.ra)}</div><small>${bandCell(e.band)}</small>` : `<span class="mut">Not tested</span>`;
+const nextChip = c => { const s = c.an.gaps[0] || c.an.developing[0]; return s ? `<span class="skilltag ${c.an.gaps[0] ? "gap" : ""}">${SKILL_NAMES[s.skill] || s.skill}</span>` : c.an.enough ? `<span class="sdot" style="background:#3E9B6E"></span>On track` : `<span class="mut">—</span>`; };
 function trackerHead(ws, first, last){
-  return `<tr><th>${first}</th><th>Baseline</th>${ws.map(w => `<th title="${esc(w.title)}">${esc(CHECKS[w.idx - 1].short)}<br><span class="hint" style="text-transform:none;letter-spacing:0;font-weight:700">${w.kind === "age" ? "reading age" : "band check"}</span></th>`).join("")}<th>Now</th><th>Progress</th><th>Vs age</th><th>${last}</th></tr>`;
+  return `<thead><tr><th>${first}</th><th>Baseline</th>${ws.map(w => `<th title="${esc(w.title)}">${esc(CHECKS[w.idx - 1].short)}<span class="thsub">${w.kind === "age" ? "Reading age" : "Band check"}</span></th>`).join("")}<th>Now</th><th class="num">Progress</th><th class="num">Vs age</th><th>${last}</th></tr></thead>`;
 }
 function childTrackRow(c, ws, click){
-  return `<tr class="${click ? "click" : ""}" ${click ? `onclick="${click}"` : ""}><td><b>${esc(c.pic || "")} ${esc(c.name)}</b>${c.start ? `<br><span class="hint">since ${fmtDate(c.start.at)}</span>` : ""}</td><td>${raBand(c.start)}</td>${ws.map(w => `<td>${checkCell(c, w)}</td>`).join("")}
-    <td>${c.j.length > 1 ? raBand(c.now) : c.now ? `<span class="hint">same</span>` : "–"}</td><td>${c.grew == null ? "–" : `<span class="gap ${c.grew > 0 ? "up" : c.grew < 0 ? "dn" : ""}">${signed(c.grew)}</span>`}</td>
-    <td>${c.gap == null ? `<span class="hint" title="Add the child's birth month in their profile">${c.now ? "no DOB" : "–"}</span>` : `<span class="gap ${c.gap >= 0 ? "up" : "dn"}">${signed(c.gap)}</span>`}</td><td>${nextChip(c)}</td></tr>`;
+  const nm = String(c.name || ""), ind = nm.match(/^[\u3000\s]*/)[0], bare = nm.trim(), ini = bare.split(/\s+/).map(w => w[0] || "").slice(0, 2).join("").toUpperCase();
+  return `<tr class="${click ? "click" : ""}${c.start ? "" : " untested"}" ${click ? `onclick="${click}"` : ""}><td><div class="who">${ind ? `<span style="width:${ind.length * 12}px;flex:none"></span>` : ""}<span class="av">${esc(ini)}</span><div><b>${esc(bare)}</b>${c.start ? `<small>Since ${fmtDate(c.start.at)}</small>` : ""}</div></div></td><td>${raBand(c.start)}</td>${ws.map(w => `<td>${checkCell(c, w)}</td>`).join("")}
+    <td>${c.j.length > 1 ? raBand(c.now) : c.now ? `<span class="mut">Same as baseline</span>` : `<span class="mut">—</span>`}</td><td class="num">${mVal(c.grew, true)}</td>
+    <td class="num">${c.gap == null ? `<span class="mut" title="${c.now ? "Add a birth month to see the gap" : ""}">—</span>` : mVal(c.gap, true)}</td><td>${nextChip(c)}</td></tr>`;
 }
 function groupTrackRow(label, sub, rows, ws, click, open){
   const T = rows.filter(c => c.start), E = T.filter(c => c.exp), gaps = T.filter(c => c.gap != null);
-  return `<tr class="grp ${click ? "click" : ""}" ${click ? `onclick="${click}"` : ""}><td><b>${click ? (open ? "▾ " : "▸ ") : ""}${esc(label)}</b><br><span class="hint">${esc(sub || "")}${sub ? " · " : ""}${rows.length} children · ${T.length} tested</span></td>
-    <td>${T.length ? `<b>${fmtAge(avgOf(T.map(c => c.start.ra)))}</b><br><span class="hint">average</span>` : "–"}</td>${ws.map(w => `<td>${groupCell(rows, w)}</td>`).join("")}
-    <td>${T.length ? `<b>${fmtAge(avgOf(T.map(c => c.now.ra)))}</b>` : "–"}</td><td>${T.length ? `<span class="gap ${avgOf(T.map(c => c.grew)) > 0 ? "up" : ""}">${signed(avgOf(T.map(c => c.grew)))}</span>` : "–"}</td>
-    <td>${gaps.length ? `<span class="gap ${avgOf(gaps.map(c => c.gap)) >= 0 ? "up" : "dn"}">${signed(avgOf(gaps.map(c => c.gap)))}</span>` : "–"}</td><td>${E.length ? `<b>${pct(E.filter(c => c.band >= c.exp).length, E.length)}</b><br><span class="hint">at or above expected</span>` : "–"}</td></tr>`;
+  const dash = `<span class="mut">—</span>`, lbl = String(label), ind = lbl.match(/^[\u3000\s]*/)[0];
+  return `<tr class="grp ${click ? "click" : ""}" ${click ? `onclick="${click}"` : ""}><td><div class="who">${ind ? `<span style="width:${ind.length * 12}px;flex:none"></span>` : ""}${click ? `<span class="caret">${open ? "▾" : "▸"}</span>` : ""}<div><b>${esc(lbl.trim())}</b><small>${esc(sub || "")}${sub ? " · " : ""}${rows.length} pupils · ${T.length} tested</small></div></div></td>
+    <td>${T.length ? `<div class="ra">${fmtAge(avgOf(T.map(c => c.start.ra)))}</div><small>Average</small>` : dash}</td>${ws.map(w => `<td>${groupCell(rows, w)}</td>`).join("")}
+    <td>${T.length ? `<div class="ra">${fmtAge(avgOf(T.map(c => c.now.ra)))}</div>` : dash}</td><td class="num">${T.length ? mVal(avgOf(T.map(c => c.grew)), true) : dash}</td>
+    <td class="num">${gaps.length ? mVal(avgOf(gaps.map(c => c.gap)), true) : dash}</td><td>${E.length ? `<div class="ra">${pct(E.filter(c => c.band >= c.exp).length, E.length)}</div><small>At or above expected</small>` : dash}</td></tr>`;
 }
 function datesNote(ws, admin){
   if(ws.length) return "";
-  return `<div class="alert" style="background:var(--amber)"><div class="tx"><b>📅 The six reading checks haven't been given dates yet.</b><br><span class="hint">${admin ? "Set them in the 🏫 Whole school tab." : S.school ? "Your school admin sets them in the Whole school tab." : "Join your school first (🏠 Start here), then your school admin sets the dates."}</span></div></div>`;
+  return `<div class="alert" style="background:var(--amber)"><div class="tx"><b>The six reading checks haven't been given dates yet.</b><br><span class="hint">${admin ? "Set them in the Whole school tab." : S.school ? "Your school admin sets them in the Whole school tab." : "Join your school first (Start here), then your school admin sets the dates."}</span></div></div>`;
 }
 function groupsCard(rows){
   const gg = gapGroups(rows.filter(c => c.an.enough).map(c => ({ name: c.name, analysis: c.an })));
-  return `<div class="card"><div class="lbl">🎯 Next-step groups</div>${gg.length ? gg.map(([sk, names]) => `<div class="alert" style="background:var(--sky2);align-items:flex-start"><div class="tx"><b>${SKILL_NAMES[sk] || sk}</b> · ${names.length} ${names.length === 1 ? "child" : "children"}: ${names.map(esc).join(", ")}<br><span class="hint">${esc(NEXT_STEPS[sk].teacher)}</span></div></div>`).join("")
+  return `<div class="card"><div class="lbl">Next-step groups</div>${gg.length ? gg.map(([sk, names]) => `<div class="alert" style="background:var(--sky2);align-items:flex-start"><div class="tx"><b>${SKILL_NAMES[sk] || sk}</b> · ${names.length} ${names.length === 1 ? "child" : "children"}: ${names.map(esc).join(", ")}<br><span class="hint">${esc(NEXT_STEPS[sk].teacher)}</span></div></div>`).join("")
     : `<p class="hint">Groups appear once children have taken a check or read a few texts.</p>`}<p class="hint" style="margin-top:6px">Based on the reading test, the band checks and the questions children answer in their texts. A skill is a gap below 60% and developing from 60% to 79%.</p></div>`;
 }
 function skillBars(prof){
@@ -929,11 +942,11 @@ function progressView(){
   const ws = yearWindows(S.windows, pickYear(S.windows)), rows = S.kids.map(classChild), years = yearsOf(S.windows);
   const prof = {}; rows.forEach(c => Object.entries(c.an.profile).forEach(([s, v]) => (prof[s] = prof[s] || []).push(v)));
   const classProf = Object.fromEntries(Object.entries(prof).map(([s, v]) => [s, avgOf(v)]));
-  return `<div class="row between" style="margin-bottom:14px"><h1>Tracker · ${esc(S.cls.name)}</h1><div class="row">${years.length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${years.map(y => `<option ${y === pickYear(S.windows) ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${pickYear(S.windows)}</span>`}<button class="btn soft small" onclick="exportCSV()">⬇️ Excel (CSV)</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">⬇️ NGRT check</button></div></div>
+  return `<div class="pagehead"><div><h1>Reading tracker</h1><p class="hint">${esc(S.cls.name)} · ${S.kids.length} pupils</p></div><div class="row">${years.length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${years.map(y => `<option ${y === pickYear(S.windows) ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${pickYear(S.windows)}</span>`}<button class="btn soft small" onclick="exportCSV()">Export CSV</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">NGRT check</button></div></div>
     ${datesNote(ws, S.schoolRole === "admin")}
-    <div class="card" style="overflow-x:auto"><div class="lbl">📈 Reading tracker: baseline → checks → now</div>
-      <table class="trk">${trackerHead(ws, "Child", "Next step")}${rows.map(c => childTrackRow(c, ws, `S.kid='${c.id}';render()`)).join("")}${groupTrackRow("Class average", "", rows, ws)}</table>
-      <p class="hint" style="margin-top:10px"><b>Baseline</b> is each child's first reading test. Mid-term <b>band checks</b> show the % correct on an unseen text at the child's band (green 80%+, amber 60–79%, pink below 60%). End-of-term checks give a new <b>reading age</b>. <b>Vs age</b> compares the reading age now with the child's real age. Tap a child for their full profile.</p></div>
+    <div class="card tablecard"><div class="tablehead"><div class="lbl" style="margin:0">Reading tracker: baseline, checks and now</div></div><div class="tablewrap">
+      <table class="trk dt">${trackerHead(ws, "Child", "Next step")}${rows.map(c => childTrackRow(c, ws, `S.kid='${c.id}';render()`)).join("")}${groupTrackRow("Class average", "", rows, ws)}</table></div>
+      <p class="tablefoot"><b>Baseline</b> is each child's first reading test. Mid-term <b>band checks</b> show the % correct on an unseen text at the child's band (green 80%+, amber 60–79%, pink below 60%). End-of-term checks give a new <b>reading age</b>. <b>Vs age</b> compares the reading age now with the child's real age. Tap a child for their full profile.</p></div>
     <div class="grid2">${groupsCard(rows)}<div class="card"><div class="lbl">Class reading skills</div>${skillBars(classProf)}</div></div>
     ${trackerCard(S.kids)}`;
 }
@@ -944,7 +957,7 @@ function suggestDates(year){
 }
 function datesCard(list){
   const year = S.editYear || pickYear(list), ws = yearWindows(list, year), sug = suggestDates(year);
-  return `<div class="card"><div class="row between"><div class="lbl">📅 Reading check dates</div><div class="row"><label style="margin:0">School year</label><input id="wy" value="${esc(year)}" style="width:110px" onchange="S.editYear=this.value;render()"><button class="btn soft small" onclick="fillSuggested()">Fill suggested dates</button></div></div>
+  return `<div class="card"><div class="row between"><div class="lbl">Reading check dates</div><div class="row"><label style="margin:0">School year</label><input id="wy" value="${esc(year)}" style="width:110px" onchange="S.editYear=this.value;render()"><button class="btn soft small" onclick="fillSuggested()">Fill suggested dates</button></div></div>
     <p class="hint" style="margin:4px 0 10px">Two checks a term. Mid-term: an unseen text at each child's band. End of term: the full reading-age test with unseen passages. Each check opens for every class on the first date and closes on the second.</p>
     <table><tr><th>Check</th><th>What children do</th><th>Opens</th><th>Closes</th></tr>${CHECKS.map((c, i) => { const w = ws.find(x => x.idx === c.idx);
       return `<tr><td><b>${c.title}</b></td><td class="hint">${c.kind === "age" ? "Reading-age test" : "Band check"}</td><td><input type="date" id="wo${c.idx}" value="${w ? w.opens : ""}" data-s="${sug[i][0]}"></td><td><input type="date" id="wc${c.idx}" value="${w ? w.closes : ""}" data-s="${sug[i][1]}"></td></tr>`; }).join("")}</table>
@@ -960,12 +973,12 @@ async function saveDates(){
 }
 
 function childrenView(){
-  return `<div class="grid2"><div>${S.cls ? `<div class="card"><div class="row between"><div class="lbl">${esc(S.cls.name)} · reading codes</div>${S.kids.length ? `<button class="btn small" onclick="printCards()">🖨️ Print all cards</button>` : ""}</div>
+  return `<div class="grid2"><div>${S.cls ? `<div class="card"><div class="row between"><div class="lbl">${esc(S.cls.name)} · reading codes</div>${S.kids.length ? `<button class="btn small" onclick="printCards()">Print all cards</button>` : ""}</div>
       <p class="hint" style="margin:6px 0 12px">Each child has their own code and QR card. Children scan the QR code with the iPad camera, or type their code at <b>nestory.thinknest.education/read.html</b>. Keep the cards safe. If a card is lost, give that child a new code: the old one stops working.</p>
-      ${S.kids.length ? `<table class="codes">${S.kids.map(k => `<tr><td><b>${esc(k.picture)} ${esc(k.first_name)}${k.last_name ? " " + esc(k.last_name) : ""}</b></td><td class="mono">${esc(S.codes[k.id] || "…")}</td><td style="text-align:right;white-space:nowrap"><button class="link" onclick="printCards('${k.id}')">🖨️ Card</button> · <button class="link" onclick="newCode('${k.id}')">🔄 New code</button></td></tr>`).join("")}</table>` : `<p class="hint">No children yet.</p>`}</div>
+      ${S.kids.length ? `<table class="codes">${S.kids.map(k => `<tr><td><b>${esc(k.first_name)}${k.last_name ? " " + esc(k.last_name) : ""}</b></td><td class="mono">${esc(S.codes[k.id] || "…")}</td><td style="text-align:right;white-space:nowrap"><button class="link" onclick="printCards('${k.id}')">Card</button> · <button class="link" onclick="newCode('${k.id}')">New code</button></td></tr>`).join("")}</table>` : `<p class="hint">No children yet.</p>`}</div>
     ${birthCard()}
-    <div class="card"><div class="lbl">Add children to ${esc(S.cls.name)}</div>${kidTable("nkt", 3)}<button class="btn" style="margin-top:10px" onclick="addKids()">＋ Add children</button><p class="hint" style="margin-top:8px">Each child gets their own reading code. Print their card afterwards.</p></div>` : ""}</div>
-    <div><div class="card"><div class="lbl">Create a class</div><p class="hint" style="margin-bottom:10px">Name your class, add the children, and get their codes in three quick steps.</p><button class="btn" onclick="newClass()">＋ New class</button>
+    <div class="card"><div class="lbl">Add children to ${esc(S.cls.name)}</div>${kidTable("nkt", 3)}<button class="btn" style="margin-top:10px" onclick="addKids()">Add children</button><p class="hint" style="margin-top:8px">Each child gets their own reading code. Print their card afterwards.</p></div>` : ""}</div>
+    <div><div class="card"><div class="lbl">Create a class</div><p class="hint" style="margin-bottom:10px">Name your class, add the children, and get their codes in three quick steps.</p><button class="btn" onclick="newClass()">New class</button>
       <p class="hint" style="margin-top:10px">Classes you already have in WonderNest appear here automatically, with the same children.</div></div></div>`;
 }
 /* ---------- Birth months for the whole class ---------- */
@@ -1034,7 +1047,7 @@ const signed = v => v == null ? "–" : (v > 0 ? "+" : "") + v + "m";
 function gradeKey(g){ const y = yearOf(g); return y == null ? (g || "Other") : y < 1 ? (y === -1 ? "FS1" : "FS2") : "Year " + y; }
 function schoolView(){
   if(!S.sch){ loadSchoolOverview(); return `<div class="card empty">Loading the whole school…</div>`; }
-  if(S.sch.error) return `<div class="card"><h2>🏫 Whole school</h2><p class="hint" style="margin-top:8px">The whole-school view needs the Supabase update (nestory-update-2.sql). ${esc(S.sch.error)}</p></div>`;
+  if(S.sch.error) return `<div class="card"><h2>Whole school</h2><p class="hint" style="margin-top:8px">The whole-school view needs the Supabase update (nestory-update-2.sql). ${esc(S.sch.error)}</p></div>`;
   const K = schoolKids(), year = pickYear(S.sch.windows), ws = yearWindows(S.sch.windows, year), tested = K.filter(k => k.start), E = tested.filter(k => k.exp);
   const groups = {}; K.forEach(k => (groups[gradeKey(k.cls.grade)] = groups[gradeKey(k.cls.grade)] || []).push(k));
   const order = Object.keys(groups).sort((a, b) => (yearOf(groups[a][0].cls.grade) ?? 99) - (yearOf(groups[b][0].cls.grade) ?? 99));
@@ -1053,15 +1066,15 @@ function schoolView(){
     const counts = skills.map(s => [s, L.filter(k => k.an.profile[s] != null && k.an.profile[s] < 60).length]).sort((a, b) => b[1] - a[1]), top = counts[0] && counts[0][1] ? counts[0][0] : null;
     return `<tr><td><b>${esc(g)}</b><br><span class="hint">${L.length} with data</span></td>${cells}<td style="min-width:240px">${top ? `<b>${SKILL_NAMES[top]}</b><br><span class="hint">${esc(NEXT_STEPS[top].teacher)}</span>` : `<span class="hint">No common gap</span>`}</td></tr>`; }).join("");
   const behind = tested.filter(k => k.exp && k.band <= k.exp - 2).sort((a, b) => (a.band - a.exp) - (b.band - b.exp));
-  return `<div class="row between" style="margin-bottom:14px"><h1>🏫 ${esc(S.school ? S.school.name : "Whole school")}</h1><div class="row">${yearsOf(S.sch.windows).length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${yearsOf(S.sch.windows).map(y => `<option ${y === year ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${year}</span>`}<button class="btn soft small" onclick="S.sch=null;render()">↻ Refresh</button><button class="btn soft small" onclick="exportSchoolCSV()">⬇️ Excel (CSV)</button></div></div>
+  return `<div class="pagehead"><div><h1>${esc(S.school ? S.school.name : "Whole school")}</h1><p class="hint">Whole school · reading</p></div><div class="row">${yearsOf(S.sch.windows).length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${yearsOf(S.sch.windows).map(y => `<option ${y === year ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${year}</span>`}<button class="btn soft small" onclick="S.sch=null;render()">Refresh</button><button class="btn soft small" onclick="exportSchoolCSV()">Export CSV</button></div></div>
     <div class="stats"><div class="stat"><small>Children</small><b>${K.length}</b></div><div class="stat"><small>Baseline taken</small><b>${pct(tested.length, K.length)}</b></div>
       <div class="stat"><small>At or above expected band</small><b>${pct(E.filter(k => k.band >= k.exp).length, E.length)}</b></div><div class="stat"><small>Average progress since baseline</small><b>${signed(avgOf(tested.map(k => k.grew)))}</b></div>
       <div class="stat"><small>Texts read</small><b>${K.reduce((a, k) => a + (k.reads || 0), 0)}</b></div></div>
     ${ws.length ? "" : datesNote(ws, true)}
-    <div class="card" style="overflow-x:auto"><div class="lbl">📈 Whole-school tracker: year group → class → child</div><table class="trk">${trackerHead(ws, "Group", "Expected band")}${body}${groupTrackRow("Whole school", "", K, ws)}</table>
-      <p class="hint" style="margin-top:10px">Tap a year group to see its classes, and a class to see each child. Baseline is each child's first reading test. Mid-term band checks show the average % correct; end-of-term checks show the average reading age.</p></div>
-    <div class="card" style="overflow-x:auto"><div class="lbl">🎯 Skill gaps by year group</div>${heat ? `<table><tr><th>Year group</th>${skills.map(s => `<th style="text-align:center">${SKILL_NAMES[s]}</th>`).join("")}<th>Main focus</th></tr>${heat}</table><p class="hint" style="margin-top:8px">The % of children in each year group for whom the skill is a gap (below 60%). Green below 20%, amber 20–39%, pink 40% or more.</p>` : `<p class="hint">Appears after the first checks.</p>`}</div>
-    <div class="card"><div class="lbl">Children two or more bands below expected (${behind.length})</div>${behind.length ? `<table><tr><th>Child</th><th>Class</th><th>Band now</th><th>Expected</th><th>Progress</th><th>Main gap</th></tr>${behind.map(k => `<tr><td><b>${esc(k.name)}</b></td><td>${esc(k.cls.name)}</td><td>${chip(k.band)}</td><td>${chip(k.exp)}</td><td>${signed(k.grew)}</td><td>${nextChip(k)}</td></tr>`).join("")}</table>` : `<p class="hint">No children are two or more bands below expected. 🎉</p>`}</div>
+    <div class="card tablecard"><div class="tablehead"><div class="lbl" style="margin:0">Whole-school tracker: year group, class and pupil</div></div><div class="tablewrap"><table class="trk dt">${trackerHead(ws, "Group", "Expected band")}${body}${groupTrackRow("Whole school", "", K, ws)}</table></div>
+      <p class="tablefoot">Tap a year group to see its classes, and a class to see each child. Baseline is each child's first reading test. Mid-term band checks show the average % correct; end-of-term checks show the average reading age.</p></div>
+    <div class="card" style="overflow-x:auto"><div class="lbl">Skill gaps by year group</div>${heat ? `<table><tr><th>Year group</th>${skills.map(s => `<th style="text-align:center">${SKILL_NAMES[s]}</th>`).join("")}<th>Main focus</th></tr>${heat}</table><p class="hint" style="margin-top:8px">The % of children in each year group for whom the skill is a gap (below 60%). Green below 20%, amber 20–39%, pink 40% or more.</p>` : `<p class="hint">Appears after the first checks.</p>`}</div>
+    <div class="card"><div class="lbl">Children two or more bands below expected (${behind.length})</div>${behind.length ? `<table><tr><th>Child</th><th>Class</th><th>Band now</th><th>Expected</th><th>Progress</th><th>Main gap</th></tr>${behind.map(k => `<tr><td><b>${esc(k.name)}</b></td><td>${esc(k.cls.name)}</td><td>${chip(k.band)}</td><td>${chip(k.exp)}</td><td>${signed(k.grew)}</td><td>${nextChip(k)}</td></tr>`).join("")}</table>` : `<p class="hint">No children are two or more bands below expected. </p>`}</div>
     ${S.schoolRole === "admin" ? datesCard(S.sch.windows) : ""}`;
 }
 function exportSchoolCSV(){
@@ -1125,9 +1138,9 @@ function svgReading(id){
 function insightHTML(c){
   const an = c.an; if(!an.enough && !an.flags.length) return `<p class="hint">Appears after the first check or a few texts.</p>`;
   const line = (ic, title, text) => `<div class="sn"><div style="font-size:20px">${ic}</div><div><b>${title}</b>${text ? `<br><span class="hint">${esc(text)}</span>` : ""}</div></div>`;
-  return (an.strengths.length ? line("⭐", "Strengths: " + an.strengths.slice(0, 3).map(x => `${SKILL_NAMES[x.skill]} (${x.pct}%)`).join(", "), "") : "")
-    + an.next.map(n => line("🎯", `${SKILL_NAMES[n.skill]} (${n.pct}%)`, n.teacher)).join("")
-    + an.flags.map(f => line(f.level === "good" ? "🌟" : f.level === "high" ? "⚠️" : "💡", "", f.teacher)).join("");
+  return (an.strengths.length ? line("", "Strengths: " + an.strengths.slice(0, 3).map(x => `${SKILL_NAMES[x.skill]} (${x.pct}%)`).join(", "), "") : "")
+    + an.next.map(n => line("", `${SKILL_NAMES[n.skill]} (${n.pct}%)`, n.teacher)).join("")
+    + an.flags.map(f => line(f.level === "good" ? "" : f.level === "high" ? "" : "", "", f.teacher)).join("");
 }
 function checksTable(c){
   const ws = yearWindows(S.windows, pickYear(S.windows)), rows = [];
@@ -1140,12 +1153,12 @@ function kidModal(){
   const k = S.kids.find(x => x.id === S.kid); if(!k) return "";
   const cc = classChild(k), r = reader(k.id), t = lastTest(k.id), a = ageNow(r), mv = S.moves.filter(m => m.student_id === k.id).slice().reverse(), rd = S.reads.filter(x => x.student_id === k.id).slice().reverse(), pr = progressRate(k.id);
   return `<div class="modal" onclick="if(event.target===this){S.kid=null;render()}"><div class="box">
-    <div class="row between" style="margin-bottom:14px"><h1>${esc(k.picture)} ${esc(k.first_name)}</h1><div class="row"><button class="btn small" onclick="parentReport('${k.id}')">🖨️ Parent report</button><button class="btn soft small" onclick="S.kid=null;render()">Close</button></div></div>
+    <div class="row between" style="margin-bottom:14px"><h1>${esc(kFull(k))}</h1><div class="row"><button class="btn small" onclick="parentReport('${k.id}')">Parent report</button><button class="btn soft small" onclick="S.kid=null;render()">Close</button></div></div>
     ${(() => { const s0 = startOf(k.id), n0 = nowOf(k.id), gr = grewOf(k.id), g = gapNow(k.id); return `<div class="stats"><div class="stat"><small>Starting point${s0 ? " · " + fmtDate(s0.at) : ""}</small><b style="font-size:18px">${s0 ? raTag(s0) : "Not tested"}</b></div><div class="stat"><small>Now</small><b style="font-size:18px">${n0 ? raTag(n0) : "–"}</b></div><div class="stat"><small>Progress since start</small><b>${gr == null ? "–" : (gr > 0 ? "+" : "") + gr + "m"}</b></div><div class="stat"><small>Actual age</small><b>${fmtAge(a)}</b></div><div class="stat"><small>Gap now</small><b>${g == null ? "–" : (g >= 0 ? "+" : "") + g + "m"}</b></div></div>`; })()}
     <div class="grid2"><div class="card"><div class="lbl">Reading age and band over time</div>${svgReading(k.id)}</div>
       <div class="card"><div class="lbl">Reading skills</div>${skillBars(cc.an.profile)}<p class="hint" style="margin-top:6px">From the reading test, band checks and the questions in their texts.</p></div></div>
-    <div class="grid2"><div class="card"><div class="lbl">⭐ Strengths and 🎯 next steps</div>${insightHTML(cc)}</div>
-      <div class="card" style="overflow-x:auto"><div class="lbl">📅 Checks this year</div>${checksTable(cc)}</div></div>
+    <div class="grid2"><div class="card"><div class="lbl">Strengths and next steps</div>${insightHTML(cc)}</div>
+      <div class="card" style="overflow-x:auto"><div class="lbl">Checks this year</div>${checksTable(cc)}</div></div>
     ${objKidCard(k)}
     <div class="grid2"><div class="card"><div class="lbl">Settings</div>
         <label>Move to a band</label><div class="row"><select id="mb" style="flex:1">${BANDS.slice(1).map(b => `<option value="${b[0]}" ${b[0] === r.band ? "selected" : ""}>${b[0]}. ${b[1]} (${b[3]})</option>`).join("")}</select><button class="btn small" onclick="setBand('${k.id}', +$('#mb').value, $('#mn').value || 'teacher choice')">Move</button></div>
@@ -1154,7 +1167,7 @@ function kidModal(){
         ${r.rwi_group && RWI_BAND[r.rwi_group] && RWI_BAND[r.rwi_group] !== r.band ? `<p class="hint" style="margin-top:4px">RWI ${esc(r.rwi_group)} matches ${chip(RWI_BAND[r.rwi_group])} <button class="link" onclick="setBand('${k.id}', ${RWI_BAND[r.rwi_group]}, 'RWI group')">Use it</button></p>` : ""}
         <label style="margin-top:12px">Birth month (for reading age gap)</label><input type="month" value="${r.birth_month ? String(r.birth_month).slice(0, 7) : ""}" onchange="if(this.value)setInfo('${k.id}', { birth: this.value + '-01' })">
         <label style="margin-top:12px">Student number (links to Nestopia)</label><input value="${esc(k.ext_ref || "")}" placeholder="Same number as in Nestopia" onchange="setRef('${k.id}', this.value)">
-        <button class="btn soft" style="margin-top:14px" onclick="setInfo('${k.id}', { retest: true })" ${r.retest ? "disabled" : ""}>🗺️ ${r.retest ? "Reading test is set" : "Ask to retake the reading test"}</button>
+        <button class="btn soft" style="margin-top:14px" onclick="setInfo('${k.id}', { retest: true })" ${r.retest ? "disabled" : ""}>${r.retest ? "Reading test is set" : "Ask to retake the reading test"}</button>
         <div style="margin-top:18px;padding-top:12px;border-top:1px dashed #e3d5d5"><button class="link" style="color:#c0272d" onclick="removeChild('${k.id}')">Remove ${esc(k.first_name)} from Nestory</button><p class="hint" style="margin-top:2px">For a child who has left the school. Deletes their reading tests, texts read, grammar, writing and progress. This can’t be undone.</p></div></div>
       <div class="card"><div class="lbl">Band journey</div>${mv.length ? `<div class="journey">${mv.slice(0, 12).map(m => `<div style="--c:${bandColour(m.to_band)}"><b>${m.from_band === m.to_band ? `Stayed in ${bandName(m.to_band)}` : `${m.from_band ? bandName(m.from_band) + " → " : ""}${bandName(m.to_band)}`}</b> <span class="hint">· ${fmtDate(m.created_at)}</span><br><span class="hint">${({ test: "Reading test", check: "Band check", teacher: "Teacher", texts: "Texts" })[m.reason] || esc(m.reason)}${m.note ? ": " + esc(m.note) : ""}</span></div>`).join("")}</div>` : `<p class="hint">No moves yet.</p>`}</div></div>
     <div class="card"><div class="lbl">Texts read (${rd.length})</div>${rd.length ? `<table><tr><th>Text</th><th>Band</th><th>Understanding</th><th>Grammar</th><th>Date</th></tr>${rd.slice(0, 15).map(x => `<tr><td>${esc((TEXTS.find(t => t.id === x.text_id) || {}).title || x.text_id)}</td><td>${chip(x.band)}</td><td>${x.comp}%</td><td>${x.grammar}%</td><td>${fmtDate(x.created_at)}</td></tr>`).join("")}</table>` : `<p class="hint">No texts read yet.</p>`}</div>
