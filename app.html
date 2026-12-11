@@ -57,6 +57,7 @@
   .gsug{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.gs{border:1px solid var(--line);border-radius:14px;padding:14px;background:#FBFCFE}
   .gkids{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.gk{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-weight:700;color:var(--ink);font-size:14px;margin:0;cursor:pointer;background:#fff}.gk input{width:auto}.gk .av{width:26px;height:26px;font-size:11px}.gk small{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
   .tablehead .row{flex-wrap:nowrap}.tablehead .btn{white-space:nowrap}
+  table.rpt td{vertical-align:top}table.rpt textarea{font-size:14px;line-height:1.45;min-height:96px}table.rpt select{padding:7px 9px}
   .gadd{margin-top:14px;padding-top:12px;border-top:1px solid #EEF2F7}
   .tablefoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:#FBFCFE;font-size:12.5px;color:var(--muted)}.warnnote{color:var(--aink);font-weight:700}
   .ggridt td,.ggridt th{text-align:center;padding:6px 4px}.ggridt td:first-child,.ggridt th:first-child{text-align:left}.gcell{display:inline-block;min-width:38px;padding:4px 6px;border-radius:8px;font-weight:800;font-size:13px;color:var(--muted)}
@@ -474,8 +475,8 @@ function exportCSV(){
 
 /* ---------- views ---------- */
 // Top menu: main sections, each with its own pages
-const NAV_LABEL = { start: "Home", class: "Class overview", children: "Children and codes", alerts: "Alerts", progress: "Reading tracker", objectives: "Curriculum objectives", groups: "Groups", grammar: "Grammar quizzes", writing: "Writing", guides: "Band guides", school: "Whole school" };
-function navGroups(){ return [["home", "Home", ["start"]], ["class", "My class", ["class", "children", "alerts"]], ["progress", "Progress", ["progress", "objectives"]], ["teach", "Teaching", ["groups", "grammar", "writing", "guides"]], ...(S.schoolRole === "admin" ? [["school", "Whole school", ["school"]]] : [])]; }
+const NAV_LABEL = { start: "Home", class: "Class overview", children: "Children and codes", alerts: "Alerts", progress: "Reading tracker", objectives: "Curriculum objectives", reports: "Report comments", groups: "Groups", grammar: "Grammar quizzes", writing: "Writing", guides: "Band guides", school: "Whole school" };
+function navGroups(){ return [["home", "Home", ["start"]], ["class", "My class", ["class", "children", "alerts"]], ["progress", "Progress", ["progress", "objectives", "reports"]], ["teach", "Teaching", ["groups", "grammar", "writing", "guides"]], ...(S.schoolRole === "admin" ? [["school", "Whole school", ["school"]]] : [])]; }
 const navGroupOf = tab => (navGroups().find(g => g[2].includes(tab)) || ["home"])[0];
 function navGo(g){ const grp = navGroups().find(x => x[0] === g); if(!grp) return; S.navLast = S.navLast || {}; S.tab = grp[2].includes(S.navLast[g]) ? S.navLast[g] : grp[2][0]; S.kid = null; render(); }
 function render(){
@@ -488,7 +489,7 @@ function render(){
   app.innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><nav class="nav">${G.map(([g, l, tabs]) => `<button class="${g === cur ? "on" : ""}" onclick="navGo('${g}')">${l}${g === "class" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</nav><span class="sp"></span>${S.classes && S.classes.length && S.tab !== "school" ? `<select style="width:auto" onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}
     <button class="link" onclick="signOut()">Sign out</button></div>
     ${subs.length > 1 ? `<div class="in subnav">${subs.map(k => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${NAV_LABEL[k]}${k === "alerts" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</div>` : ""}</div>
-    <div class="main">${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView, groups: groupsView })[S.tab]()}</div>
+    <div class="main">${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView, groups: groupsView, reports: reportsView })[S.tab]()}</div>
     ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}`;
 }
 /* ---------- National Curriculum objectives ---------- */
@@ -497,7 +498,7 @@ async function loadObj(force){
   S.objCls = S.cls.id; S.obj = null;
   const { data, error } = await db.rpc("ns_obj_class", { p_class: S.cls.id });
   S.obj = error ? [] : (data || []); S.objErr = error ? "Teacher judgements can't be saved yet. Run nest-objectives.sql in Supabase first." : "";
-  if(["objectives", "groups"].includes(S.tab) || S.kid) render();
+  if(["objectives", "groups", "reports"].includes(S.tab) || S.kid) render();
 }
 function objClassYear(){ const y = yearOf(S.cls && S.cls.grade); return y == null ? 1 : y <= 0 ? 0 : Math.min(6, y); }
 const objJ = (sid, code) => { const r = (S.obj || []).find(x => x.student_id === sid && x.code === code); return r ? r.status : null; };
@@ -640,7 +641,7 @@ function exportObjCSV(y){
 async function loadWriting(force){
   if(!S.cls) return; if(!force && S.wr && S.wrCls === S.cls.id) return;
   S.wrCls = S.cls.id; S.wr = null; const { data, error } = await db.rpc("ns_w_class", { p_class: S.cls.id });
-  S.wr = error ? [] : (data || []); if(error) S.error = "Couldn't load the writing. Has nest-writing.sql been run?"; if(["writing", "objectives", "groups"].includes(S.tab) || S.kid) render();
+  S.wr = error ? [] : (data || []); if(error) S.error = "Couldn't load the writing. Has nest-writing.sql been run?"; if(["writing", "objectives", "groups", "reports"].includes(S.tab) || S.kid) render();
 }
 function wName(x){ return esc(x.first_name + (x.last_name ? " " + x.last_name : "")); }
 function writingView(){
@@ -984,6 +985,104 @@ function childrenView(){
     <div class="card"><div class="lbl">Add children to ${esc(S.cls.name)}</div>${kidTable("nkt", 3)}<button class="btn" style="margin-top:10px" onclick="addKids()">Add children</button><p class="hint" style="margin-top:8px">Each child gets their own reading code. Print their card afterwards.</p></div>` : ""}</div>
     <div><div class="card"><div class="lbl">Create a class</div><p class="hint" style="margin-bottom:10px">Name your class, add the children, and get their codes in three quick steps.</p><button class="btn" onclick="newClass()">New class</button>
       <p class="hint" style="margin-top:10px">Classes you already have in WonderNest appear here automatically, with the same children.</div></div></div>`;
+}
+/* ---------- Report comments: a suggested 1–7 reading level and a draft reading comment ---------- */
+const RPT_SK = {
+  early: ["blending sounds to read words", "practise blending sounds to read new words every day"],
+  vocabulary: ["working out the meaning of new words", "use the sentence around a new word to work out what it means"],
+  retrieval: ["finding information in a text", "look back in the text to find evidence for each answer"],
+  sequencing: ["retelling events in the right order", "retell the main events of a story in order"],
+  inference: ["understanding how characters feel and why", "explain what characters think and feel, using clues from the text"],
+  prediction: ["predicting what might happen next", "make predictions and explain them with details from the text"],
+  summarising: ["summarising the main ideas", "summarise the main ideas of a text in a few sentences"],
+  structure: ["explaining how texts are organised", "explain how a text is organised and why"],
+  language: ["talking about the writer's choice of words", "explain how a writer's choice of words affects the reader"],
+  sentences: ["reading sentences accurately", "read sentences accurately and check that they make sense"],
+  grammar: ["spotting grammar features in what they read", "recognise the grammar features in the texts they read"]
+};
+function rptTermNow(){ const d = new Date(), m = d.getMonth() + 1, y = m >= 8 ? d.getFullYear() : d.getFullYear() - 1, t = m >= 8 ? 1 : m <= 3 ? 2 : 3; return `${y}-${String(y + 1).slice(2)} T${t}`; }
+function rptTermStart(term){ const [ys, t] = term.split(" T"), y = +ys.slice(0, 4); return t === "1" ? `${y}-08-01` : t === "2" ? `${y + 1}-01-01` : `${y + 1}-04-01`; }
+const rptTermName = term => `Term ${term.split(" T")[1]} · ${term.split(" T")[0].replace("-", "–")}`;
+function rptSuggest(k, term){
+  const c = classChild(k), r = reader(k.id), b = r.band, name = k.first_name;
+  if(!b || !c.now) return { level: null, comment: "", why: "No reading test yet" };
+  const exp = expectedBand(S.cls.grade), gap = c.gap;
+  let lvl;
+  if(exp){ const d = b - exp; lvl = d <= -4 ? 1 : d === -3 ? 2 : d === -2 ? 3 : d === -1 ? 4 : d === 0 ? 5 : d === 1 ? 6 : 7; }
+  else lvl = gap == null ? 4 : gap >= 12 ? 7 : gap >= 6 ? 6 : gap >= -3 ? 5 : gap >= -9 ? 4 : gap >= -15 ? 3 : gap >= -24 ? 2 : 1;
+  const why = [exp ? `${bandName(b)} band; expected ${bandName(exp)}` : "band and reading age"];
+  // objectives: reading comprehension for the class year
+  S._oev = S._oev || {};
+  const RC = objOfYear(objClassYear()).filter(o => o.s === "RC" || o.s === "WR"), st = RC.map(o => objNow(k.id, o)).filter(Boolean);
+  if(st.length >= 4){ const sec = st.filter(x => x === "sec" || x === "gd").length / st.length;
+    if(sec < 0.4 && lvl >= 5){ lvl--; why.push(`only ${Math.round(sec * 100)}% of reading objectives secure`); }
+    else if(sec >= 0.85 && lvl === 5){ lvl++; why.push(`${Math.round(sec * 100)}% of reading objectives secure`); } }
+  // comment
+  const since = rptTermStart(term), texts = S.reads.filter(x => x.student_id === k.id && x.created_at >= since).length;
+  const S1 = `${name} is reading at the ${bandName(b)} band, with a reading age of ${(() => { const y = Math.floor(c.now.ra / 12), m = c.now.ra % 12; return `${y} ${y === 1 ? "year" : "years"}${m ? ` ${m} ${m === 1 ? "month" : "months"}` : ""}`; })()}` +
+    (gap == null ? "." : Math.abs(gap) <= 3 ? ", in line with their actual age." : gap > 0 ? `, which is ${gap} ${gap === 1 ? "month" : "months"} above their actual age.` : `, which is ${-gap} ${gap === -1 ? "month" : "months"} below their actual age.`);
+  const S2 = c.j.length > 1 && c.grew != null ? (c.grew > 0 ? ` ${name}'s reading age has grown by ${c.grew} ${c.grew === 1 ? "month" : "months"} since the baseline test in ${new Date(c.start.at).toLocaleDateString("en-GB", { month: "long" })}.` : ` ${name}'s reading age has stayed steady since the baseline test.`) : "";
+  const str = c.an.strengths.map(x => RPT_SK[x.skill]).filter(Boolean).slice(0, 2).map(x => x[0]);
+  const S3 = str.length ? ` ${name} is confident at ${str.join(" and ")}.` : "";
+  const S4 = texts ? ` This term, ${name} has read ${texts} ${texts === 1 ? "text" : "texts"} on Nestory${texts > 1 ? " and answered questions on each one" : ""}.` : "";
+  const nx = c.an.next.map(x => RPT_SK[x.skill]).filter(Boolean)[0];
+  const S5 = nx ? ` The next step is to ${nx[1]}.` : lvl >= 6 ? ` The next step is to read a wider range of challenging books and discuss the writer's choices in more depth.` : "";
+  const S6 = lvl <= 3 ? ` Reading together at home every day will help ${name} make faster progress.` : "";
+  return { level: lvl, comment: (S1 + S2 + S3 + S4 + S5 + S6).trim(), why: why.join("; ") };
+}
+async function loadReports(force){
+  if(!S.cls) return; const term = S.rterm || rptTermNow(), key = S.cls.id + "|" + term;
+  if(!force && S.rpt && S.rptKey === key) return;
+  S.rptKey = key; S.rpt = null;
+  const { data, error } = await db.rpc("ns_report_class", { p_class: S.cls.id, p_term: term });
+  S.rpt = error ? [] : (data || []); S.rptErr = error ? "Report comments can't be saved yet. Run nest-reports.sql in Supabase first." : "";
+  if(S.tab === "reports") render();
+}
+const rptSaved = sid => (S.rpt || []).find(x => x.student_id === sid);
+function rptRow(sid){ const el = $("#rc-" + sid), lv = $("#rl-" + sid); return { comment: el ? el.value : "", level: lv && lv.value ? +lv.value : null }; }
+function rptWords(sid){ const el = $("#rc-" + sid), n = $("#rw-" + sid); if(el && n) n.textContent = (el.value.trim() ? el.value.trim().split(/\s+/).length : 0) + " words"; }
+function rptReset(sid){ const k = S.kids.find(x => x.id === sid), s = rptSuggest(k, S.rterm || rptTermNow()); $("#rc-" + sid).value = s.comment; $("#rl-" + sid).value = s.level || ""; rptWords(sid); }
+async function rptSaveAll(){
+  const term = S.rterm || rptTermNow(); let ok = 0, bad = 0;
+  for(const k of S.kids){ const r = rptRow(k.id), sv = rptSaved(k.id);
+    if(!r.comment.trim() && !r.level) continue;
+    if(sv && sv.comment === (r.comment.trim() || null) && sv.level === r.level) continue;
+    const { data, error } = await db.rpc("ns_report_save", { p_student: k.id, p_term: term, p_level: r.level, p_comment: r.comment });
+    if(error || (data && data.error)) bad++; else ok++; }
+  toast(bad ? `Saved ${ok}, ${bad} failed` : ok ? `Saved ${ok} ✓` : "No changes to save."); await loadReports(true); render();
+}
+function rptCopyAll(){
+  const txt = S.kids.map(k => { const r = rptRow(k.id); return r.comment.trim() ? `${kFull(k)}${r.level ? ` (${r.level} ${W_LEVELS[r.level][1]})` : ""}\n${r.comment.trim()}` : ""; }).filter(Boolean).join("\n\n");
+  navigator.clipboard.writeText(txt).then(() => toast("Copied all comments ✓"), () => toast("Couldn't copy. Use Export CSV instead."));
+}
+function rptCSV(){
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`, term = S.rterm || rptTermNow();
+  const rows = [["Student ID", "Pupil", "Band", "Reading age", "Reading level (1-7)", "Level name", "Reading comment"]].concat(S.kids.map(k => { const r = rptRow(k.id), c = classChild(k);
+    return [k.ext_ref || "", kFull(k), reader(k.id).band ? bandName(reader(k.id).band) : "", c.now ? fmtAge(c.now.ra) : "", r.level || "", r.level ? W_LEVELS[r.level][1] : "", r.comment.trim()]; }));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" }));
+  a.download = `Nestory reading comments ${S.cls.name} ${term}.csv`; a.click();
+}
+function reportsView(){
+  if(!S.cls) return `<div class="card empty">Create a class first.</div>`;
+  const term = S.rterm || rptTermNow(), key = S.cls.id + "|" + term, needR = !S.rpt || S.rptKey !== key, needO = !S.obj || S.objCls !== S.cls.id, needW = !S.wr || S.wrCls !== S.cls.id;
+  if(needR || needO || needW){ if(needR && S.rptKey !== key) loadReports(); if(needO && S.objCls !== S.cls.id) loadObj(); if(needW && S.wrCls !== S.cls.id) loadWriting(); return `<div class="card empty">Loading report comments…</div>`; }
+  S._oev = {};
+  const y0 = +term.slice(0, 4), terms = [y0 - 1, y0].flatMap(y => [1, 2, 3].map(t => `${y}-${String(y + 1).slice(2)} T${t}`));
+  const rows = S.kids.map(k => { const sg = rptSuggest(k, term), sv = rptSaved(k.id); return { k, sg, sv, level: sv ? sv.level : sg.level, comment: sv ? (sv.comment || "") : sg.comment }; });
+  const saved = rows.filter(x => x.sv).length;
+  return `<div class="pagehead"><div><h1>Report comments · Reading</h1><p class="hint">${esc(S.cls.name)} · a suggested reading level (1–7) and a draft comment for each pupil, from their Nestory reading. Edit them, then save.</p></div>
+    <div class="row"><select style="width:auto" onchange="S.rterm=this.value;render()">${terms.map(t => `<option value="${t}" ${t === term ? "selected" : ""}>${rptTermName(t)}</option>`).join("")}</select><button class="btn soft small" onclick="rptCopyAll()">Copy all</button><button class="btn soft small" onclick="rptCSV()">Export CSV</button><button class="btn small" onclick="rptSaveAll()">Save all</button></div></div>
+    ${S.rptErr ? `<div class="err">${esc(S.rptErr)}</div>` : ""}
+    <div class="kpis">${[["Pupils", S.kids.length, ""], ["With a suggestion", rows.filter(x => x.sg.level).length, "Pupils who have taken the reading test"], ["Saved", `${saved}<em>/${S.kids.length}</em>`, rptTermName(term)]].map(([l, v, s]) => `<div class="kpi"><small>${l}</small><b>${v}</b>${s ? `<span>${s}</span>` : ""}</div>`).join("")}</div>
+    <div class="card tablecard"><div class="tablewrap"><table class="dt rpt"><thead><tr><th>Pupil</th><th style="width:170px">Reading level</th><th>Reading comment</th></tr></thead><tbody>
+    ${rows.map(({ k, sg, sv, level, comment }) => { const c = classChild(k);
+      return `<tr><td style="width:210px"><div class="who"><span class="av">${esc(initials(k))}</span><div><b>${esc(kFull(k))}</b><small>${reader(k.id).band ? `${bandCell(reader(k.id).band)}${c.now ? " · " + fmtAge(c.now.ra) : ""}` : "Not tested yet"}</small></div></div>
+          <small style="margin-top:8px">${sv ? `<span class="pos">Saved</span> ${fmtDate(sv.updated_at)}` : sg.level ? "Draft, not saved" : ""}</small></td>
+        <td><select id="rl-${k.id}"><option value="">—</option>${W_LEVELS.slice(1).map(([n, nm]) => `<option value="${n}" ${+n === level ? "selected" : ""}>${n} · ${nm}</option>`).join("")}</select>
+          <small style="white-space:normal;margin-top:6px">${sg.level ? `Suggested: <b>${sg.level} · ${W_LEVELS[sg.level][1]}</b><br>${esc(sg.why)}` : esc(sg.why)}</small></td>
+        <td><textarea id="rc-${k.id}" rows="4" oninput="rptWords('${k.id}')" placeholder="${sg.level ? "" : "Not enough reading evidence for a draft yet. Write your own comment here."}">${esc(comment)}</textarea>
+          <div class="row between" style="margin-top:4px"><small id="rw-${k.id}">${comment.trim() ? comment.trim().split(/\s+/).length : 0} words</small>${sg.level ? `<button class="link" style="font-size:12.5px" onclick="rptReset('${k.id}')">Use Nestory's suggestion</button>` : ""}</div></td></tr>`; }).join("")}
+    </tbody></table></div><p class="tablefoot">The level compares each pupil's band with the expected band for ${esc(S.cls.grade)}, adjusted by how many reading objectives are secure. Levels follow the school's 7 attainment levels. Always check and personalise the comment before it goes on a report.</p></div>`;
 }
 /* ---------- Teaching groups: pupils who share a gap, with stories and quizzes to set ---------- */
 async function loadGroups(force){
