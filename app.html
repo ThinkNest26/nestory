@@ -54,6 +54,10 @@
   .alertsec .count{display:inline-block;background:#EEF2F7;color:var(--navy);border-radius:999px;padding:0 8px;margin-left:6px;font-size:12px}
   .arow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid #EEF2F7}.arow .who small{display:block;font-size:12.5px;color:var(--muted)}
   .todo .ic:empty{display:none}
+  .gsug{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.gs{border:1px solid var(--line);border-radius:14px;padding:14px;background:#FBFCFE}
+  .gkids{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.gk{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-weight:700;color:var(--ink);font-size:14px;margin:0;cursor:pointer;background:#fff}.gk input{width:auto}.gk .av{width:26px;height:26px;font-size:11px}.gk small{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .tablehead .row{flex-wrap:nowrap}.tablehead .btn{white-space:nowrap}
+  .gadd{margin-top:14px;padding-top:12px;border-top:1px solid #EEF2F7}
   .tablefoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:#FBFCFE;font-size:12.5px;color:var(--muted)}.warnnote{color:var(--aink);font-weight:700}
   .ggridt td,.ggridt th{text-align:center;padding:6px 4px}.ggridt td:first-child,.ggridt th:first-child{text-align:left}.gcell{display:inline-block;min-width:38px;padding:4px 6px;border-radius:8px;font-weight:800;font-size:13px;color:var(--muted)}
   table.codes{width:100%;border-collapse:collapse}table.codes td{padding:8px 6px;border-top:1px solid var(--line)}table.codes .mono{font-weight:800;letter-spacing:1px;color:var(--navy)}
@@ -470,8 +474,8 @@ function exportCSV(){
 
 /* ---------- views ---------- */
 // Top menu: main sections, each with its own pages
-const NAV_LABEL = { start: "Home", class: "Class overview", children: "Children and codes", alerts: "Alerts", progress: "Reading tracker", objectives: "Curriculum objectives", grammar: "Grammar quizzes", writing: "Writing", guides: "Band guides", school: "Whole school" };
-function navGroups(){ return [["home", "Home", ["start"]], ["class", "My class", ["class", "children", "alerts"]], ["progress", "Progress", ["progress", "objectives"]], ["teach", "Teaching", ["grammar", "writing", "guides"]], ...(S.schoolRole === "admin" ? [["school", "Whole school", ["school"]]] : [])]; }
+const NAV_LABEL = { start: "Home", class: "Class overview", children: "Children and codes", alerts: "Alerts", progress: "Reading tracker", objectives: "Curriculum objectives", groups: "Groups", grammar: "Grammar quizzes", writing: "Writing", guides: "Band guides", school: "Whole school" };
+function navGroups(){ return [["home", "Home", ["start"]], ["class", "My class", ["class", "children", "alerts"]], ["progress", "Progress", ["progress", "objectives"]], ["teach", "Teaching", ["groups", "grammar", "writing", "guides"]], ...(S.schoolRole === "admin" ? [["school", "Whole school", ["school"]]] : [])]; }
 const navGroupOf = tab => (navGroups().find(g => g[2].includes(tab)) || ["home"])[0];
 function navGo(g){ const grp = navGroups().find(x => x[0] === g); if(!grp) return; S.navLast = S.navLast || {}; S.tab = grp[2].includes(S.navLast[g]) ? S.navLast[g] : grp[2][0]; S.kid = null; render(); }
 function render(){
@@ -484,7 +488,7 @@ function render(){
   app.innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><nav class="nav">${G.map(([g, l, tabs]) => `<button class="${g === cur ? "on" : ""}" onclick="navGo('${g}')">${l}${g === "class" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</nav><span class="sp"></span>${S.classes && S.classes.length && S.tab !== "school" ? `<select style="width:auto" onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}
     <button class="link" onclick="signOut()">Sign out</button></div>
     ${subs.length > 1 ? `<div class="in subnav">${subs.map(k => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${NAV_LABEL[k]}${k === "alerts" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</div>` : ""}</div>
-    <div class="main">${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView })[S.tab]()}</div>
+    <div class="main">${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView, groups: groupsView })[S.tab]()}</div>
     ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}`;
 }
 /* ---------- National Curriculum objectives ---------- */
@@ -493,7 +497,7 @@ async function loadObj(force){
   S.objCls = S.cls.id; S.obj = null;
   const { data, error } = await db.rpc("ns_obj_class", { p_class: S.cls.id });
   S.obj = error ? [] : (data || []); S.objErr = error ? "Teacher judgements can't be saved yet. Run nest-objectives.sql in Supabase first." : "";
-  if(S.tab === "objectives" || S.kid) render();
+  if(["objectives", "groups"].includes(S.tab) || S.kid) render();
 }
 function objClassYear(){ const y = yearOf(S.cls && S.cls.grade); return y == null ? 1 : y <= 0 ? 0 : Math.min(6, y); }
 const objJ = (sid, code) => { const r = (S.obj || []).find(x => x.student_id === sid && x.code === code); return r ? r.status : null; };
@@ -636,7 +640,7 @@ function exportObjCSV(y){
 async function loadWriting(force){
   if(!S.cls) return; if(!force && S.wr && S.wrCls === S.cls.id) return;
   S.wrCls = S.cls.id; S.wr = null; const { data, error } = await db.rpc("ns_w_class", { p_class: S.cls.id });
-  S.wr = error ? [] : (data || []); if(error) S.error = "Couldn't load the writing. Has nest-writing.sql been run?"; if(["writing", "objectives"].includes(S.tab) || S.kid) render();
+  S.wr = error ? [] : (data || []); if(error) S.error = "Couldn't load the writing. Has nest-writing.sql been run?"; if(["writing", "objectives", "groups"].includes(S.tab) || S.kid) render();
 }
 function wName(x){ return esc(x.first_name + (x.last_name ? " " + x.last_name : "")); }
 function writingView(){
@@ -980,6 +984,108 @@ function childrenView(){
     <div class="card"><div class="lbl">Add children to ${esc(S.cls.name)}</div>${kidTable("nkt", 3)}<button class="btn" style="margin-top:10px" onclick="addKids()">Add children</button><p class="hint" style="margin-top:8px">Each child gets their own reading code. Print their card afterwards.</p></div>` : ""}</div>
     <div><div class="card"><div class="lbl">Create a class</div><p class="hint" style="margin-bottom:10px">Name your class, add the children, and get their codes in three quick steps.</p><button class="btn" onclick="newClass()">New class</button>
       <p class="hint" style="margin-top:10px">Classes you already have in WonderNest appear here automatically, with the same children.</div></div></div>`;
+}
+/* ---------- Teaching groups: pupils who share a gap, with stories and quizzes to set ---------- */
+async function loadGroups(force){
+  if(!S.cls) return; if(!force && S.groups && S.grpCls === S.cls.id) return;
+  S.grpCls = S.cls.id; S.groups = null;
+  const { data, error } = await db.rpc("ns_group_class", { p_class: S.cls.id });
+  S.groups = error ? [] : (data || []); S.grpErr = error ? "Groups can't be saved yet. Run nest-groups.sql in Supabase first." : "";
+  if(S.tab === "groups") render();
+}
+const gItemTitle = it => it.kind === "grammar" ? ((GQ_BY_ID[it.id] || {}).title || it.title || it.id) : ((objTextById(it.id) || {}).title || it.title || it.id);
+function gItemDone(sid, it, since){
+  return it.kind === "grammar" ? (S.gram || []).some(x => x.student_id === sid && x.topic === it.id && x.created_at >= since)
+                               : S.reads.some(x => x.student_id === sid && x.text_id === it.id && x.created_at >= since);
+}
+// Stories that teach a code, at the band nearest the group's reading level, least-read first
+function gStoriesFor(code, kids, n){
+  const L = objTextsFor(code); if(!L.length) return [];
+  const bands = kids.map(k => reader(k.id).band).filter(Boolean).sort((a, b) => a - b), mid = bands.length ? bands[Math.floor(bands.length / 2)] : null;
+  const avail = [...new Set(L.map(t => t.band))]; if(!avail.length) return [];
+  const target = mid == null ? avail[0] : avail.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b)[0];
+  const readBy = t => kids.filter(k => S.reads.some(r => r.student_id === k.id && r.text_id === t.id)).length;
+  return L.filter(t => t.band === target).sort((a, b) => readBy(a) - readBy(b)).slice(0, n || 3);
+}
+function gSuggestions(){
+  S._oev = S._oev || {};
+  const y = objClassYear(), K = S.kids, active = new Set((S.groups || []).filter(g => !g.archived).map(g => g.focus));
+  return objOfYear(y).filter(o => ["RC", "WR", "GP", "SP"].includes(o.s) && (o.ev || objTextsFor(o.code).length) && !active.has(o.code)).map(o => {
+    const not = [], wt = [];
+    K.forEach(k => { const st = objNow(k.id, o); if(st === "not") not.push(k); else if(st === "wt") wt.push(k); });
+    return { o, not, wt, kids: [...not, ...wt] };
+  }).filter(x => x.kids.length >= 2).sort((a, b) => b.not.length - a.not.length || b.kids.length - a.kids.length).slice(0, 6);
+}
+function gNewFrom(code){
+  const o = OBJ_BY_CODE[code], sug = code ? gSuggestions().find(x => x.o.code === code) : null, kids = sug ? sug.kids : [];
+  const items = o ? [...((o.ev && o.ev.gq) || []).filter(id => GQ_BY_ID[id]).map(id => ({ kind: "grammar", id })), ...gStoriesFor(code, kids, 3).map(t => ({ kind: "text", id: t.id }))] : [];
+  S.gedit = { id: null, name: o ? `${o.code} group` : "", focus: code || "", students: kids.map(k => k.id), items, due: "" };
+  render();
+}
+function gEdit(id){ const g = (S.groups || []).find(x => x.id === id); if(!g) return; S.gedit = { id, name: g.name, focus: g.focus || "", students: [...g.student_ids], items: g.items.map(i => ({ kind: i.kind, id: i.id })), due: g.due || "" }; render(); }
+function gSync(){ const E = S.gedit; if(!E) return; const v = id => { const el = $("#" + id); return el ? el.value : null; };
+  if(v("ge-name") != null) E.name = v("ge-name"); if(v("ge-due") != null) E.due = v("ge-due"); if(v("ge-focus") != null) E.focus = v("ge-focus");
+  E.students = [...document.querySelectorAll("[data-gk]")].filter(x => x.checked).map(x => x.dataset.gk); }
+function gAdd(kind){ gSync(); const id = $(kind === "text" ? "#ge-text" : "#ge-quiz").value; if(id && !S.gedit.items.some(i => i.kind === kind && i.id === id)) S.gedit.items.push({ kind, id }); render(); }
+function gRemove(i){ gSync(); S.gedit.items.splice(i, 1); render(); }
+async function gSave(){
+  gSync(); const E = S.gedit;
+  if(!E.name.trim()) return toast("Give the group a name.");
+  if(!E.students.length) return toast("Choose at least one pupil.");
+  if(!E.items.length) return toast("Add at least one story or quiz.");
+  const { data, error } = await db.rpc("ns_group_save", { p_id: E.id, p_class: S.cls.id, p_name: E.name, p_focus: E.focus || null, p_students: E.students,
+    p_items: E.items.map(i => ({ kind: i.kind, id: i.id, title: gItemTitle(i) })), p_due: E.due || null });
+  if(error || (data && data.error)) return toast("Couldn't save. " + (error ? errMsg(error) : data.error));
+  S.gedit = null; toast("Group saved ✓ Pupils see the tasks on their home page"); await loadGroups(true); render();
+}
+async function gArchive(id, on){ if(on && !confirm("Finish this group? Pupils will no longer see its tasks.")) return;
+  const { error } = await db.rpc("ns_group_archive", { p_id: id, p_archived: on }); if(error) return toast(errMsg(error)); await loadGroups(true); render(); }
+function gEditor(){
+  const E = S.gedit, y = objClassYear(), objs = objOfYear(y).filter(o => o.ev || objTextsFor(o.code).length);
+  E.sb = E.sb || (S.kids.map(k => reader(k.id).band).filter(Boolean).sort((a, b) => a - b)[0] || BANDS.slice(1).find(b => objBandYear(b[0]) === y)[0]);
+  const focusTexts = E.focus ? new Set(objTextsFor(E.focus).map(t => t.id)) : null;
+  const texts = TEXTS.filter(t => t.band === E.sb).sort((a, b) => (focusTexts ? (focusTexts.has(b.id) - focusTexts.has(a.id)) : 0));
+  return `<div class="modal" onclick="if(event.target===this){S.gedit=null;render()}"><div class="box" style="max-width:760px">
+    <div class="row between" style="margin-bottom:12px"><h1>${E.id ? "Edit group" : "New group"}</h1><button class="btn soft small" onclick="S.gedit=null;render()">Close</button></div>
+    <div class="card"><div class="grid2"><div><label>Group name</label><input id="ge-name" value="${esc(E.name)}" placeholder="e.g. Inference group"></div>
+      <div><label>Due date (optional)</label><input id="ge-due" type="date" value="${esc(E.due)}"></div></div>
+      <label style="margin-top:12px">Focus objective (optional)</label><select id="ge-focus" onchange="gSync();render()"><option value="">No focus objective</option>${OBJ_STRAND_ORDER.filter(s => objs.some(o => o.s === s)).map(s => `<optgroup label="${OBJ_STRANDS[s]}">${objs.filter(o => o.s === s).map(o => `<option value="${o.code}" ${o.code === E.focus ? "selected" : ""}>${o.code} · ${esc(o.t.length > 80 ? o.t.slice(0, 78) + "…" : o.t)}</option>`).join("")}</optgroup>`).join("")}</select></div>
+    <div class="card"><div class="lbl">Pupils</div><div class="gkids">${S.kids.map(k => `<label class="gk"><input type="checkbox" data-gk="${k.id}" ${E.students.includes(k.id) ? "checked" : ""}><span class="av">${esc(initials(k))}</span>${esc(kFull(k))}${reader(k.id).band ? `<small>${bandCell(reader(k.id).band)}</small>` : ""}</label>`).join("")}</div></div>
+    <div class="card"><div class="lbl">Stories and quizzes to set</div>
+      ${E.items.length ? `<table class="dt"><tbody>${E.items.map((it, i) => { const t = it.kind === "text" ? objTextById(it.id) : null;
+        return `<tr><td style="width:110px"><span class="skilltag">${it.kind === "text" ? "Story" : "Grammar quiz"}</span></td><td><b>${esc(gItemTitle(it))}</b>${t ? `<small>${bandCell(t.band)} · ${esc(t.type)}${E.focus && objTextsFor(E.focus).includes(t) ? ` · teaches ${E.focus}` : ""}</small>` : ""}</td><td style="text-align:right"><button class="link" onclick="gRemove(${i})">Remove</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="hint">Nothing added yet.</p>`}
+      <div class="gadd"><label>Add a story</label><div class="row"><select style="width:auto" onchange="gSync();S.gedit.sb=+this.value;render()">${BANDS.slice(1).map(b => `<option value="${b[0]}" ${b[0] === E.sb ? "selected" : ""}>${b[1]} (${b[3]})</option>`).join("")}</select>
+        <select id="ge-text" style="flex:1">${texts.map(t => `<option value="${t.id}">${esc(t.title)} · ${esc(t.type)}${focusTexts && focusTexts.has(t.id) ? " · teaches " + E.focus : ""}</option>`).join("")}</select><button class="btn small soft" onclick="gAdd('text')">Add</button></div>
+        <label style="margin-top:10px">Add a grammar quiz</label><div class="row"><select id="ge-quiz" style="flex:1">${[1, 2, 3, 4, 5, 6].map(n => `<optgroup label="Year ${n}">${GQ_TOPICS.filter(t => t.year === n).map(t => `<option value="${t.id}" ${E.focus && objCodesForTopicAll(t.id).includes(E.focus) ? "selected" : ""}>${esc(t.title)}</option>`).join("")}</optgroup>`).join("")}</select><button class="btn small soft" onclick="gAdd('grammar')">Add</button></div></div></div>
+    <div class="row"><button class="btn" onclick="gSave()">${E.id ? "Save changes" : "Create group and set tasks"}</button><span class="hint">Pupils see these on their Nestory home page under "Set by your teacher".</span></div>
+  </div></div>`;
+}
+function groupsView(){
+  if(!S.cls) return `<div class="card empty">Create a class first.</div>`;
+  const needG = !S.groups || S.grpCls !== S.cls.id, needO = !S.obj || S.objCls !== S.cls.id, needW = !S.wr || S.wrCls !== S.cls.id;
+  if(needG || needO || needW){ if(needG && S.grpCls !== S.cls.id) loadGroups(); if(needO && S.objCls !== S.cls.id) loadObj(); if(needW && S.wrCls !== S.cls.id) loadWriting(); return `<div class="card empty">Loading groups…</div>`; }
+  S._oev = {};
+  const active = S.groups.filter(g => !g.archived), done = S.groups.filter(g => g.archived), sug = gSuggestions(), byId = id => S.kids.find(k => k.id === id);
+  const groupCard = g => { const K = g.student_ids.map(byId).filter(Boolean), o = g.focus ? OBJ_BY_CODE[g.focus] : null;
+    const allDone = K.filter(k => g.items.every(it => gItemDone(k.id, it, g.created_at))).length;
+    return `<div class="card tablecard"><div class="tablehead"><div><div class="row" style="gap:8px"><b style="font-size:16px">${esc(g.name)}</b>${o ? `<button class="ochip" onclick="S.tab='objectives';S.oo='${o.code}';render()">${o.code}</button>` : ""}</div>
+        <p class="hint" style="margin-top:2px">${o ? esc(o.t) + " · " : ""}${K.length} ${K.length === 1 ? "pupil" : "pupils"} · ${allDone}/${K.length} finished everything${g.due ? ` · due ${fmtDate(g.due)}` : ""}</p></div>
+        <div class="row">${g.archived ? `<button class="btn small soft" onclick="gArchive('${g.id}', false)">Reopen</button>` : `<button class="btn small soft" onclick="gEdit('${g.id}')">Edit</button><button class="btn small soft" onclick="gArchive('${g.id}', true)">Finish group</button>`}</div></div>
+      <div class="tablewrap"><table class="dt"><thead><tr><th>Pupil</th>${g.items.map(it => `<th title="${esc(gItemTitle(it))}">${it.kind === "text" ? "Story" : "Quiz"}<span class="thsub">${esc(gItemTitle(it).length > 22 ? gItemTitle(it).slice(0, 21) + "…" : gItemTitle(it))}</span></th>`).join("")}</tr></thead>
+        <tbody>${K.map(k => `<tr class="click" onclick="S.kid='${k.id}';render()"><td><div class="who"><span class="av">${esc(initials(k))}</span><b>${esc(kFull(k))}</b></div></td>${g.items.map(it => `<td>${gItemDone(k.id, it, g.created_at) ? `<span class="pos">Done</span>` : `<span class="mut">Not yet</span>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`; };
+  return `<div class="pagehead"><div><h1>Teaching groups</h1><p class="hint">${esc(S.cls.name)} · group pupils who share a gap and set them the stories and quizzes that teach it</p></div><div class="row"><button class="btn small" onclick="gNewFrom('')">New group</button></div></div>
+    ${S.grpErr ? `<div class="err">${esc(S.grpErr)}</div>` : ""}
+    <div class="card"><div class="lbl">Suggested groups · ${OBJ_YEAR_NAME(objClassYear())}</div>
+      ${sug.length ? `<div class="gsug">${sug.map(x => { const st = gStoriesFor(x.o.code, x.kids, 3), gq = ((x.o.ev && x.o.ev.gq) || []).filter(id => GQ_BY_ID[id]);
+        return `<div class="gs"><div class="row" style="gap:8px"><button class="ochip" onclick="S.tab='objectives';S.oo='${x.o.code}';render()">${x.o.code}</button><span class="hint">${x.not.length} not yet · ${x.wt.length} working towards</span></div>
+          <p style="margin:6px 0 8px;font-weight:700">${esc(x.o.t)}</p>
+          <p class="hint" style="margin-bottom:6px"><b>Pupils:</b> ${x.kids.map(k => esc(kFull(k))).join(", ")}</p>
+          <p class="hint"><b>To set:</b> ${[...gq.map(id => "Grammar quiz: " + esc(GQ_BY_ID[id].title)), ...st.map(t => `${esc(t.title)} (${bandName(t.band)})`)].join(" · ") || "Choose stories in the next step"}</p>
+          <button class="btn small soft" style="margin-top:10px" onclick="gNewFrom('${x.o.code}')">Create this group</button></div>`; }).join("")}</div>`
+        : `<p class="hint">Suggestions appear when two or more pupils are not yet secure on the same objective, from their reading, quizzes and your judgements in Curriculum objectives.</p>`}</div>
+    ${active.length ? `<div class="lbl" style="margin:18px 0 10px">Active groups (${active.length})</div>${active.map(groupCard).join("")}` : `<div class="card empty">No active groups yet. Create one from a suggestion, or start a new group.</div>`}
+    ${done.length ? `<details style="margin-top:10px"><summary class="link" style="cursor:pointer">Finished groups (${done.length})</summary><div style="margin-top:10px">${done.map(groupCard).join("")}</div></details>` : ""}
+    ${S.gedit ? gEditor() : ""}`;
 }
 /* ---------- Birth months for the whole class ---------- */
 function birthCard(){

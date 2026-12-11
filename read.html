@@ -19,6 +19,7 @@
 <style>
   :root{--navy:#44546F;--ink:#2E3A4F;--blue:#7FA8DA;--blue2:#5F8FCB;--sky:#E3EDF8;--sky2:#F5F9FD;--green:#E2F1E8;--green2:#8FC9A8;--gink:#2D6248;--muted:#6B7689;--line:#DCE6F2}
   *{box-sizing:border-box;margin:0;padding:0}
+  .ttasks{display:grid;gap:8px;margin-top:12px}.ttask{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #F1DDA8;border-radius:14px;padding:10px 14px;font-size:17px;color:var(--ink);cursor:pointer;width:100%}.ttask small{display:block;font-size:13px;color:var(--muted);font-weight:700}.ttask .ti{font-size:24px}.ttask.done{opacity:.65;border-color:var(--line)}
   .obox{margin-top:12px}.obox summary{font-weight:900;color:var(--navy);cursor:pointer}.obox ul{margin:10px 0 0 18px;font-size:15px;line-height:1.45}.obox li{margin:6px 0}.obox .ocode{font-size:12px;color:var(--navy);background:var(--sky);border-radius:6px;padding:1px 6px;margin-right:4px;white-space:nowrap}
   body{font-family:"Nunito",system-ui,sans-serif;color:var(--ink);background:#F7F9FB;min-height:100vh;-webkit-tap-highlight-color:transparent}
   button{font-family:inherit;border:0;cursor:pointer;background:none;color:inherit}
@@ -191,11 +192,13 @@ async function codeLogin(code){
   $(".msg").textContent = why === "locked" ? "Too many tries. Please ask your teacher for help." : why === "busy" ? "Please wait a minute and try again." : "I can't find that code. Check your card or ask your teacher.";
 }
 window.addEventListener("hashchange", () => { const k = new URLSearchParams(location.hash.slice(1)).get("k"); if(k){ history.replaceState(null, "", location.pathname); codeLogin(k); } });
+let myGroups = [];
 async function loadMe(){
   const [a, b, c, w, gr, gs] = await Promise.all([db.rpc("ns_me"), db.from("ns_reads").select("text_id, band, score, comp, grammar, seconds, answers, created_at").eq("student_id", me.student_id).order("created_at"),
     db.from("ns_tests").select("kind, band, reading_age, skills, created_at").eq("student_id", me.student_id).order("created_at"), db.rpc("ns_my_window"), db.from("ns_grammar").select("topic, score, correct, total, created_at").eq("student_id", me.student_id).order("created_at"),
     db.from("ns_grammar_set").select("topic, set_at").eq("class_id", me.class_id)]);
   gRes = (gr && gr.data) || []; gSet = ((gs && gs.data) || []).filter(x => GQ_BY_ID[x.topic]);
+  try{ const g = await db.rpc("ns_my_groups"); myGroups = !g.error && Array.isArray(g.data) ? g.data : []; }catch(e){ myGroups = []; }
   await loadMyWriting(); await loadMyPapers(); ns = a.data || { band: 0, retest: true }; reads = b.data || []; myTests = c.data || []; testsTaken = myTests.filter(t => t.kind === "test").length; myWin = w && !w.error ? w.data || null : null;
 }
 async function bye(){ if(!confirm("Leave Nestory?")) return; await db.rpc("student_logout"); me = null; ns = null; go("code"); }
@@ -218,6 +221,7 @@ function homeView(){
     ${myWin && myWin.kind === "band" && b ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:54px">📝</div><h2 class="big">It's reading check time!</h2><p class="sub">${esc(myWin.title || "Your reading check")} is open. Read a new text and answer the questions.</p><button class="btn green" onclick="startAssess()">Start my reading check ➜</button></div>` : ""}
     ${(needTest || ageWin()) ? `<div class="card center"><div style="font-size:54px">🗺️</div><h2 class="big">${ageWin() ? esc(ageWin().title || "Reading quest time!") : b ? "Time for a new reading quest!" : "Your reading quest"}</h2><p class="sub">Read some sentences and short stories. Nestory will find the books that are just right for you. Take your time; there's no rush.</p><button class="btn green" onclick="EX={a:null,b:null};go('intro');speak(INTRO_SAY)">Start my reading quest ➜</button></div>` : ""}
     ${b ? `<div class="card"><div class="bandcard"><div class="dot" style="background:${bandColour(b)}"></div><div><small>I'm ${aBand(b)}</small><b>${bandName(b)} reader</b><small>${reads.length} ${reads.length === 1 ? "reading" : "readings"} done</small></div></div>${bandPath(b)}</div>` : ""}
+    ${b && !needTest ? teacherTasksCard() : ""}
     ${b && !needTest ? journeyCard() : ""}
     ${b === 20 && !needTest ? `<div class="card center" style="background:#F3F6FA"><div style="font-size:40px">💎</div><h2 class="big">You've reached the top band!</h2><p class="sub">Diamond is the highest band in Nestory. Every book here is a challenge worth taking.</p></div>` : ""}
     ${b && !needTest ? papersCard() : ""}
@@ -227,6 +231,18 @@ function homeView(){
     ${b && !needTest ? nextStepCard() : ""}
     ${b && ns.ready_check ? `<div class="card center" style="background:var(--green)"><div style="font-size:44px">🌟</div><h2 class="big">You're ready for a band check!</h2><p class="sub" style="color:var(--gink)">Answer some questions from ${bandName(b + 1)} band. If you do well, you'll move up!</p><button class="btn green" onclick="startCheck()">Start my band check</button></div>` : ""}
   </div>`;
+}
+
+/* ---------- tasks set by the teacher for my group ---------- */
+function myTaskDone(it, since){ return it.kind === "grammar" ? gRes.some(x => x.topic === it.id && x.created_at >= since) : reads.some(x => x.text_id === it.id && x.created_at >= since); }
+function teacherTasksCard(){
+  const items = myGroups.flatMap(g => (g.items || []).map(it => ({ it, g }))).filter(x => x.it.kind === "grammar" ? GQ_BY_ID[x.it.id] : TEXTS.some(t => t.id === x.it.id));
+  if(!items.length) return "";
+  const left = items.filter(x => !myTaskDone(x.it, x.g.created_at)).length;
+  return `<div class="card" style="background:#FFF8E6"><div style="display:flex;gap:12px;align-items:center"><div style="font-size:44px">📌</div><div style="flex:1"><h2 style="margin:0">Set by your teacher</h2>
+    <p class="sub" style="margin:4px 0 0;text-align:left">${left ? `${left} ${left === 1 ? "task" : "tasks"} to do` : "All done. Well done!"}</p></div></div>
+    <div class="ttasks">${items.map(({ it, g }) => { const done = myTaskDone(it, g.created_at), title = it.kind === "grammar" ? GQ_BY_ID[it.id].title : TEXTS.find(t => t.id === it.id).title;
+      return `<button class="ttask ${done ? "done" : ""}" onclick="${it.kind === "grammar" ? `gStart('${it.id}')` : `openText('${it.id}')`}"><span class="ti">${done ? "✅" : it.kind === "grammar" ? "✏️" : "📖"}</span><span style="flex:1;text-align:left"><b>${esc(title)}</b><small>${it.kind === "grammar" ? "Grammar quiz" : "Story"}${g.due ? " · by " + new Date(g.due).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}</small></span><span>${done ? "Done" : "Start ➜"}</span></button>`; }).join("")}</div></div>`;
 }
 
 /* ---------- before the test: what will happen, with examples ---------- */
