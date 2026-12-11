@@ -59,6 +59,10 @@
   .tablehead .row{flex-wrap:nowrap}.tablehead .btn{white-space:nowrap}
   table.rpt td{vertical-align:top}table.rpt textarea{font-size:14px;line-height:1.45;min-height:96px}table.rpt select{padding:7px 9px}
   .gadd{margin-top:14px;padding-top:12px;border-top:1px solid #EEF2F7}
+  .baseline{border-left:4px solid #E0A84A}.bnum{font-family:"Nunito";font-weight:900;font-size:28px;color:var(--ink)}.bnum em{font-style:normal;font-size:16px;color:var(--muted)}
+  .pbar{height:10px;background:#EEF2F7;border-radius:6px;overflow:hidden;margin-top:10px}.pbar i{display:block;height:100%;background:var(--blue2);border-radius:6px}.pbar.sm{height:8px;margin:0}
+  .unl{display:flex;flex-wrap:wrap;gap:6px}.unk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;font-weight:700;font-size:13px;background:#fff}.unk .av{width:24px;height:24px;font-size:10px}
+  .btips{margin:12px 0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.5}
   .tablefoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:#FBFCFE;font-size:12.5px;color:var(--muted)}.warnnote{color:var(--aink);font-weight:700}
   .ggridt td,.ggridt th{text-align:center;padding:6px 4px}.ggridt td:first-child,.ggridt th:first-child{text-align:left}.gcell{display:inline-block;min-width:38px;padding:4px 6px;border-radius:8px;font-weight:800;font-size:13px;color:var(--muted)}
   table.codes{width:100%;border-collapse:collapse}table.codes td{padding:8px 6px;border-top:1px solid var(--line)}table.codes .mono{font-weight:800;letter-spacing:1px;color:var(--navy)}
@@ -266,6 +270,7 @@ async function loadSchool(){
     const m = await db.from("school_members").select("school_id, role").eq("user_id", S.user.id);
     const mine = (m.data || [])[0];
     if(mine){ const sc = await db.from("schools").select("id, name, code").eq("id", mine.school_id).single(); S.school = sc.data || null; S.schoolRole = mine.role;
+      if(S.school){ const bd = await db.from("schools").select("baseline_due").eq("id", mine.school_id).single(); if(!bd.error && bd.data) S.school.baseline_due = bd.data.baseline_due; }
       const w = await db.from("ns_windows").select("*").eq("school_id", mine.school_id); S.windows = w.error ? [] : (w.data || []); }
     else { S.school = null; S.schoolRole = ""; }
   }catch(e){ S.school = null; }
@@ -754,7 +759,6 @@ function startView(){
   const openW = wsY.find(w => w.opens <= today && today <= w.closes), nextW = wsY.find(w => w.opens > today);
   const stat = (label, val, sub, tab) => `<button class="stat click" onclick="S.tab='${tab}';render()"><small>${label}</small><b>${val}</b>${sub ? `<span class="hint">${sub}</span>` : ""}</button>`;
   const todo = [];
-  if(untested.length) todo.push(["", `<b>${untested.length} ${untested.length === 1 ? "child hasn't" : "children haven't"}</b> taken the reading test yet`, untested.slice(0, 6).map(k => esc(k.first_name)).join(", ") + (untested.length > 6 ? "…" : ""), `<button class="btn small" onclick="S.tab='class';render()">See who</button>`]);
   if(moves) todo.push(["", `<b>${moves} ${moves === 1 ? "child needs" : "children need"}</b> your attention`, "Moving up, moving down or a slower start", `<button class="btn small" onclick="S.tab='alerts';render()">Open alerts</button>`]);
   const gTodo = (S.gset || []).map(x => [GQ_BY_ID[x.topic], K.filter(k => !(S.gram || []).some(g => g.student_id === k.id && g.topic === x.topic && g.created_at >= x.set_at)).length]).filter(([t, n]) => t && n);
   gTodo.forEach(([t, n]) => todo.push(["", `<b>${n} ${n === 1 ? "child hasn't" : "children haven't"}</b> done the grammar quiz: ${esc(t.title)}`, "Set for your class", `<button class="btn small soft" onclick="S.tab='grammar';render()">See grammar</button>`]));
@@ -764,6 +768,7 @@ function startView(){
   return `<div class="row between" style="margin-bottom:14px"><div><h1>${esc(S.cls.name)}</h1><p class="hint">${esc(S.cls.grade)} · ${esc(S.school.name)}</p></div><div class="row"><button class="btn small soft" onclick="addChildren()">Add children</button><button class="btn small soft" onclick="newClass()">New class</button><button class="link" onclick="S.how=!S.how;render()">${S.how ? "Hide" : "How it works"}</button></div></div>
     ${S.how ? howCard() : ""}
     <div class="stats">${stat("Children", K.length, "", "children")}${stat("Tested", `${tested}/${K.length}`, tested === K.length ? "all done ✓" : "", "class")}${stat("Alerts", alerts, alerts ? "to review" : "none", "alerts")}${stat("Next check", nextW ? fmtDate(nextW.opens) : openW ? "Open now" : "–", nextW ? esc(nextW.title) : openW ? esc(openW.title) : "", "progress")}</div>
+    ${baselineCard()}
     <div class="homegrid"><div class="card"><div class="lbl">To do now</div>
       ${todo.length ? todo.map(([ic, t, sub, btn]) => `<div class="todo"><span class="ic">${ic}</span><div class="tx">${t}<br><span class="hint">${sub}</span></div>${btn}</div>`).join("") : `<p style="padding:10px 0">Nothing urgent. Your class is all set.</p>`}
       <div class="setupline">${steps.map(([n, ok]) => `<span class="${ok ? "ok" : "todo2"}">${ok ? "✓" : "●"} ${n}</span>`).join("")}<button class="link" onclick="S.setup=true;render()">Setup steps</button></div></div>
@@ -932,7 +937,7 @@ function groupTrackRow(label, sub, rows, ws, click, open){
 }
 function datesNote(ws, admin){
   if(ws.length) return "";
-  return `<div class="alert" style="background:var(--amber)"><div class="tx"><b>The six reading checks haven't been given dates yet.</b><br><span class="hint">${admin ? "Set them in the Whole school tab." : S.school ? "Your school admin sets them in the Whole school tab." : "Join your school first (Start here), then your school admin sets the dates."}</span></div></div>`;
+  return `<div class="alert" style="background:var(--amber)"><div class="tx"><b>The six reading checks haven't been given dates yet.</b><br><span class="hint">${admin ? "Set them under Reading check dates on the Whole school page." : S.school ? "Your school admin sets them in the Whole school tab." : "Join your school first (Start here), then your school admin sets the dates."}</span></div></div>`;
 }
 function groupsCard(rows){
   const gg = gapGroups(rows.filter(c => c.an.enough).map(c => ({ name: c.name, analysis: c.an })));
@@ -985,6 +990,38 @@ function childrenView(){
     <div class="card"><div class="lbl">Add children to ${esc(S.cls.name)}</div>${kidTable("nkt", 3)}<button class="btn" style="margin-top:10px" onclick="addKids()">Add children</button><p class="hint" style="margin-top:8px">Each child gets their own reading code. Print their card afterwards.</p></div>` : ""}</div>
     <div><div class="card"><div class="lbl">Create a class</div><p class="hint" style="margin-bottom:10px">Name your class, add the children, and get their codes in three quick steps.</p><button class="btn" onclick="newClass()">New class</button>
       <p class="hint" style="margin-top:10px">Classes you already have in WonderNest appear here automatically, with the same children.</div></div></div>`;
+}
+/* ---------- Baseline: getting every pupil tested ---------- */
+function baseDue(){ return S.school && S.school.baseline_due ? String(S.school.baseline_due).slice(0, 10) : null; }
+function dueNote(due){
+  if(!due) return "";
+  const days = Math.round((new Date(due) - new Date(todayISO())) / 864e5);
+  return days < 0 ? `<span class="neg">Overdue: due ${fmtDate(due)}</span>` : days === 0 ? `<span class="neg">Due today</span>` : `Due ${fmtDate(due)} · ${days} ${days === 1 ? "day" : "days"} left`;
+}
+function baselineCard(){
+  const K = S.kids, un = K.filter(k => !testsOf(k.id).length), done = K.length - un.length; if(!un.length) return "";
+  const pctv = Math.round(done / K.length * 100);
+  return `<div class="card baseline"><div class="row between"><div><div class="lbl" style="margin:0">Baseline reading test</div><p class="hint" style="margin-top:3px">${dueNote(baseDue()) || "Every pupil's first reading test gives their reading age and band. Everything else in Nestory starts from it."}</p></div><b class="bnum">${done}<em>/${K.length}</em></b></div>
+    <div class="pbar"><i style="width:${pctv}%"></i></div>
+    <p class="hint" style="margin:10px 0 6px"><b>Still to take it (${un.length}):</b></p>
+    <div class="unl">${un.map(k => `<span class="unk"><span class="av">${esc(initials(k))}</span>${esc(kFull(k))}</span>`).join("")}</div>
+    <div class="row" style="margin-top:12px"><button class="btn small" onclick="printCards(${esc(JSON.stringify(un.map(k => k.id)))})">Print cards for these pupils</button><button class="link" onclick="S.btips=!S.btips;render()">${S.btips ? "Hide tips" : "How to run the test"}</button></div>
+    ${S.btips ? `<ul class="btips"><li>The test takes 10 to 15 minutes. Run it with a small group, one pupil per iPad.</li><li>Pupils scan their QR card or type their code at <b>nestory.thinknest.education/read.html</b>. The test starts from their home page.</li><li>FS and early readers do the first part with an adult listening.</li><li>Let pupils finish without help, so the reading age is accurate. A pupil can retake it later if needed.</li></ul>` : ""}</div>`;
+}
+async function setBaselineDue(){
+  const v = ($("#bdue") || {}).value || null;
+  const { error } = await db.rpc("ns_set_baseline_due", { p_date: v });
+  if(error) return toast("Couldn't save. " + errMsg(error));
+  S.school.baseline_due = v; toast(v ? "Baseline date saved ✓" : "Baseline date removed"); render();
+}
+function baselineSchoolCard(K){
+  const byCls = S.sch.classes.map(c => { const L = K.filter(k => k.class_id === c.id); return { c, n: L.length, t: L.filter(k => k.start).length, un: L.filter(k => !k.start) }; }).filter(x => x.n).sort((a, b) => a.t / a.n - b.t / b.n);
+  const all = K.length, done = K.filter(k => k.start).length, admin = S.schoolRole === "admin";
+  return `<div class="card tablecard"><div class="tablehead"><div><div class="lbl" style="margin:0">Baseline reading test · ${done}/${all} pupils (${all ? Math.round(done / all * 100) : 0}%)</div><p class="hint" style="margin-top:3px">${dueNote(baseDue()) || "No deadline set yet."}</p></div>
+      ${admin ? `<div class="row"><label style="margin:0">Deadline</label><input id="bdue" type="date" style="width:auto" value="${baseDue() || ""}"><button class="btn small soft" onclick="setBaselineDue()">Save</button></div>` : ""}</div>
+    <div class="tablewrap"><table class="dt"><thead><tr><th>Class</th><th>Grade</th><th class="num">Tested</th><th style="width:30%">Progress</th><th>Still to take it</th></tr></thead><tbody>
+    ${byCls.map(x => `<tr><td><b>${esc(x.c.name)}</b></td><td>${esc(x.c.grade || "")}</td><td class="num">${x.t}/${x.n}</td><td><div class="pbar sm"><i style="width:${Math.round(x.t / x.n * 100)}%;${x.t === x.n ? "background:#5DAE85" : ""}"></i></div></td><td>${x.un.length ? `<span class="hint">${x.un.slice(0, 5).map(k => esc(String(k.name).trim())).join(", ")}${x.un.length > 5 ? ` and ${x.un.length - 5} more` : ""}</span>` : `<span class="pos">All tested</span>`}</td></tr>`).join("")}
+    </tbody></table></div><p class="tablefoot">Classes with the fewest pupils tested are at the top. Teachers see the deadline and their untested pupils on their Home page.</p></div>`;
 }
 /* ---------- Report comments: a suggested 1–7 reading level and a draft reading comment ---------- */
 const RPT_SK = {
@@ -1276,6 +1313,7 @@ function schoolView(){
       <div class="stat"><small>At or above expected band</small><b>${pct(E.filter(k => k.band >= k.exp).length, E.length)}</b></div><div class="stat"><small>Average progress since baseline</small><b>${signed(avgOf(tested.map(k => k.grew)))}</b></div>
       <div class="stat"><small>Texts read</small><b>${K.reduce((a, k) => a + (k.reads || 0), 0)}</b></div></div>
     ${ws.length ? "" : datesNote(ws, true)}
+    ${baselineSchoolCard(K)}
     <div class="card tablecard"><div class="tablehead"><div class="lbl" style="margin:0">Whole-school tracker: year group, class and pupil</div></div><div class="tablewrap"><table class="trk dt">${trackerHead(ws, "Group", "Expected band")}${body}${groupTrackRow("Whole school", "", K, ws)}</table></div>
       <p class="tablefoot">Tap a year group to see its classes, and a class to see each child. Baseline is each child's first reading test. Mid-term band checks show the average % correct; end-of-term checks show the average reading age.</p></div>
     <div class="card" style="overflow-x:auto"><div class="lbl">Skill gaps by year group</div>${heat ? `<table><tr><th>Year group</th>${skills.map(s => `<th style="text-align:center">${SKILL_NAMES[s]}</th>`).join("")}<th>Main focus</th></tr>${heat}</table><p class="hint" style="margin-top:8px">The % of children in each year group for whom the skill is a gap (below 60%). Green below 20%, amber 20–39%, pink 40% or more.</p>` : `<p class="hint">Appears after the first checks.</p>`}</div>
