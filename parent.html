@@ -74,7 +74,7 @@ async function login(code){
 }
 async function load(){
   const [a, b, c, g, q] = await Promise.all([db.rpc("ns_me"),
-    db.from("ns_reads").select("text_id, band, score, created_at").eq("student_id", me.student_id).order("created_at"),
+    db.from("ns_reads").select("text_id, band, score, comp, grammar, seconds, answers, created_at").eq("student_id", me.student_id).order("created_at"),
     db.from("ns_tests").select("kind, band, reading_age, skills, created_at").eq("student_id", me.student_id).order("created_at"),
     db.rpc("ns_my_groups"),
     db.from("ns_grammar").select("topic, score, created_at").eq("student_id", me.student_id).order("created_at")]);
