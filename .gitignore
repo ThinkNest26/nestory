@@ -4,3 +4,4 @@
 *.tsv
 *.sh
 _to_delete/
+selftest*

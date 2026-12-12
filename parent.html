@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nestory · For parents</title>
+<link rel="icon" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>if(location.hash === "#selftest" && (location.protocol === "file:" || location.hostname === "localhost")) document.write('<script src="selftest-mock.js"><\/script>');</script>
+<script src="content.js"></script>
+<script src="grammar.js"></script>
+<script src="objectives.js"></script>
+<style>
+  :root{--navy:#44546F;--ink:#2E3A4F;--blue:#7FA8DA;--blue2:#5F8FCB;--sky:#E3EDF8;--sky2:#F5F9FD;--green:#E2F1E8;--gink:#2D6248;--amber:#FFF4DE;--aink:#8A5A12;--rose:#FBEDE7;--rink:#9A4022;--muted:#6B7689;--line:#DCE6F2}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Nunito",system-ui,sans-serif;color:var(--ink);background:#F7F9FB;font-size:16px}
+  button,input{font-family:inherit;font-size:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+  h1,h2{font-family:"Fredoka","Nunito",sans-serif;color:var(--navy);font-weight:600}
+  .top{background:#fff;border-bottom:1px solid var(--line)}.top .in{max-width:900px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:8px;font-family:"Fredoka";font-size:24px;color:var(--navy);text-decoration:none}.brand img{height:40px}.sp{flex:1}
+  .main{max-width:900px;margin:0 auto;padding:22px 20px 60px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+  .lbl{font-weight:900;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .hint{color:var(--muted);font-size:14px}
+  .btn{background:var(--navy);color:#fff;border-radius:12px;padding:12px 18px;font-weight:800}.link{color:var(--blue2);font-weight:800}
+  input{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;font-size:22px;letter-spacing:.15em;text-transform:uppercase;text-align:center;font-weight:800}
+  .login{max-width:440px;margin:50px auto}.login img{width:200px;display:block;margin:0 auto 14px}
+  .err{background:var(--rose);color:var(--rink);border-radius:12px;padding:10px 14px;font-weight:700;margin-top:12px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .kpi small{display:block;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.kpi b{display:block;font-weight:900;font-size:24px;margin:4px 0 2px}.kpi span{font-size:13px;color:var(--muted)}
+  .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-1px;margin-right:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+  ul.list{margin-left:20px;line-height:1.6}ul.list li{margin:4px 0}
+  .bars .b{display:grid;grid-template-columns:140px 1fr 44px;gap:10px;align-items:center;margin-bottom:8px;font-weight:700;font-size:14px}.bars .t{height:12px;background:#EEF2F7;border-radius:8px;overflow:hidden}.bars .t i{display:block;height:100%;border-radius:8px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.task{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #EEF2F7}.task:first-of-type{border-top:0}
+  .pos{color:#2D7A55;font-weight:800}.mut{color:#A3ADBB}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SUPABASE_URL = "https://zmncqutjtgwxlvrdgwiq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_blNQT3mGUzNadaRARkRpew_dq-tmD4J";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: "nestory-parent" } });
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDate = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+const ageWords = m => { const y = Math.floor(m / 12), mo = m % 12; return `${y} ${y === 1 ? "year" : "years"}${mo ? ` ${mo} ${mo === 1 ? "month" : "months"}` : ""}`; };
+const HOME_TIPS = b => b <= 4 ? ["Share picture books every day and talk about the pictures together.", "Practise the sounds your child is learning in school (Read Write Inc.).", "When they read to you, help them point to each word and blend the sounds."]
+  : b <= 10 ? ["Listen to your child read for 10 minutes every day, and praise their effort.", "Ask questions as you read: who, what, where, when and why?", "Keep reading aloud to them too. Stories above their level build vocabulary."]
+  : b <= 16 ? ["Make time for reading for pleasure every day, including comics, magazines and non-fiction.", "Talk about books: favourite characters, predictions and new words.", "Visit the library together and let them choose."]
+  : ["Offer challenging and varied reading: novels, non-fiction, poetry and news.", "Discuss the writer's choices: why this word, why this ending?", "Encourage them to share their opinions about what they read and back them up."];
+let me = null, ns = null, reads = [], tests = [], groups = [], gram = [], err = "";
+
+async function start(){
+  try{
+    const { data: { session } } = await db.auth.getSession();
+    if(!session){ const r = await db.auth.signInAnonymously(); if(r.error) throw r.error; }
+    const k = new URLSearchParams(location.hash.slice(1)).get("k");
+    if(k){ history.replaceState(null, "", location.pathname); return login(k); }
+    const { data } = await db.rpc("me_student");
+    if(data){ me = data; await load(); return draw(); }
+    draw();
+  }catch(e){ $("#app").innerHTML = `<div class="login"><div class="card"><h2>Sorry</h2><p class="hint">Nestory can't connect right now. Please try again later.</p></div></div>`; }
+}
+async function login(code){
+  code = String(code || "").trim(); if(!code) return;
+  const { data, error } = await db.rpc("ns_code_login", { p_code: code });
+  if(!error && data && data.ok){ const r = await db.rpc("me_student"); me = r.data; err = ""; await load(); return draw(); }
+  const why = (data && data.reason) || "";
+  err = why === "locked" ? "Too many tries. Please wait a while, or ask your child's teacher." : why === "busy" ? "Please wait a minute and try again." : "We can't find that code. Please check the reading card or the parent report.";
+  draw();
+}
+async function load(){
+  const [a, b, c, g, q] = await Promise.all([db.rpc("ns_me"),
+    db.from("ns_reads").select("text_id, band, score, created_at").eq("student_id", me.student_id).order("created_at"),
+    db.from("ns_tests").select("kind, band, reading_age, skills, created_at").eq("student_id", me.student_id).order("created_at"),
+    db.rpc("ns_my_groups"),
+    db.from("ns_grammar").select("topic, score, created_at").eq("student_id", me.student_id).order("created_at")]);
+  ns = a.data || { band: 0 }; reads = b.data || []; tests = c.data || []; groups = !g.error && Array.isArray(g.data) ? g.data : []; gram = q.data || [];
+}
+async function signOut(){ try{ await db.rpc("student_logout"); }catch(e){} me = null; draw(); }
+
+function chart(ts){
+  if(ts.length < 2) return ts.length ? `<p class="hint">One reading test so far (${fmtDate(ts[0].created_at)}). The chart appears after the next test.</p>` : `<p class="hint">The chart appears after the first reading test.</p>`;
+  const W = 600, H = 200, P = 34, xs = ts.map(t => new Date(t.created_at).getTime()), ys = ts.map(t => t.reading_age);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys) - 6, y1 = Math.max(...ys) + 6;
+  const X = v => P + (v - x0) / Math.max(1, x1 - x0) * (W - 2 * P), Y = v => H - P + 10 - (v - y0) / Math.max(1, y1 - y0) * (H - 2 * P);
+  const pts = ts.map(t => `${X(new Date(t.created_at).getTime())},${Y(t.reading_age)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><polyline points="${pts}" fill="none" stroke="#5F8FCB" stroke-width="3"/>
+    ${ts.map(t => `<circle cx="${X(new Date(t.created_at).getTime())}" cy="${Y(t.reading_age)}" r="7" fill="${bandColour(t.band)}" stroke="#44546F" stroke-width="1.5"><title>${fmtDate(t.created_at)}: ${ageWords(t.reading_age)} (${bandName(t.band)})</title></circle>
+      <text x="${X(new Date(t.created_at).getTime())}" y="${H - 6}" font-size="12" text-anchor="middle" fill="#6B7689">${new Date(t.created_at).toLocaleDateString("en-GB", { month: "short" })}</text>
+      <text x="${X(new Date(t.created_at).getTime())}" y="${Y(t.reading_age) - 12}" font-size="12" text-anchor="middle" fill="#2E3A4F" font-weight="700">${Math.floor(t.reading_age / 12)}y ${t.reading_age % 12}m</text>`).join("")}</svg>`;
+}
+function draw(){
+  if(!me) return $("#app").innerHTML = `<div class="login"><img src="logo.png" alt="Nestory"><div class="card"><h2 style="margin-bottom:6px">For parents</h2>
+      <p class="hint" style="margin-bottom:14px">Type the reading code from your child's reading card or parent report to see how their reading is going.</p>
+      <input id="code" maxlength="12" placeholder="CODE" onkeydown="if(event.key==='Enter')login(this.value)" autocomplete="off">
+      <button class="btn" style="width:100%;margin-top:12px" onclick="login($('#code').value)">See my child's reading</button>${err ? `<div class="err">${esc(err)}</div>` : ""}
+      <p class="hint" style="margin-top:14px">You see the same information as your child's teacher shares in their reading report. Nothing can be changed from this page.</p></div></div>`;
+  const name = me.first_name, b = ns.band, ts = tests.filter(t => t.kind === "test").sort((a, c) => String(a.created_at).localeCompare(String(c.created_at))), first = ts[0], last = ts[ts.length - 1];
+  const an = b ? analyseChild({ first_name: name, band: b, grade: me.grade, tests: tests.map(t => ({ kind: t.kind, skills: t.skills, at: t.created_at })), reads: reads.map(r => Object.assign({ at: r.created_at }, r)), journey: [] }) : null;
+  const m = new Date().getMonth() + 1, y = m >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1, termStart = m >= 8 ? `${y}-08-01` : m <= 3 ? `${y + 1}-01-01` : `${y + 1}-04-01`;
+  const termReads = reads.filter(r => r.created_at >= termStart).length;
+  const recentTexts = reads.slice(-3).map(r => TEXTS.find(t => t.id === r.text_id)).filter(Boolean), nextText = b ? TEXTS.filter(t => t.band === b).find(t => !reads.some(r => r.text_id === t.id)) : null;
+  const learning = [...new Set([...(nextText ? [nextText] : []), ...recentTexts].flatMap(t => { const c = objTextCodes(t); return [...c.reading, ...c.grammar]; }).map(objKidText))].slice(0, 6)
+    .map(t => t.replace(/^I can /, "").replace(/\bI\b/g, "they").replace(/\bmy\b/g, "their").replace(/\bme\b/g, "them").replace(/^./, c => c.toUpperCase()));
+  const tasks = groups.flatMap(g => (g.items || []).map(it => ({ it, g })));
+  const done = (it, since) => it.kind === "grammar" ? gram.some(x => x.topic === it.id && x.created_at >= since) : reads.some(x => x.text_id === it.id && x.created_at >= since);
+  $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><span class="hint">For parents</span><span class="sp"></span><button class="link" onclick="signOut()">Sign out</button></div></div>
+  <div class="main"><h1 style="margin-bottom:4px">${esc(name)}'s reading</h1><p class="hint" style="margin-bottom:16px">Updated ${fmtDate(new Date())}</p>
+    ${!b ? `<div class="card"><h2>The reading test is still to come</h2><p class="hint" style="margin-top:6px">${esc(name)} hasn't taken the Nestory reading test yet. Once they have, you'll see their reading age, colour band and progress here.</p></div>` : `
+    <div class="kpis"><div class="kpi"><small>Colour band</small><b><span class="sw" style="background:${bandColour(b)}"></span>${bandName(b)}</b><span>${esc(BANDS[b][3])} level</span></div>
+      <div class="kpi"><small>Reading age</small><b>${last ? ageWords(last.reading_age) : "—"}</b><span>${last ? "Tested " + fmtDate(last.created_at) : ""}</span></div>
+      <div class="kpi"><small>Progress</small><b>${first && last && ts.length > 1 ? (last.reading_age - first.reading_age >= 0 ? "+" : "") + (last.reading_age - first.reading_age) + " months" : "—"}</b><span>${ts.length > 1 ? "Since the first test in " + new Date(first.created_at).toLocaleDateString("en-GB", { month: "long" }) : "Shown after the next test"}</span></div>
+      <div class="kpi"><small>Stories this term</small><b>${termReads}</b><span>${reads.length} in total</span></div></div>
+    <div class="card"><div class="lbl">Reading age over time</div>${chart(ts)}</div>
+    <div class="grid2"><div class="card"><div class="lbl">What ${esc(name)} is learning now</div>${learning.length ? `<ul class="list">${learning.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="hint">Shown once ${esc(name)} has read a few stories.</p>`}
+        <p class="hint" style="margin-top:10px">Grammar in this band: ${esc(BANDS[b][6])}</p></div>
+      <div class="card"><div class="lbl">Reading skills</div>${an && Object.keys(an.profile).length ? `<div class="bars">${Object.entries(an.profile).sort((a, b2) => SKILL_ORDER.indexOf(a[0]) - SKILL_ORDER.indexOf(b2[0])).map(([s, v]) => `<div class="b"><span>${SKILL_NAMES[s] || s}</span><div class="t"><i style="width:${v}%;background:${v >= 80 ? "#8FC9A8" : v >= 60 ? "#F1C27D" : "#E6A595"}"></i></div><span>${v}%</span></div>`).join("")}</div>` : `<p class="hint">Shown after a few stories.</p>`}</div></div>
+    <div class="grid2"><div class="card"><div class="lbl">How you can help at home</div><ul class="list">${[...(an ? an.next.map(n => `<b>${SKILL_NAMES[n.skill]}:</b> ${esc(n.parent)}`) : []), ...HOME_TIPS(b).map(esc)].slice(0, 4).map(x => `<li>${x}</li>`).join("")}</ul></div>
+      <div class="card"><div class="lbl">Set by the teacher</div>${tasks.length ? tasks.map(({ it, g }) => { const t = it.kind === "grammar" ? (GQ_TOPICS.find(x => x.id === it.id) || {}).title : (TEXTS.find(x => x.id === it.id) || {}).title;
+          return t ? `<div class="task"><span><b>${esc(t)}</b><br><span class="hint">${it.kind === "grammar" ? "Grammar quiz" : "Story"}${g.due ? " · by " + fmtDate(g.due) : ""}</span></span>${done(it, g.created_at) ? `<span class="pos">Done</span>` : `<span class="mut">To do</span>`}</div>` : ""; }).join("") : `<p class="hint">Nothing set at the moment.</p>`}</div></div>`}
+    <p class="hint" style="text-align:center;margin-top:10px">Questions about ${esc(name)}'s reading? Please speak to their class teacher.</p></div>`;
+}
+start();
+</script>
+</body>
+</html>

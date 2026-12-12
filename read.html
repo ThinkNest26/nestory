@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" href="favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>if(location.hash === "#selftest" && (location.protocol === "file:" || location.hostname === "localhost")) document.write('<script src="selftest-mock.js"><\/script>');</script>
 <script src="content.js"></script>
 <script src="grammar.js"></script>
 <script src="writing.js"></script>
@@ -568,8 +569,8 @@ function grammarView(){
     <p class="sub center" style="margin-top:10px">⭐ means 80% or more. Try to get a star in every quiz!</p></div>`;
 }
 function gStart(id){ const t = GQ_BY_ID[id]; if(!t) return; GQ = { t, items: shuffle(t.qs).slice(0, G_N).map(q => ({ q: q[0], opts: q[1], order: shuffle(q[1].map((o, k) => k)) })), i: 0, right: 0, answers: [], picked: null }; go("gintro"); }
-function objBox(codes, title){ codes = [...new Set(codes)]; if(!codes.length) return "";
-  return `<details class="card obox"><summary>${title} <span class="sub" style="font-size:13px">(${codes.length})</span></summary><ul>${objListHTML(codes)}</ul></details>`; }
+function objBox(codes, title){ const n = new Set(codes.filter(c => OBJ_BY_CODE[c]).map(objKidText)).size; if(!n) return "";
+  return `<details class="card obox"><summary>${title} <span class="sub" style="font-size:13px">(${n})</span></summary><ul>${objKidListHTML(codes)}</ul></details>`; }
 function gIntroView(){
   const t = GQ.t, say = t.remember.join(" ");
   return head(esc(t.title), `Year ${t.year} grammar`, "grammar") + `<div class="body"><div class="card"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><div class="lbl">Remember</div>

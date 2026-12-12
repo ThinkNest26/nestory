@@ -7,6 +7,7 @@
 <link rel="icon" href="favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>if(location.hash === "#selftest" && (location.protocol === "file:" || location.hostname === "localhost")) document.write('<script src="selftest-mock.js"><\/script>');</script>
 <script src="content.js"></script>
 <script src="qr.js"></script>
 <script src="grammar.js"></script>
@@ -131,7 +132,8 @@
   .hero{display:flex;gap:18px;align-items:center;background:linear-gradient(135deg,#E3EDF8,#E2F1E8);border:0}
   .hero img{width:92px;flex-shrink:0}
   .how{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  .how div{background:var(--sky2);border-radius:14px;padding:14px}
+  .how div,.how .hstep{background:var(--sky2);border-radius:14px;padding:14px;text-align:left;font:inherit;color:inherit}.how .hstep:hover{background:#EAF2FB}.how .hstep{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+  .tguide{border-top:1px solid #EEF2F7;padding:10px 0}.tguide summary{font-weight:800;color:var(--navy);cursor:pointer}.tguide ol{margin:8px 0 0 20px;color:var(--ink);line-height:1.55;font-size:14px}
   .how b{display:block;font-family:"Fredoka";font-size:17px;color:var(--navy);font-weight:600;margin:6px 0 4px}
   .how .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;font-weight:900}
   .step{display:flex;gap:14px;padding:16px 0;border-top:1px solid #EEF2F7}
@@ -480,7 +482,7 @@ function exportCSV(){
 
 /* ---------- views ---------- */
 // Top menu: main sections, each with its own pages
-const NAV_LABEL = { start: "Home", class: "Class overview", children: "Children and codes", alerts: "Alerts", progress: "Reading tracker", objectives: "Curriculum objectives", reports: "Report comments", groups: "Groups", grammar: "Grammar quizzes", writing: "Writing", guides: "Band guides", school: "Whole school" };
+const NAV_LABEL = { start: "Home", class: "Class overview", children: "Children and codes", alerts: "Alerts", progress: "Reading tracker", objectives: "Curriculum objectives", reports: "Report comments", groups: "Groups", grammar: "Grammar quizzes", writing: "Writing", guides: "Guides", school: "Whole school" };
 function navGroups(){ return [["home", "Home", ["start"]], ["class", "My class", ["class", "children", "alerts"]], ["progress", "Progress", ["progress", "objectives", "reports"]], ["teach", "Teaching", ["groups", "grammar", "writing", "guides"]], ...(S.schoolRole === "admin" ? [["school", "Whole school", ["school"]]] : [])]; }
 const navGroupOf = tab => (navGroups().find(g => g[2].includes(tab)) || ["home"])[0];
 function navGo(g){ const grp = navGroups().find(x => x[0] === g); if(!grp) return; S.navLast = S.navLast || {}; S.tab = grp[2].includes(S.navLast[g]) ? S.navLast[g] : grp[2][0]; S.kid = null; render(); }
@@ -498,6 +500,11 @@ function render(){
     ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}`;
 }
 /* ---------- National Curriculum objectives ---------- */
+async function loadPapers(){
+  if(!S.cls || S.papCls === S.cls.id) return; S.papCls = S.cls.id; S.pap = null;
+  const { data, error } = await db.rpc("ns_paper_class", { p_class: S.cls.id }); S.pap = error ? [] : (data || []); S._oev = {};
+  if(["objectives", "groups", "reports"].includes(S.tab) || S.kid) render();
+}
 async function loadObj(force){
   if(!S.cls) return; if(!force && S.obj && S.objCls === S.cls.id) return;
   S.objCls = S.cls.id; S.obj = null;
@@ -509,7 +516,7 @@ function objClassYear(){ const y = yearOf(S.cls && S.cls.grade); return y == nul
 const objJ = (sid, code) => { const r = (S.obj || []).find(x => x.student_id === sid && x.code === code); return r ? r.status : null; };
 function objEv(sid, o){
   const key = sid + "|" + o.code; if(S._oev && key in S._oev) return S._oev[key];
-  const d = { reads: S.reads.filter(x => x.student_id === sid), tests: S.tests.filter(x => x.student_id === sid), gram: (S.gram || []).filter(x => x.student_id === sid), writing: (S.wr || []).filter(x => x.student_id === sid) };
+  const d = { reads: S.reads.filter(x => x.student_id === sid), tests: S.tests.filter(x => x.student_id === sid), gram: (S.gram || []).filter(x => x.student_id === sid), writing: (S.wr || []).filter(x => x.student_id === sid), papers: (S.pap || []).filter(x => x.student_id === sid) };
   return (S._oev = S._oev || {})[key] = objEvidence(o, d);
 }
 const objNow = (sid, o) => objJ(sid, o.code) || ((objEv(sid, o) || {}).level) || null;
@@ -555,6 +562,7 @@ function objStatusBtns(sid, code){
   return `<div class="obtns">${OBJ_STATUS_ORDER.map(st => `<button class="${j === st ? "on" : ""}" style="${j === st ? `background:${OBJ_STATUS[st][1]};color:${OBJ_STATUS[st][2]};border-color:${OBJ_STATUS[st][2]}` : ""}" onclick="objSet(['${sid}'], ['${code}'], '${st}')">${OBJ_STATUS[st][0]}</button>`).join("")}${j ? `<button class="clr" title="Clear" onclick="objSet(['${sid}'], ['${code}'], null)">✕</button>` : ""}</div>`;
 }
 function objectivesView(){
+  if(S.cls && S.papCls !== S.cls.id) loadPapers();
   if(!S.cls) return `<div class="card empty">Create a class first.</div>`;
   const needObj = !S.obj || S.objCls !== S.cls.id, needW = !S.wr || S.wrCls !== S.cls.id;
   if(needObj || needW){ if(needObj && S.objCls !== S.cls.id) loadObj(); if(needW && S.wrCls !== S.cls.id) loadWriting(); return `<div class="card empty">Loading the objectives…</div>`; }
@@ -626,6 +634,7 @@ function objModal(){
   </div></div>`;
 }
 function objKidCard(k){
+  if(S.cls && S.papCls !== S.cls.id) loadPapers();
   if(!S.obj || S.objCls !== (S.cls && S.cls.id)) loadObj();
   if(!S.wr || S.wrCls !== (S.cls && S.cls.id)) loadWriting();
   const y = objClassYear(), L = objOfYear(y); S._oev = {};
@@ -739,7 +748,7 @@ function guidesView(){
     return `<div class="gcard${b === mine ? " mine" : ""}" style="border-top:8px solid ${B[2]}"><div class="row between"><b style="font-size:17px">${b}. ${esc(B[1])}</b>${b === mine ? `<span class="chip" style="background:var(--green)">${esc(S.cls.grade)}</span>` : ""}</div>
       <p class="hint" style="margin:4px 0 2px">${esc(B[3])} · reading age ${yrs(B[4])}–${yrs(B[5])}</p><p class="hint" style="margin-bottom:10px">${n} texts · ${esc(B[6])}</p>
       <div class="row"><a class="btn small" href="${file}.pdf" target="_blank" rel="noopener">View</a><a class="btn small soft" href="${file}.docx" download>Word</a></div></div>`; };
-  return `<div class="card"><h2 style="margin-bottom:4px">Band guides</h2><p class="hint">Everything about each colour band: year group, reading age, grammar focus, and every reading text with its vocabulary, questions, answers and grammar practice. <b>View</b> opens the guide here; <b>Word</b> downloads a copy you can edit or print.</p></div>
+  return `${teacherGuide()}<div class="card"><h2 style="margin-bottom:4px">Band guides</h2><p class="hint">Everything about each colour band: year group, reading age, grammar focus, and every reading text with its vocabulary, questions, answers and grammar practice. <b>View</b> opens the guide here; <b>Word</b> downloads a copy you can edit or print.</p></div>
     <div class="lbl" style="margin:18px 4px 8px">Grammar quizzes · Years 1 to 6</div><div class="ggrid"><div class="gcard" style="border-top:8px solid #DDD0F2"><b style="font-size:17px">Grammar quiz guide</b><p class="hint" style="margin:4px 0 10px">All 39 National Curriculum topics: Remember cards and every question with its answer.</p><div class="row"><a class="btn small" href="Nestory-Grammar-Quizzes.pdf" target="_blank" rel="noopener">View</a><a class="btn small soft" href="Nestory-Grammar-Quizzes.docx" download>Word</a></div></div></div>
     ${stages.map(([t, a, z]) => `<div class="lbl" style="margin:18px 4px 8px">${t}</div><div class="ggrid">${Array.from({ length: z - a + 1 }, (_, i) => card(a + i)).join("")}</div>`).join("")}`;
 }
@@ -776,12 +785,30 @@ function startView(){
       <div class="card side"><div class="lbl">Reading checks ${esc(pickYear(S.windows) || "")}</div>${wsY.length ? wsY.map(w => `<div class="wrow"><span>${esc(w.title)}</span><span class="hint">${fmtDate(w.opens)}</span><span>${today > w.closes ? "✓" : w === openW ? "" : ""}</span></div>`).join("") : `<p class="hint">Your school leader sets the dates.</p>`}</div>
       <div class="card side"><div class="lbl">School code for teachers</div><b class="mono" style="font-size:22px;letter-spacing:2px">${esc(S.school.code || "")}</b><p class="hint">Share it with teachers at your school. Children don't need it.</p></div></div></div>`;
 }
+const HELP = [
+  ["start", "Baseline reading test", "Every pupil takes the reading test first. It gives their reading age and colour band, the starting point for everything else. Your Home page shows who still needs to take it and the deadline set by your school leader."],
+  ["class", "Reading at their band", "Pupils read 30 stories at their band in order, answer questions and practise the band's grammar. 80% over 5 stories unlocks a band check (70% to pass); below 50% over 4 stories sends you an alert to decide."],
+  ["progress", "Reading tracker", "Shows each pupil's baseline, the six reading checks across the year, their reading age now and the gap to their actual age. Add birth months in Children and codes to see the gap."],
+  ["objectives", "Curriculum objectives", "Every National Curriculum English objective with a code, such as Y4-RC-11. Nestory suggests a level from reading, papers, grammar quizzes and marked writing (dashed). You confirm it: Not yet, Working towards, Secure or Greater depth."],
+  ["groups", "Teaching groups", "Nestory suggests groups of pupils who aren't secure on the same objective, with the quiz and stories that teach it. Create the group, set the tasks with a due date and see who has finished. Pupils see the tasks under Set by your teacher."],
+  ["reports", "Report comments", "A suggested reading level (1 to 7) and a draft reading comment for each pupil, built from their Nestory data. Check and personalise them, save them for the term, then copy or export them for report cards."],
+  ["grammar", "Grammar quizzes", "39 National Curriculum topics for Years 1 to 6. Set a quiz for your class and see each pupil's best score. Each topic shows its objective codes."],
+  ["children", "Parents", "Parents can see their child's progress at nestory.thinknest.education/parent.html with their child's reading code. The code and web address are printed on the parent report."]
+];
 function howCard(){
-  return `<div class="card"><div class="how">
-      <div><span class="n">1</span><b>Reading test</b><p class="hint">Each child takes a reading test. It gives their reading age and colour band. This is their starting point.</p></div>
-      <div><span class="n">2</span><b>Read at their band</b><p class="hint">Children read texts at their band, answer questions and practise grammar.</p></div>
-      <div><span class="n">3</span><b>Move up or down</b><p class="hint">80% over 5 texts unlocks a band check (70% to pass). Below 50% over 4 texts sends you an alert.</p></div>
-      <div><span class="n">4</span><b>Track progress</b><p class="hint">The tracker shows each child's starting point, their reading age now, and their band colour.</p></div></div></div>`;
+  return `<div class="card"><div class="row between" style="margin-bottom:12px"><div class="lbl" style="margin:0">How Nestory works</div><button class="link" onclick="S.tab='guides';render()">Full teacher guide</button></div><div class="how">${HELP.map(([tab, t, d], i) => `<button class="hstep" onclick="S.tab='${tab}';S.how=false;render()"><span class="n">${i + 1}</span><b>${t}</b><p class="hint">${d}</p></button>`).join("")}</div></div>`;
+}
+function teacherGuide(){
+  const Q = [
+    ["Getting started", ["Create your class and add your pupils (or they arrive from your school's system).", "Print the reading cards from Children and codes. Each pupil has their own code and QR card.", "Add birth months in Children and codes, so Nestory can work out the gap between reading age and actual age.", "Run the baseline reading test before the deadline on your Home page."]],
+    ["Every week", ["Check Alerts for pupils ready to move up, those struggling, and tests to take.", "Set grammar quizzes and teaching groups for the week.", "Mark writing and written answers in Teaching → Writing. Marked writing counts towards the objectives."]],
+    ["Curriculum objectives", ["Open Progress → Curriculum objectives. Your class's year group opens first.", "Dashed cells are Nestory's suggestions. Solid cells are your judgements. Only your judgements show on the Whole school page.", "Click an objective to see the evidence for each pupil and where it is taught. Use Accept Nestory's suggestions to confirm many at once.", "Stories and lessons shows the objectives in every story and grammar quiz."]],
+    ["Report comments", ["Open Progress → Report comments and choose the term.", "The suggested level compares the pupil's band with the expected band, adjusted by their reading objectives.", "Always read and personalise each comment, then click Save all. Copy all or Export CSV puts them in your report cards."]],
+    ["Reading checks", ["Your school leader sets the dates for the six checks: a band check in the middle of each term and a reading-age test at the end.", "Pupils see each check on their home page while it is open. Results appear in the Reading tracker."]]
+  ];
+  return `<div class="card"><h2 style="margin-bottom:4px">Teacher guide</h2><p class="hint" style="margin-bottom:10px">How to use each part of Nestory. Click a heading to open it.</p>
+    ${Q.map(([t, L], i) => `<details class="tguide" ${i === 0 ? "open" : ""}><summary>${t}</summary><ol>${L.map(x => `<li>${x}</li>`).join("")}</ol></details>`).join("")}
+    <div class="how" style="margin-top:14px">${HELP.map(([tab, t, d], i) => `<button class="hstep" onclick="S.tab='${tab}';render()"><span class="n">${i + 1}</span><b>${t}</b><p class="hint">${d}</p></button>`).join("")}</div></div>`;
 }
 function setupView(){
   const hasClass = !!S.cls, kids = hasClass ? S.kids : [], tested = kids.filter(k => testsOf(k.id).length).length;
@@ -991,6 +1018,48 @@ function childrenView(){
     <div><div class="card"><div class="lbl">Create a class</div><p class="hint" style="margin-bottom:10px">Name your class, add the children, and get their codes in three quick steps.</p><button class="btn" onclick="newClass()">New class</button>
       <p class="hint" style="margin-top:10px">Classes you already have in WonderNest appear here automatically, with the same children.</div></div></div>`;
 }
+/* ---------- Leaders: objectives and report comments across the school ---------- */
+async function loadSchoolProgress(){
+  const term = S.lterm || rptTermNow(); if(S.sp && S.spTerm === term) return; S.spTerm = term; S.sp = null;
+  const { data, error } = await db.rpc("ns_school_progress", { p_term: term });
+  S.sp = error ? { error: true, objectives: [], reports: [] } : (data || { objectives: [], reports: [] }); if(S.tab === "school") render();
+}
+function leadersCards(K){
+  if(S.schoolRole !== "admin") return "";
+  const term = S.lterm || rptTermNow(); if(!S.sp || S.spTerm !== term){ loadSchoolProgress(); return `<div class="card empty">Loading objectives and report comments…</div>`; }
+  if(S.sp.error) return `<div class="card"><div class="lbl">Objectives and report comments</div><p class="hint">Run nest-leaders.sql in Supabase to see teachers' objective judgements and report comment progress here.</p></div>`;
+  const classes = S.sch.classes, pupils = id => K.filter(k => k.class_id === id).length;
+  // objectives by year group (teacher judgements)
+  const ygs = [...new Set(classes.map(c => { const y = yearOf(c.grade); return y == null ? null : y <= 0 ? 0 : Math.min(6, y); }).filter(y => y != null))].sort((a, b) => a - b);
+  const ygOf = id => { const c = classes.find(x => x.id === id), y = c ? yearOf(c.grade) : null; return y == null ? null : y <= 0 ? 0 : Math.min(6, y); };
+  const busiest = ygs.slice().sort((a, b) => S.sp.objectives.filter(r => ygOf(r.class_id) === b).length - S.sp.objectives.filter(r => ygOf(r.class_id) === a).length)[0];
+  const yg = ygs.includes(S.lyg) ? S.lyg : busiest;
+  const ycls = classes.filter(c => { const y = yearOf(c.grade); return y != null && (y <= 0 ? 0 : Math.min(6, y)) === yg; }), ids = new Set(ycls.map(c => c.id)), total = ycls.reduce((a, c) => a + pupils(c.id), 0);
+  const rows = S.sp.objectives.filter(r => ids.has(r.class_id)), cnt = {};
+  rows.forEach(r => { const o = (cnt[r.code] = cnt[r.code] || { not: 0, wt: 0, sec: 0, gd: 0 }); o[r.status] += r.n; });
+  const objs = yg == null ? [] : objOfYear(yg).map(o => { const c = cnt[o.code] || { not: 0, wt: 0, sec: 0, gd: 0 }, judged = c.not + c.wt + c.sec + c.gd; return { o, c, judged, sec: judged ? (c.sec + c.gd) / judged : null }; });
+  const judgedObjs = objs.filter(x => x.judged), focus = judgedObjs.filter(x => x.judged >= 3).sort((a, b) => a.sec - b.sec).slice(0, 8);
+  const strand = OBJ_STRAND_ORDER.map(s => { const L = judgedObjs.filter(x => x.o.s === s); if(!L.length) return ""; const sec = L.reduce((a, x) => a + x.c.sec + x.c.gd, 0), j = L.reduce((a, x) => a + x.judged, 0);
+    return `<div class="kpi"><small>${OBJ_STRANDS[s]}</small><b>${Math.round(sec / j * 100)}%</b><span>secure · ${L.length} objectives judged</span></div>`; }).join("");
+  const objCard = `<div class="card tablecard"><div class="tablehead"><div><div class="lbl" style="margin:0">Curriculum objectives · ${yg == null ? "" : OBJ_YEAR_NAME(yg)}</div><p class="hint" style="margin-top:3px">${ycls.map(c => esc(c.name)).join(", ")} · ${total} ${total === 1 ? "pupil" : "pupils"} · from teachers' judgements</p></div>
+      ${ygs.length > 1 ? `<select style="width:auto" onchange="S.lyg=+this.value;render()">${ygs.map(y => `<option value="${y}" ${y === yg ? "selected" : ""}>${OBJ_YEAR_NAME(y)}</option>`).join("")}</select>` : ""}</div>
+    ${judgedObjs.length ? `<div style="padding:14px 16px 0"><div class="kpis">${strand}</div></div>
+      <div class="tablewrap"><table class="dt"><thead><tr><th>Areas to focus on</th><th class="num">Secure</th><th class="num">Working towards</th><th class="num">Not yet</th><th style="width:22%">Judged</th></tr></thead><tbody>
+      ${focus.map(x => `<tr><td><span class="ocode">${x.o.code}</span> ${esc(x.o.t)}</td><td class="num ${x.sec >= .8 ? "pos" : x.sec < .5 ? "neg" : ""}">${Math.round(x.sec * 100)}%</td><td class="num">${x.c.wt}</td><td class="num">${x.c.not}</td><td><div class="pbar sm"><i style="width:${total ? Math.min(100, Math.round(x.judged / total * 100)) : 0}%"></i></div><small>${x.judged}/${total} pupils</small></td></tr>`).join("") || `<tr><td colspan="5" class="hint">No objective has been judged for 3 or more pupils yet.</td></tr>`}
+      </tbody></table></div>` : `<p class="hint" style="padding:14px 16px">Teachers haven't confirmed any objectives for this year group yet. They do this in Progress → Curriculum objectives.</p>`}
+    <p class="tablefoot">Areas to focus on are the objectives with the lowest share of pupils secure (at least 3 pupils judged). Only teachers' confirmed judgements are counted here.</p></div>`;
+  // report comments by class
+  const y0 = +term.slice(0, 4), terms = [y0 - 1, y0].flatMap(y => [1, 2, 3].map(t => `${y}-${String(y + 1).slice(2)} T${t}`));
+  const rep = classes.map(c => { const r = S.sp.reports.find(x => x.class_id === c.id) || { saved: 0, levels: [] }, n = pupils(c.id), lv = (r.levels || []).filter(Boolean);
+    return { c, n, saved: Math.min(r.saved || 0, n), avg: lv.length ? Math.round(lv.reduce((a, b) => a + b, 0) / lv.length * 10) / 10 : null }; }).filter(x => x.n).sort((a, b) => a.saved / a.n - b.saved / b.n);
+  const allN = rep.reduce((a, x) => a + x.n, 0), allS = rep.reduce((a, x) => a + x.saved, 0);
+  const repCard = `<div class="card tablecard"><div class="tablehead"><div><div class="lbl" style="margin:0">Reading report comments · ${allS}/${allN} saved</div><p class="hint" style="margin-top:3px">${rptTermName(term)}</p></div>
+      <select style="width:auto" onchange="S.lterm=this.value;render()">${terms.map(t => `<option value="${t}" ${t === term ? "selected" : ""}>${rptTermName(t)}</option>`).join("")}</select></div>
+    <div class="tablewrap"><table class="dt"><thead><tr><th>Class</th><th>Grade</th><th class="num">Saved</th><th style="width:30%">Progress</th><th class="num">Average level</th></tr></thead><tbody>
+    ${rep.map(x => `<tr><td><b>${esc(x.c.name)}</b></td><td>${esc(x.c.grade || "")}</td><td class="num">${x.saved}/${x.n}</td><td><div class="pbar sm"><i style="width:${Math.round(x.saved / x.n * 100)}%;${x.saved === x.n ? "background:#5DAE85" : ""}"></i></div></td><td class="num">${x.avg == null ? `<span class="mut">—</span>` : `${x.avg} · ${W_LEVELS[Math.round(x.avg)][1]}`}</td></tr>`).join("")}
+    </tbody></table></div><p class="tablefoot">Teachers write and save comments in Progress → Report comments. Classes with the fewest saved are at the top.</p></div>`;
+  return objCard + repCard;
+}
 /* ---------- Baseline: getting every pupil tested ---------- */
 function baseDue(){ return S.school && S.school.baseline_due ? String(S.school.baseline_due).slice(0, 10) : null; }
 function dueNote(due){
@@ -1100,6 +1169,7 @@ function rptCSV(){
   a.download = `Nestory reading comments ${S.cls.name} ${term}.csv`; a.click();
 }
 function reportsView(){
+  if(S.cls && S.papCls !== S.cls.id) loadPapers();
   if(!S.cls) return `<div class="card empty">Create a class first.</div>`;
   const term = S.rterm || rptTermNow(), key = S.cls.id + "|" + term, needR = !S.rpt || S.rptKey !== key, needO = !S.obj || S.objCls !== S.cls.id, needW = !S.wr || S.wrCls !== S.cls.id;
   if(needR || needO || needW){ if(needR && S.rptKey !== key) loadReports(); if(needO && S.objCls !== S.cls.id) loadObj(); if(needW && S.wrCls !== S.cls.id) loadWriting(); return `<div class="card empty">Loading report comments…</div>`; }
@@ -1197,6 +1267,7 @@ function gEditor(){
   </div></div>`;
 }
 function groupsView(){
+  if(S.cls && S.papCls !== S.cls.id) loadPapers();
   if(!S.cls) return `<div class="card empty">Create a class first.</div>`;
   const needG = !S.groups || S.grpCls !== S.cls.id, needO = !S.obj || S.objCls !== S.cls.id, needW = !S.wr || S.wrCls !== S.cls.id;
   if(needG || needO || needW){ if(needG && S.grpCls !== S.cls.id) loadGroups(); if(needO && S.objCls !== S.cls.id) loadObj(); if(needW && S.wrCls !== S.cls.id) loadWriting(); return `<div class="card empty">Loading groups…</div>`; }
@@ -1308,12 +1379,13 @@ function schoolView(){
     const counts = skills.map(s => [s, L.filter(k => k.an.profile[s] != null && k.an.profile[s] < 60).length]).sort((a, b) => b[1] - a[1]), top = counts[0] && counts[0][1] ? counts[0][0] : null;
     return `<tr><td><b>${esc(g)}</b><br><span class="hint">${L.length} with data</span></td>${cells}<td style="min-width:240px">${top ? `<b>${SKILL_NAMES[top]}</b><br><span class="hint">${esc(NEXT_STEPS[top].teacher)}</span>` : `<span class="hint">No common gap</span>`}</td></tr>`; }).join("");
   const behind = tested.filter(k => k.exp && k.band <= k.exp - 2).sort((a, b) => (a.band - a.exp) - (b.band - b.exp));
-  return `<div class="pagehead"><div><h1>${esc(S.school ? S.school.name : "Whole school")}</h1><p class="hint">Whole school · reading</p></div><div class="row">${yearsOf(S.sch.windows).length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${yearsOf(S.sch.windows).map(y => `<option ${y === year ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${year}</span>`}<button class="btn soft small" onclick="S.sch=null;render()">Refresh</button><button class="btn soft small" onclick="exportSchoolCSV()">Export CSV</button></div></div>
+  return `<div class="pagehead"><div><h1>${esc(S.school ? S.school.name : "Whole school")}</h1><p class="hint">Whole school · reading</p></div><div class="row">${yearsOf(S.sch.windows).length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${yearsOf(S.sch.windows).map(y => `<option ${y === year ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${year}</span>`}<button class="btn soft small" onclick="S.sch=null;S.sp=null;S.spTerm=null;render()">Refresh</button><button class="btn soft small" onclick="exportSchoolCSV()">Export CSV</button></div></div>
     <div class="stats"><div class="stat"><small>Children</small><b>${K.length}</b></div><div class="stat"><small>Baseline taken</small><b>${pct(tested.length, K.length)}</b></div>
       <div class="stat"><small>At or above expected band</small><b>${pct(E.filter(k => k.band >= k.exp).length, E.length)}</b></div><div class="stat"><small>Average progress since baseline</small><b>${signed(avgOf(tested.map(k => k.grew)))}</b></div>
       <div class="stat"><small>Texts read</small><b>${K.reduce((a, k) => a + (k.reads || 0), 0)}</b></div></div>
     ${ws.length ? "" : datesNote(ws, true)}
     ${baselineSchoolCard(K)}
+    ${leadersCards(K)}
     <div class="card tablecard"><div class="tablehead"><div class="lbl" style="margin:0">Whole-school tracker: year group, class and pupil</div></div><div class="tablewrap"><table class="trk dt">${trackerHead(ws, "Group", "Expected band")}${body}${groupTrackRow("Whole school", "", K, ws)}</table></div>
       <p class="tablefoot">Tap a year group to see its classes, and a class to see each child. Baseline is each child's first reading test. Mid-term band checks show the average % correct; end-of-term checks show the average reading age.</p></div>
     <div class="card" style="overflow-x:auto"><div class="lbl">Skill gaps by year group</div>${heat ? `<table><tr><th>Year group</th>${skills.map(s => `<th style="text-align:center">${SKILL_NAMES[s]}</th>`).join("")}<th>Main focus</th></tr>${heat}</table><p class="hint" style="margin-top:8px">The % of children in each year group for whom the skill is a gap (below 60%). Green below 20%, amber 20–39%, pink 40% or more.</p>` : `<p class="hint">Appears after the first checks.</p>`}</div>
@@ -1364,6 +1436,7 @@ function parentReport(id){
       <h2>Next steps and how you can help</h2><ul>${[...an.next.map(n => `<b>${SKILL_NAMES[n.skill]}:</b> ${esc(n.parent)}`), ...an.flags.filter(f => f.parent).map(f => esc(f.parent)), ...(an.next.length ? [] : HOME_TIPS(r.band || n0.band).map(esc))].slice(0, 4).map(x => `<li>${x}</li>`).join("")}</ul>
       <h2>Teacher's comment</h2><div class="lines"><div></div><div></div><div></div><div></div></div></div></div>
     <p class="muted" style="margin-top:14px;font-size:11px">Colour bands show the level of books ${esc(k.first_name)} is reading. Reading age is an estimate from the Nestory reading test and band checks.</p>
+    ${S.codes[k.id] ? `<div style="margin-top:12px;padding:10px 14px;border:1px solid #DCE6F2;border-radius:10px;font-size:12px"><b>See ${esc(k.first_name)}'s reading online, any time:</b> go to <b>${location.host || "nestory.thinknest.education"}/parent.html</b> and type the code <b style="letter-spacing:2px">${esc(S.codes[k.id])}</b>. Please keep this code private: it is also ${esc(k.first_name)}'s sign-in code.</div>` : ""}
     </body></html>`);
   w.document.close();
 }
