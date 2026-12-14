@@ -134,6 +134,32 @@
   .modal h3{font-size:26px;margin:8px 0}
   .modal p{color:var(--muted);margin-bottom:18px}
 
+
+  /* plans */
+  .bill{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;margin-bottom:34px}
+  .bill button{border:0;background:transparent;border-radius:999px;padding:9px 20px;font:800 16px Nunito,sans-serif;color:var(--navy);cursor:pointer}
+  .bill button.on{background:var(--navy);color:#fff}
+  .bill span{font-size:12px;background:var(--sun);color:#5A3B00;border-radius:999px;padding:2px 8px;margin-left:4px}
+  .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;text-align:left;align-items:stretch}
+  .pcard{position:relative;background:#fff;border:1px solid var(--line);border-radius:26px;padding:28px 24px;display:flex;flex-direction:column;box-shadow:0 14px 40px rgba(68,84,111,.07)}
+  .pcard.best{border:2px solid var(--blue);box-shadow:0 18px 44px rgba(95,143,203,.22);transform:translateY(-6px)}
+  .ribbon{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--blue2);color:#fff;font-weight:800;font-size:13px;padding:4px 14px;border-radius:999px;white-space:nowrap}
+  .pname{font-family:"Fredoka",sans-serif;font-size:24px;color:var(--navy);font-weight:600}
+  .price{font-family:"Fredoka",sans-serif;font-size:46px;color:var(--blue2);font-weight:600;line-height:1.1;margin-top:6px}
+  .per{color:var(--muted);font-weight:800;font-size:14px}
+  .pblurb{color:var(--muted);font-weight:700;margin:12px 0 4px}
+  .pcard ul{list-style:none;margin:10px 0 24px;flex:1}
+  .pcard li{padding:6px 0 6px 30px;position:relative;font-weight:700;color:var(--ink);font-size:15.5px}
+  .pcard li::before{content:"✓";position:absolute;left:0;top:7px;width:21px;height:21px;border-radius:50%;background:var(--sky);color:var(--blue2);font-weight:900;font-size:12px;display:grid;place-items:center}
+  .pcard .btn{justify-content:center}
+  .small{font-size:14px;color:var(--muted)}
+  /* school contact */
+  .contact{display:grid;grid-template-columns:1fr 1.1fr;gap:40px;align-items:start}
+  .contact label{display:block;font-weight:800;color:var(--navy);font-size:15px;margin:12px 0 5px}
+  .contact input,.contact select,.contact textarea{width:100%;border:1px solid var(--line);border-radius:14px;padding:11px 14px;font:600 16px Nunito,sans-serif;color:var(--ink);background:#fff}
+  .contact .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .fmsg{margin-top:12px;font-weight:800;display:none}.fmsg.ok{display:block;color:#2F7D57}.fmsg.bad{display:block;color:#B4483B}
+  @media (max-width:960px){ .pgrid,.contact{grid-template-columns:1fr} .pcard.best{transform:none} .contact .row2{grid-template-columns:1fr} }
   @media (max-width:960px){
     .hero .wrap,.split{grid-template-columns:1fr}
     .hero h1{font-size:42px}
@@ -154,7 +180,7 @@
 <nav><div class="wrap">
   <a class="brand" href="#top"><img src="bird.png" alt=""><b>Nestory</b></a>
   <div class="links">
-    <a href="#how">How it works</a><a href="#test">The test</a><a href="#bands">Bands</a><a href="#progress">Progress</a><a href="parent.html">Parents</a>
+    <a href="#how">How it works</a><a href="#test">The test</a><a href="#bands">Bands</a><a href="#progress">Progress</a><a href="parent.html">Parents</a><a href="#plans">Plans</a><a href="#schools">Schools</a>
     <a class="btn main" href="app.html">Sign in</a>
   </div>
 </div></nav>
@@ -168,6 +194,7 @@
       <a class="btn main" href="#" onclick="return openSoon('teacher')">👩‍🏫 Teacher sign in</a>
       <a class="btn soft" href="#" onclick="return openSoon('child')">🐦 I'm a reader</a>
     </div>
+    <p class="small" style="margin-top:14px;font-weight:700">Reading at home? <a href="signup.html?plan=family" style="color:var(--blue2);font-weight:800">Start a free 7-day family trial →</a></p>
     <div class="facts"><div><b>20</b>book bands</div><div><b>200</b>levelled texts</div><div><b>Year 1–6</b>grammar built in</div><div><b>15+</b>reading age ceiling</div></div>
   </div>
   <img class="logo" src="logo.png" alt="Nestory logo: a blue bird singing and reading a book">
@@ -285,6 +312,45 @@
   </div>
 </div></section>
 
+<section class="alt" id="plans"><div class="wrap center">
+  <span class="eyebrow">Plans</span>
+  <h2 class="sec-h">For families and schools</h2>
+  <p class="sec-p" style="margin-bottom:26px">Subscribe for your own child at home, or bring Nestory to your whole school. Family plans start with a free 7-day trial.</p>
+  <div class="bill" role="group" aria-label="Billing"><button type="button" data-bill="m">Monthly</button><button type="button" data-bill="y" class="on">Yearly <span>save 34%</span></button></div>
+  <div class="pgrid">
+    <div class="pcard" data-plan="single"><div class="pname">One child</div><div class="price" data-m="$9.95" data-y="$79">$79</div><div class="per" data-pm="per month" data-py="per year · about $6.58 a month">per year · about $6.58 a month</div>
+      <p class="pblurb">For one child reading at home.</p>
+      <ul><li>1 child</li><li>The reading-age test and all 20 book bands</li><li>Levelled texts with audio and a tap-a-word helper</li><li>Grammar quizzes for Years 1 to 6</li><li>Writing tasks after reading</li><li>Progress you can follow as a parent</li></ul>
+      <a class="btn soft" href="signup.html?plan=single">Start a free 7-day trial</a></div>
+    <div class="pcard best" data-plan="family"><div class="ribbon">Best for families</div><div class="pname">Family</div><div class="price" data-m="$15.95" data-y="$129">$129</div><div class="per" data-pm="per month" data-py="per year · about $10.75 a month">per year · about $10.75 a month</div>
+      <p class="pblurb">For brothers and sisters reading together.</p>
+      <ul><li>Up to 4 children</li><li>Everything in One child</li><li>A reading code and QR card for each child</li><li>Each child's own reading journey and tracker</li><li>One parent account for the whole family</li></ul>
+      <a class="btn main" href="signup.html?plan=family">Start a free 7-day trial</a></div>
+    <div class="pcard" data-plan="school"><div class="pname">Schools</div><div class="price" style="font-size:34px;margin-top:14px">Let's talk</div><div class="per">packages for your school</div>
+      <p class="pblurb">For classes, year groups or the whole school, with teacher and leader accounts.</p>
+      <ul><li>Every child and every teacher</li><li>Class, year group and whole-school trackers</li><li>Termly band checks and reading-age tests</li><li>Reading report comments, 1 to 7</li><li>National Curriculum English objectives tracked</li><li>Help setting up your classes</li></ul>
+      <a class="btn soft" href="#schools">Contact us for school packages</a></div>
+  </div>
+  <p class="small" style="margin-top:22px">Family plans are paid monthly or yearly after the free trial, and you can cancel any time. Schools: tell us about your school and we will send you a package that fits. Questions? <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a></p>
+</div></section>
+
+<section id="schools"><div class="wrap contact">
+  <div>
+    <span class="eyebrow">For schools</span>
+    <h2 class="sec-h">Bring Nestory to your school</h2>
+    <p style="color:var(--muted);font-size:18px">Tell us a little about your school and we will get back to you with a package for your classes, year groups or the whole school.</p>
+    <ul class="ticks"><li>A reading age for every child, from FS1 to Year 6</li><li>Trackers for teachers, leaders and parents</li><li>Works alongside Read Write Inc.</li><li>Same sign-in as WonderNest</li></ul>
+  </div>
+  <form class="card" id="interest" novalidate>
+    <label for="school">School name</label><input id="school" maxlength="100" autocomplete="organization">
+    <div class="row2"><div><label for="name">Your name</label><input id="name" maxlength="80" autocomplete="name"></div><div><label for="role">Your role</label><input id="role" maxlength="60" placeholder="e.g. English lead"></div></div>
+    <div class="row2"><div><label for="email">Work email</label><input id="email" type="email" maxlength="120" autocomplete="email"></div><div><label for="pupils">Number of pupils (optional)</label><input id="pupils" maxlength="20"></div></div>
+    <label for="note">Anything you'd like us to know? (optional)</label><textarea id="note" rows="3" maxlength="1000"></textarea>
+    <button class="btn main" id="send" style="margin-top:16px;width:100%;justify-content:center">Contact us about a school package</button>
+    <div class="fmsg" id="fmsg" role="status"></div>
+  </form>
+</div></section>
+
 <section><div class="wrap">
   <div class="cta">
     <img src="bird.png" alt="">
@@ -295,7 +361,7 @@
 
 <footer><div class="wrap">
   <div>© 2026 Nestory · <a href="https://thinknest.education">ThinkNest Education</a></div>
-  <div><a href="https://wondernest.thinknest.education">WonderNest</a> · <a href="https://thinknest.education">All ThinkNest platforms</a> · <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a></div>
+  <div><a href="https://wondernest.thinknest.education">WonderNest</a> · <a href="https://thinknest.education">All ThinkNest platforms</a> · <a href="#plans">Plans</a> · <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a></div>
 </div></footer>
 
 <div class="modal" id="soon" onclick="if(event.target===this)this.classList.remove('on')"><div class="box">
@@ -317,6 +383,23 @@ function openSoon(who){
   document.getElementById("soonP").textContent = who === "child" ? "Soon you'll take a reading quest and find your book band. Ask your teacher for your Nestory reading card." : "The reading test and texts are being written and checked. Sign-in opens soon, and it will use the same account as WonderNest.";
   document.getElementById("soon").classList.add("on"); return false;
 }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+document.querySelectorAll("[data-bill]").forEach(b => b.onclick = () => { const y = b.dataset.bill === "y";
+  document.querySelectorAll("[data-bill]").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".pcard [data-m]").forEach(p => p.textContent = y ? p.dataset.y : p.dataset.m);
+  document.querySelectorAll(".pcard [data-pm]").forEach(p => p.textContent = y ? p.dataset.py : p.dataset.pm); });
+let sb = null; try{ sb = window.supabase.createClient("https://zmncqutjtgwxlvrdgwiq.supabase.co", "sb_publishable_blNQT3mGUzNadaRARkRpew_dq-tmD4J", { auth: { persistSession: false } }); }catch(e){}
+document.getElementById("interest").addEventListener("submit", async e => {
+  e.preventDefault(); const m = document.getElementById("fmsg"), v = k => document.getElementById(k).value.trim(); m.className = "fmsg";
+  if(v("school").length < 2 || v("name").length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"))){ m.className = "fmsg bad"; m.textContent = "Please add your school name, your name and a valid email."; return; }
+  const b = document.getElementById("send"); b.disabled = true; b.textContent = "Sending…";
+  let ok = false; try{ if(sb){ const { error } = await sb.from("ns_interest").insert({ school: v("school"), name: v("name"), role: v("role"), email: v("email"), pupils: v("pupils"), note: v("note") }); ok = !error; } }catch(err){}
+  b.disabled = false; b.textContent = "Contact us about a school package";
+  if(ok){ document.getElementById("interest").reset(); m.className = "fmsg ok"; m.textContent = "Thank you! We'll be in touch soon."; }
+  else { m.className = "fmsg bad"; m.innerHTML = 'Sorry, that didn\'t send. Please email us at <a href="mailto:info@thinknesthub.com?subject=' + encodeURIComponent("Nestory school package: " + v("school")) + '">info@thinknesthub.com</a>.'; }
+});
 </script>
 </body>
 </html>
