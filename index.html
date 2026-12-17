@@ -173,6 +173,27 @@
   }
   @media (max-width:520px){ .steps{grid-template-columns:1fr} .bands{grid-template-columns:repeat(4,1fr)} body{font-size:16px} }
   @media (prefers-reduced-motion:reduce){ .hero .logo{animation:none} html{scroll-behavior:auto} }
+
+  /* plans: five cards with local currencies, and the join box */
+  .nsp-inc{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin:14px 0 18px}.nsp-inc li{font-weight:800;color:var(--navy);padding-left:28px;position:relative}
+  .nsp-inc li::before{content:"✓";position:absolute;left:0;top:2px;width:21px;height:21px;border-radius:50%;background:#fff;color:var(--blue2);font-weight:900;font-size:12px;display:grid;place-items:center}
+  .nsp-cur{display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:26px}.nsp-cur label{font-weight:800;color:var(--muted)}.nsp-cur select{font:800 15px Nunito,sans-serif;color:var(--navy);padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff}
+  .nsp-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;align-items:stretch}
+  .nsp-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px 14px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 14px 40px rgba(68,84,111,.07)}
+  .nsp-card.best{border:2px solid var(--blue);box-shadow:0 18px 44px rgba(95,143,203,.22)}.nsp-card.school{background:var(--sky2)}
+  .nsp-badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--sun);color:#5A3B00;font-weight:800;font-size:12px;padding:4px 12px;border-radius:999px;white-space:nowrap}
+  .nsp-tag{background:var(--sky);color:var(--navy);border-radius:999px;padding:3px 12px;font-weight:800;font-size:12px;margin-bottom:8px}.nsp-card.school .nsp-tag{background:#fff}
+  .nsp-title{font-family:"Fredoka",sans-serif;font-weight:600;color:var(--navy);font-size:18px}
+  .nsp-price{font:600 32px "Fredoka",sans-serif;color:var(--navy);margin-top:6px;line-height:1.2}.nsp-price small{font:700 14px Nunito,sans-serif;color:var(--muted)}.nsp-price .cc{font-size:15px;margin-right:4px}
+  .nsp-contact{font:600 26px "Fredoka",sans-serif;color:var(--navy);margin-top:6px;line-height:1.55}.nsp-per{font-size:13px;color:var(--muted);font-weight:700;min-height:18px}
+  .nsp-extra{font-weight:700;color:var(--ink);font-size:14px;flex:1;margin:8px 0 14px}.nsp-btn{width:100%;justify-content:center;padding:10px 8px}
+  @media(max-width:1000px){.nsp-grid{grid-template-columns:repeat(3,1fr)}}@media(max-width:640px){.nsp-grid{grid-template-columns:1fr 1fr}}@media(max-width:420px){.nsp-grid{grid-template-columns:1fr}}
+  .jleg{display:block;font-weight:800;color:var(--navy);font-size:15px;margin:0 0 8px}
+  .jpick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.contact .jpick label{display:flex;align-items:center;gap:8px;margin:0;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer;font-size:15px}
+  .contact .jpick label:has(input:checked){border-color:var(--blue2);background:var(--sky)}.contact .jpick input{width:auto;accent-color:var(--blue2)}
+  .jsum{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#fff;border:2px solid var(--blue);border-radius:18px;padding:16px 18px}.jsum b{display:block;font-family:"Fredoka",sans-serif;font-weight:600;font-size:20px;color:var(--navy)}.jsum span{color:var(--muted);font-weight:700;font-size:14px}
+  .jsumprice{font:600 30px "Fredoka",sans-serif;color:var(--navy);white-space:nowrap}.jsumprice small{font:700 14px Nunito,sans-serif;color:var(--muted)}.jsumprice .cc{font-size:15px;margin-right:4px}
+  .jfine{color:var(--muted);font-size:14px;font-weight:700;margin:8px 0 14px}
 </style>
 </head>
 <body>
@@ -314,41 +335,48 @@
 
 <section class="alt" id="plans"><div class="wrap center">
   <span class="eyebrow">Plans</span>
-  <h2 class="sec-h">For families and schools</h2>
-  <p class="sec-p" style="margin-bottom:26px">Subscribe for your own child at home, or bring Nestory to your whole school. Family plans start with a free 7-day trial.</p>
-  <div class="bill" role="group" aria-label="Billing"><button type="button" data-bill="m">Monthly</button><button type="button" data-bill="y" class="on">Yearly <span>save 34%</span></button></div>
-  <div class="pgrid">
-    <div class="pcard" data-plan="single"><div class="pname">One child</div><div class="price" data-m="$9.95" data-y="$79">$79</div><div class="per" data-pm="per month" data-py="per year · about $6.58 a month">per year · about $6.58 a month</div>
-      <p class="pblurb">For one child reading at home.</p>
-      <ul><li>1 child</li><li>The reading-age test and all 20 book bands</li><li>Levelled texts with audio and a tap-a-word helper</li><li>Grammar quizzes for Years 1 to 6</li><li>Writing tasks after reading</li><li>Progress you can follow as a parent</li></ul>
-      <a class="btn soft" href="signup.html?plan=single">Start a free 7-day trial</a></div>
-    <div class="pcard best" data-plan="family"><div class="ribbon">Best for families</div><div class="pname">Family</div><div class="price" data-m="$15.95" data-y="$129">$129</div><div class="per" data-pm="per month" data-py="per year · about $10.75 a month">per year · about $10.75 a month</div>
-      <p class="pblurb">For brothers and sisters reading together.</p>
-      <ul><li>Up to 4 children</li><li>Everything in One child</li><li>A reading code and QR card for each child</li><li>Each child's own reading journey and tracker</li><li>One parent account for the whole family</li></ul>
-      <a class="btn main" href="signup.html?plan=family">Start a free 7-day trial</a></div>
-    <div class="pcard" data-plan="school"><div class="pname">Schools</div><div class="price" style="font-size:34px;margin-top:14px">Let's talk</div><div class="per">packages for your school</div>
-      <p class="pblurb">For classes, year groups or the whole school, with teacher and leader accounts.</p>
-      <ul><li>Every child and every teacher</li><li>Class, year group and whole-school trackers</li><li>Termly band checks and reading-age tests</li><li>Reading report comments, 1 to 7</li><li>National Curriculum English objectives tracked</li><li>Help setting up your classes</li></ul>
-      <a class="btn soft" href="#schools">Contact us for school packages</a></div>
+  <h2 class="sec-h">Choose your plan</h2>
+  <p class="sec-p">FS1 to Year 6. Every family plan starts with a free 7-day trial and includes:</p>
+  <ul class="nsp-inc"><li>The reading-age test and all 20 book bands</li><li>Levelled texts with audio and a tap-a-word helper</li><li>Grammar quizzes for Years 1 to 6</li><li>Writing tasks after reading</li><li>Progress you can follow as a parent</li></ul>
+  <div class="nsp-cur"><label for="nscur">Show prices in</label><select id="nscur" aria-label="Currency"></select></div>
+  <div class="nsp-grid">
+    <div class="nsp-card"><span class="nsp-tag">1 child</span><div class="nsp-title">One Child Monthly</div><div class="nsp-price" data-k="im"></div><div class="nsp-per">Cancel any time</div><p class="nsp-extra">For one child reading at home</p><a class="btn soft nsp-btn" href="signup.html?plan=single&amp;bill=month" data-nssub="single" data-nsbill="month">Subscribe</a></div>
+    <div class="nsp-card best"><span class="nsp-badge">Save 34%</span><span class="nsp-tag">1 child</span><div class="nsp-title">One Child Yearly</div><div class="nsp-price" data-k="iy"></div><div class="nsp-per" data-pm="iy"></div><p class="nsp-extra">Save 34% with yearly</p><a class="btn main nsp-btn" href="signup.html?plan=single&amp;bill=year" data-nssub="single" data-nsbill="year">Subscribe</a></div>
+    <div class="nsp-card"><span class="nsp-tag">Up to 4 children</span><div class="nsp-title">Family Monthly</div><div class="nsp-price" data-k="fm"></div><div class="nsp-per">Cancel any time</div><p class="nsp-extra">A reading code and tracker for each child</p><a class="btn soft nsp-btn" href="signup.html?plan=family&amp;bill=month" data-nssub="family" data-nsbill="month">Subscribe</a></div>
+    <div class="nsp-card best"><span class="nsp-badge">Best value</span><span class="nsp-tag">Up to 4 children</span><div class="nsp-title">Family Yearly</div><div class="nsp-price" data-k="fy"></div><div class="nsp-per" data-pm="fy"></div><p class="nsp-extra">Save 33% with yearly</p><a class="btn main nsp-btn" href="signup.html?plan=family&amp;bill=year" data-nssub="family" data-nsbill="year">Subscribe</a></div>
+    <div class="nsp-card school"><span class="nsp-tag">Whole school</span><div class="nsp-title">Schools</div><div class="nsp-contact">Contact us</div><div class="nsp-per">Packages for your school</div><p class="nsp-extra">Trackers, termly checks and reading report comments</p><a class="btn soft nsp-btn" href="#schools" data-jplan="school">Contact us</a></div>
   </div>
-  <p class="small" style="margin-top:22px">Family plans are paid monthly or yearly after the free trial, and you can cancel any time. Schools: tell us about your school and we will send you a package that fits. Questions? <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a></p>
+  <p class="small" id="nscurnote" style="margin-top:18px">Prices in US dollars.</p>
+  <p class="small" style="margin-top:6px">Subscribe to start your free 7-day trial. After the trial, family plans are paid monthly or yearly, and you can cancel any time. Questions? <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a></p>
 </div></section>
 
 <section id="schools"><div class="wrap contact">
   <div>
-    <span class="eyebrow">For schools</span>
-    <h2 class="sec-h">Bring Nestory to your school</h2>
-    <p style="color:var(--muted);font-size:18px">Tell us a little about your school and we will get back to you with a package for your classes, year groups or the whole school.</p>
-    <ul class="ticks"><li>A reading age for every child, from FS1 to Year 6</li><li>Trackers for teachers, leaders and parents</li><li>Works alongside Read Write Inc.</li><li>Same sign-in as WonderNest</li></ul>
+    <span class="eyebrow" id="jEye">Join Nestory</span>
+    <h2 class="sec-h" id="jTitle">Subscribe to Nestory</h2>
+    <p id="jIntro" style="color:var(--muted);font-size:18px"></p>
+    <ul class="ticks" id="jPoints"></ul>
   </div>
-  <form class="card" id="interest" novalidate>
-    <label for="school">School name</label><input id="school" maxlength="100" autocomplete="organization">
-    <div class="row2"><div><label for="name">Your name</label><input id="name" maxlength="80" autocomplete="name"></div><div><label for="role">Your role</label><input id="role" maxlength="60" placeholder="e.g. English lead"></div></div>
-    <div class="row2"><div><label for="email">Work email</label><input id="email" type="email" maxlength="120" autocomplete="email"></div><div><label for="pupils">Number of pupils (optional)</label><input id="pupils" maxlength="20"></div></div>
-    <label for="note">Anything you'd like us to know? (optional)</label><textarea id="note" rows="3" maxlength="1000"></textarea>
-    <button class="btn main" id="send" style="margin-top:16px;width:100%;justify-content:center">Contact us about a school package</button>
-    <div class="fmsg" id="fmsg" role="status"></div>
-  </form>
+  <div class="card">
+    <span class="jleg">I am interested in</span>
+    <div class="jpick"><label><input type="radio" name="jplan" value="single"> One child</label><label><input type="radio" name="jplan" value="family" checked> Family</label><label><input type="radio" name="jplan" value="school"> School</label></div>
+    <div id="jHome">
+      <span class="jleg">Billing</span>
+      <div class="jpick"><label><input type="radio" name="jbill" value="month"> Monthly</label><label><input type="radio" name="jbill" value="year" checked> Yearly</label></div>
+      <div class="jsum"><div><b id="jPlanName">Family Yearly</b><span id="jPlanWho">Up to 4 children</span></div><div class="jsumprice" id="jPrice"></div></div>
+      <p class="jfine" id="jPer"></p>
+      <a class="btn main" id="jGo" href="signup.html?plan=family&amp;bill=year" style="width:100%;justify-content:center">Subscribe and start your free trial</a>
+      <p class="jfine" style="text-align:center;margin-top:10px">No payment is taken during the 7-day trial.</p>
+    </div>
+    <form id="interest" novalidate style="display:none">
+      <label for="school">School name</label><input id="school" maxlength="100" autocomplete="organization">
+      <div class="row2"><div><label for="name">Your name</label><input id="name" maxlength="80" autocomplete="name"></div><div><label for="role">Your role</label><input id="role" maxlength="60" placeholder="e.g. English lead"></div></div>
+      <div class="row2"><div><label for="email">Work email</label><input id="email" type="email" maxlength="120" autocomplete="email"></div><div><label for="pupils">Number of pupils (optional)</label><input id="pupils" maxlength="20"></div></div>
+      <label for="note">Anything you'd like us to know? (optional)</label><textarea id="note" rows="3" maxlength="1000"></textarea>
+      <button class="btn main" id="send" style="margin-top:16px;width:100%;justify-content:center">Contact us</button>
+      <div class="fmsg" id="fmsg" role="status"></div>
+    </form>
+  </div>
 </div></section>
 
 <section><div class="wrap">
@@ -386,17 +414,50 @@ function openSoon(who){
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-document.querySelectorAll("[data-bill]").forEach(b => b.onclick = () => { const y = b.dataset.bill === "y";
-  document.querySelectorAll("[data-bill]").forEach(x => x.classList.toggle("on", x === b));
-  document.querySelectorAll(".pcard [data-m]").forEach(p => p.textContent = y ? p.dataset.y : p.dataset.m);
-  document.querySelectorAll(".pcard [data-pm]").forEach(p => p.textContent = y ? p.dataset.py : p.dataset.pm); });
+/* local currency prices (rounded by ThinkNest; final amount confirmed at checkout) */
+const NS_CUR={
+ USD:{name:'US dollar',sym:'$',im:9.95,iy:79,fm:15.95,fy:129},
+ AED:{name:'UAE dirham',im:37,iy:290,fm:59,fy:475},
+ QAR:{name:'Qatari riyal',im:36,iy:290,fm:58,fy:470},
+ SAR:{name:'Saudi riyal',im:37,iy:295,fm:60,fy:485},
+ KWD:{name:'Kuwaiti dinar',im:3.1,iy:24.5,fm:5,fy:40},
+ OMR:{name:'Omani rial',im:3.8,iy:30.5,fm:6.1,fy:49.5},
+ BHD:{name:'Bahraini dinar',im:3.7,iy:29.5,fm:6,fy:48.5},
+ EGP:{name:'Egyptian pound',im:540,iy:4300,fm:870,fy:7000},
+ GBP:{name:'British pound',sym:'£',im:7.99,iy:61.99,fm:11.99,fy:99.99}};
+(function(){
+ const $=id=>document.getElementById(id);
+ const TZ={'Asia/Dubai':'AED','Asia/Qatar':'QAR','Asia/Riyadh':'SAR','Asia/Kuwait':'KWD','Asia/Muscat':'OMR','Asia/Bahrain':'BHD','Africa/Cairo':'EGP','Europe/London':'GBP'};
+ const sel=$('nscur');sel.innerHTML=Object.keys(NS_CUR).map(c=>`<option value="${c}">${NS_CUR[c].name} (${c})</option>`).join('');
+ function money(c,v,html){const d=NS_CUR[c],n=Number.isInteger(v)?v.toLocaleString('en-US'):v.toLocaleString('en-US',{minimumFractionDigits:(c==='USD'||c==='GBP')?2:1,maximumFractionDigits:2});return d.sym?d.sym+n:(html?'<span class="cc">'+c+'</span>'+n:c+' '+n)}
+ const NAMES={single:'One Child',family:'Family'},WHO={single:'1 child',family:'Up to 4 children'};
+ const TXT={home:['Join Nestory','Subscribe to Nestory','Choose your plan and start with a free 7-day trial. You can cancel any time.',['Free 7-day trial','Cancel any time','Prices shown in your currency']],
+  school:['For schools','Bring Nestory to your school','Tell us a little about your school and we will get back to you with a package for your classes, year groups or the whole school.',['A reading age for every child, from FS1 to Year 6','Trackers for teachers, leaders and parents','Works alongside Read Write Inc.','Same sign-in as WonderNest']]};
+ function upd(){const c=sel.value||'USD',plan=(document.querySelector('input[name="jplan"]:checked')||{}).value||'family',bill=(document.querySelector('input[name="jbill"]:checked')||{}).value||'year',sc=plan==='school',t=TXT[sc?'school':'home'];
+  $('jHome').style.display=sc?'none':'';$('interest').style.display=sc?'':'none';
+  $('jEye').textContent=t[0];$('jTitle').textContent=t[1];$('jIntro').textContent=t[2];$('jPoints').innerHTML=t[3].map(x=>'<li>'+x+'</li>').join('');
+  if(sc)return;const k=(plan==='single'?'i':'f')+(bill==='year'?'y':'m'),v=NS_CUR[c][k];
+  $('jPlanName').textContent=NAMES[plan]+(bill==='year'?' Yearly':' Monthly');$('jPlanWho').textContent=WHO[plan];
+  $('jPrice').innerHTML=money(c,v,true)+'<small> / '+(bill==='year'?'year':'month')+'</small>';
+  $('jPer').textContent=bill==='year'?'Works out at '+money(c,Number((v/12).toFixed(c==='EGP'?0:2)),false)+' a month':'Billed every month after your free trial.';
+  $('jGo').href='signup.html?plan='+plan+'&bill='+bill+'&cur='+c}
+ function setCur(c){if(!NS_CUR[c])c='USD';sel.value=c;try{localStorage.setItem('ns-cur',c)}catch(e){}
+  document.querySelectorAll('.nsp-price[data-k]').forEach(el=>{const k=el.dataset.k;el.innerHTML=money(c,NS_CUR[c][k],true)+'<small> / '+(k.endsWith('y')?'year':'month')+'</small>'});
+  document.querySelectorAll('.nsp-per[data-pm]').forEach(el=>{const v=NS_CUR[c][el.dataset.pm]/12;el.textContent=money(c,Number(v.toFixed(c==='EGP'?0:2)),false)+' a month'});
+  document.querySelectorAll('[data-nssub]').forEach(x=>x.href='signup.html?plan='+x.dataset.nssub+'&bill='+x.dataset.nsbill+'&cur='+c);
+  $('nscurnote').textContent=c==='USD'?'Prices in US dollars.':'Prices shown in '+NS_CUR[c].name+'s are a guide. The final amount is confirmed at checkout.';upd()}
+ let c=null;try{c=localStorage.getItem('ns-cur')}catch(e){}if(!c){try{c=TZ[Intl.DateTimeFormat().resolvedOptions().timeZone]}catch(e){}}
+ setCur(c||'USD');sel.addEventListener('change',e=>setCur(e.target.value));
+ document.querySelectorAll('input[name="jplan"],input[name="jbill"]').forEach(r=>r.addEventListener('change',upd));
+ document.querySelectorAll('[data-jplan]').forEach(a=>a.addEventListener('click',()=>{const r=document.querySelector('input[name="jplan"][value="'+a.dataset.jplan+'"]');if(r)r.checked=true;if(a.dataset.jbill){const b=document.querySelector('input[name="jbill"][value="'+a.dataset.jbill+'"]');if(b)b.checked=true}upd()}));
+})();
 let sb = null; try{ sb = window.supabase.createClient("https://zmncqutjtgwxlvrdgwiq.supabase.co", "sb_publishable_blNQT3mGUzNadaRARkRpew_dq-tmD4J", { auth: { persistSession: false } }); }catch(e){}
 document.getElementById("interest").addEventListener("submit", async e => {
   e.preventDefault(); const m = document.getElementById("fmsg"), v = k => document.getElementById(k).value.trim(); m.className = "fmsg";
   if(v("school").length < 2 || v("name").length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"))){ m.className = "fmsg bad"; m.textContent = "Please add your school name, your name and a valid email."; return; }
   const b = document.getElementById("send"); b.disabled = true; b.textContent = "Sending…";
   let ok = false; try{ if(sb){ const { error } = await sb.from("ns_interest").insert({ school: v("school"), name: v("name"), role: v("role"), email: v("email"), pupils: v("pupils"), note: v("note") }); ok = !error; } }catch(err){}
-  b.disabled = false; b.textContent = "Contact us about a school package";
+  b.disabled = false; b.textContent = "Contact us";
   if(ok){ document.getElementById("interest").reset(); m.className = "fmsg ok"; m.textContent = "Thank you! We'll be in touch soon."; }
   else { m.className = "fmsg bad"; m.innerHTML = 'Sorry, that didn\'t send. Please email us at <a href="mailto:info@thinknesthub.com?subject=' + encodeURIComponent("Nestory school package: " + v("school")) + '">info@thinknesthub.com</a>.'; }
 });
