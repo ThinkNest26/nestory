@@ -556,6 +556,7 @@ function navGo(g){ const grp = navGroups().find(x => x[0] === g); if(!grp) retur
 function render(){
   const app = $("#app");
   if(S.tab){ S.navLast = S.navLast || {}; S.navLast[navGroupOf(S.tab)] = S.tab; }
+  document.title = S.user ? "Nestory · " + (S.cls && S.tab !== "school" ? S.cls.name : S.tab === "school" ? "Whole school" : "Teacher") : "Nestory · Sign in";
   if(!S.user) return app.innerHTML = loginView();
   if(S.mode === "newpass") return app.innerHTML = `<div class="login"><img src="logo.png" alt="Nestory"><div class="card"><h2>Choose a new password</h2>${S.error ? `<div class="err">${esc(S.error)}</div>` : ""}<label>New password</label><input type="password" id="np"><button class="btn" style="margin-top:12px;width:100%;justify-content:center" onclick="newPass()">Save password</button></div></div>`;
   const alerts = S.kids.filter(k => ["down", "ready", "test", "slow"].includes(statusOf(k.id)[0])).length;
@@ -1002,7 +1003,8 @@ const dot = b => b ? `<i class="bdot" style="background:${bandColour(b)}" title=
 function checkCell(c, w){
   const t = c.tests.find(x => x.window_id === w.id), td = todayISO();
   if(t) return w.kind === "age" ? `<div class="ra">${fmtAge(t.ra)}</div><small>${bandCell(t.band)}</small>` : `<div class="ra ${t.score >= 80 ? "pos" : t.score < 60 ? "neg" : ""}">${t.score}%</div><small>${bandCell(t.band)}</small>`;
-  if(td > w.closes) return `<span class="mut">Missed</span>`;
+  const first = c.tests.length ? c.tests.map(x => String(x.at || "").slice(0, 10)).sort()[0] : null;
+  if(td > w.closes) return !first || first > w.closes ? `<span class="mut" title="Before this pupil's first reading test">—</span>` : `<span class="mut">Missed</span>`;
   if(td >= w.opens) return `<span class="opentag">Open</span>`;
   return `<span class="mut">—</span>`;
 }
@@ -1025,7 +1027,7 @@ function childTrackRow(c, ws, click){
 function groupTrackRow(label, sub, rows, ws, click, open){
   const T = rows.filter(c => c.start), E = T.filter(c => c.exp), gaps = T.filter(c => c.gap != null);
   const dash = `<span class="mut">—</span>`, lbl = String(label), ind = lbl.match(/^[\u3000\s]*/)[0];
-  return `<tr class="grp ${click ? "click" : ""}" ${click ? `onclick="${click}"` : ""}><td><div class="who">${ind ? `<span style="width:${ind.length * 12}px;flex:none"></span>` : ""}${click ? `<span class="caret">${open ? "▾" : "▸"}</span>` : ""}<div><b>${esc(lbl.trim())}</b><small>${esc(sub || "")}${sub ? " · " : ""}${rows.length} pupils · ${T.length} tested</small></div></div></td>
+  return `<tr class="grp ${click ? "click" : ""}" ${click ? `onclick="${click}"` : ""}><td><div class="who">${ind ? `<span style="width:${ind.length * 12}px;flex:none"></span>` : ""}${click ? `<span class="caret">${open ? "▾" : "▸"}</span>` : ""}<div><b>${esc(lbl.trim())}</b><small>${esc(sub || "")}${sub ? " · " : ""}${rows.length} ${rows.length === 1 ? "pupil" : "pupils"} · ${T.length} tested</small></div></div></td>
     <td>${T.length ? `<div class="ra">${fmtAge(avgOf(T.map(c => c.start.ra)))}</div><small>Average</small>` : dash}</td>${ws.map(w => `<td>${groupCell(rows, w)}</td>`).join("")}
     <td>${T.length ? `<div class="ra">${fmtAge(avgOf(T.map(c => c.now.ra)))}</div>` : dash}</td><td class="num">${T.length ? mVal(avgOf(T.map(c => c.grew)), true) : dash}</td>
     <td class="num">${gaps.length ? mVal(avgOf(gaps.map(c => c.gap)), true) : dash}</td><td>${E.length ? `<div class="ra">${pct(E.filter(c => c.band >= c.exp).length, E.length)}</div><small>At or above expected</small>` : dash}</td></tr>`;
@@ -1047,7 +1049,7 @@ function progressView(){
   const ws = yearWindows(S.windows, pickYear(S.windows)), rows = S.kids.map(classChild), years = yearsOf(S.windows);
   const prof = {}; rows.forEach(c => Object.entries(c.an.profile).forEach(([s, v]) => (prof[s] = prof[s] || []).push(v)));
   const classProf = Object.fromEntries(Object.entries(prof).map(([s, v]) => [s, avgOf(v)]));
-  return `<div class="pagehead"><div><h1>Reading tracker</h1><p class="hint">${esc(S.cls.name)} · ${S.kids.length} pupils</p></div><div class="row">${years.length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${years.map(y => `<option ${y === pickYear(S.windows) ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${pickYear(S.windows)}</span>`}<button class="btn soft small" onclick="exportCSV()">Export CSV</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">NGRT check</button></div></div>
+  return `<div class="pagehead"><div><h1>Reading tracker</h1><p class="hint">${esc(S.cls.name)} · ${S.kids.length} ${S.kids.length === 1 ? "pupil" : "pupils"}</p></div><div class="row">${years.length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${years.map(y => `<option ${y === pickYear(S.windows) ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${pickYear(S.windows)}</span>`}<button class="btn soft small" onclick="exportCSV()">Export CSV</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">NGRT check</button></div></div>
     ${datesNote(ws, S.schoolRole === "admin")}
     <div class="card tablecard"><div class="tablehead"><div class="lbl" style="margin:0">Reading tracker: baseline, checks and now</div></div><div class="tablewrap">
       <table class="trk dt">${trackerHead(ws, "Child", "Next step")}${rows.map(c => childTrackRow(c, ws, `S.kid='${c.id}';render()`)).join("")}${groupTrackRow("Class average", "", rows, ws)}</table></div>
