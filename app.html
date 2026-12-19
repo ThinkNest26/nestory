@@ -67,7 +67,7 @@
   .tablefoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:#FBFCFE;font-size:12.5px;color:var(--muted)}.warnnote{color:var(--aink);font-weight:700}
   .ggridt td,.ggridt th{text-align:center;padding:6px 4px}.ggridt td:first-child,.ggridt th:first-child{text-align:left}.gcell{display:inline-block;min-width:38px;padding:4px 6px;border-radius:8px;font-weight:800;font-size:13px;color:var(--muted)}
   table.codes{width:100%;border-collapse:collapse}table.codes td{padding:8px 6px;border-top:1px solid var(--line)}table.codes .mono{font-weight:800;letter-spacing:1px;color:var(--navy)}
-  :root{--navy:#44546F;--ink:#2E3A4F;--blue:#7FA8DA;--blue2:#5F8FCB;--sky:#E3EDF8;--sky2:#F5F9FD;--green:#E2F1E8;--gink:#2D6248;--amber:#FFF4DE;--aink:#8A5A12;--rose:#FBEDE7;--rink:#9A4022;--muted:#6B7689;--line:#DCE6F2}
+  :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue:#5FB3F2;--blue2:#1670B5;--sky:#E6F2FC;--sky2:#F5F9FD;--green:#E2F1E8;--gink:#2D6248;--amber:#FFF4DE;--aink:#8A5A12;--rose:#FBEDE7;--rink:#9A4022;--muted:#6B7689;--line:#D6E7F5}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:"Nunito",system-ui,sans-serif;color:var(--ink);background:#F7F9FB;font-size:15px}
   button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
@@ -80,7 +80,7 @@
   .tabs{display:flex;gap:4px;flex-wrap:wrap}
   .nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:18px}.nav button{padding:8px 14px;border-radius:10px;font-weight:800;color:var(--muted);font-size:15px;white-space:nowrap}.nav button:hover{color:var(--navy)}.nav button.on{background:var(--sky);color:var(--navy)}
   .nav .n,.subnav .n{background:var(--blue2);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:5px}
-  .top .in.subnav{padding-top:0;padding-bottom:0;gap:22px;flex-wrap:wrap;border-top:1px solid #EEF2F7}.subnav button{padding:10px 2px 8px;font-weight:800;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}.subnav button:hover{color:var(--navy)}.subnav button.on{color:var(--navy);border-bottom-color:var(--blue2)}
+  .top .in.subnav{padding-top:0;padding-bottom:0;gap:22px;flex-wrap:wrap;border-top:1px solid #EEF2F7}.subnav button{padding:10px 2px 8px;font-weight:800;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}.subnav button:hover{color:var(--navy)}.subnav button.on{color:var(--navy);border-bottom-color:var(--sun)}
   @media (max-width:860px){ .nav{order:3;width:100%;margin-left:0} .top .in{flex-wrap:wrap} }
   .tabs button{padding:8px 10px;border-radius:12px;font-weight:800;color:var(--muted);font-size:14px;white-space:nowrap}
   .tabs button.on{background:var(--sky);color:var(--navy)}
@@ -127,12 +127,12 @@
   .journey div{position:relative;margin-bottom:12px}
   .journey div::before{content:"";position:absolute;left:-24px;top:3px;width:13px;height:13px;border-radius:50%;background:var(--c,#ccc);box-shadow:0 0 0 3px #fff,0 0 0 4px var(--line)}
   .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.3s;pointer-events:none;z-index:50}.toast.show{opacity:1}
-  .modal{position:fixed;inset:0;background:rgba(46,58,79,.4);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:40;overflow:auto}
+  .modal{position:fixed;inset:0;background:rgba(10,31,77,.4);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:40;overflow:auto}
   .modal .box{background:#F7F9FB;border-radius:22px;max-width:900px;width:100%;padding:22px}
-  .hero{display:flex;gap:18px;align-items:center;background:linear-gradient(135deg,#E3EDF8,#E2F1E8);border:0}
+  .hero{display:flex;gap:18px;align-items:center;background:linear-gradient(135deg,#E6F2FC,#E2F1E8);border:0}
   .hero img{width:92px;flex-shrink:0}
   .how{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  .how div,.how .hstep{background:var(--sky2);border-radius:14px;padding:14px;text-align:left;font:inherit;color:inherit}.how .hstep:hover{background:#EAF2FB}.how .hstep{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+  .how div,.how .hstep{background:var(--sky2);border-radius:14px;padding:14px;text-align:left;font:inherit;color:inherit}.how .hstep:hover{background:#E6F2FC}.how .hstep{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
   .tguide{border-top:1px solid #EEF2F7;padding:10px 0}.tguide summary{font-weight:800;color:var(--navy);cursor:pointer}.tguide ol{margin:8px 0 0 20px;color:var(--ink);line-height:1.55;font-size:14px}
   .how b{display:block;font-family:"Fredoka";font-size:17px;color:var(--navy);font-weight:600;margin:6px 0 4px}
   .how .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;font-weight:900}
@@ -151,7 +151,7 @@
   .trow.thead{font-size:12px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid var(--line)}
   .ladder{display:flex;gap:3px}
   .seg{flex:1;height:34px;border-radius:9px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
-  .seg.on{box-shadow:inset 0 0 0 1.5px rgba(68,84,111,.35)}
+  .seg.on{box-shadow:inset 0 0 0 1.5px rgba(11,42,91,.35)}
   .seg.now{box-shadow:inset 0 0 0 2.5px var(--navy)}
   .seg span{font-size:11px;font-weight:900;color:var(--navy);white-space:nowrap}
   .segname{flex:1;text-align:center;font-size:10px;border-top:5px solid var(--c,#ddd);padding-top:3px;border-radius:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:0}
@@ -460,7 +460,7 @@ function printCards(only){
   const url = readUrl(), kids = S.kids.filter(k => S.codes[k.id] && (!only || (Array.isArray(only) ? only.includes(k.id) : k.id === only)));
   if(!kids.length) return toast("No codes yet. Please refresh the page.");
   const w = window.open("", "_blank"); if(!w) return toast("Please allow pop-ups to print the cards");
-  w.document.write(`<!DOCTYPE html><html><head><title>Nestory reading cards · ${esc(S.cls.name)}</title><style>body{font-family:Arial,sans-serif;margin:16px;color:#2E3A4F}.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.c{border:2px dashed #9FB3CC;border-radius:14px;padding:14px;break-inside:avoid;display:flex;gap:14px;align-items:center}.c svg{flex:none}.c b{font-size:22px}.k{font-size:22px;letter-spacing:2px;font-weight:bold;color:#44546F;background:#E3EDF8;border-radius:8px;padding:4px 10px;display:inline-block;margin:6px 0}small{color:#6B7689;line-height:1.5}@media print{button{display:none}}</style></head><body>
+  w.document.write(`<!DOCTYPE html><html><head><title>Nestory reading cards · ${esc(S.cls.name)}</title><style>body{font-family:Arial,sans-serif;margin:16px;color:#0A1F4D}.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.c{border:2px dashed #9FB3CC;border-radius:14px;padding:14px;break-inside:avoid;display:flex;gap:14px;align-items:center}.c svg{flex:none}.c b{font-size:22px}.k{font-size:22px;letter-spacing:2px;font-weight:bold;color:#0B2A5B;background:#E6F2FC;border-radius:8px;padding:4px 10px;display:inline-block;margin:6px 0}small{color:#6B7689;line-height:1.5}@media print{button{display:none}}</style></head><body>
     <button onclick="print()" style="padding:10px 18px;font-size:16px;margin-bottom:12px">🖨️ Print</button><div class="g">${kids.map(k => `<div class="c">${qrSVG(url + "#k=" + S.codes[k.id], 130)}<div><b>${esc(k.first_name)}</b><br><small>Nestory · ${esc(S.cls.name)}</small><br><span class="k">${esc(S.codes[k.id])}</span><br><small>Point the iPad camera at the QR code.<br>Or go to <b style="font-size:13px">${esc(url.replace(/^https?:\/\//, ""))}</b> and type your code.<br>Keep your card secret!</small></div></div>`).join("")}</div></body></html>`);
   w.document.close();
 }
@@ -1442,11 +1442,11 @@ function parentReport(id){
   const box = (label, e, sub) => `<div class="b"><small>${label}</small><div class="dot" style="background:${bandColour(e.band)}"></div><b>${bandName(e.band)}</b><span>Reading age ${fmtAge(e.ra)}</span><em>${sub}</em></div>`;
   const w = window.open("", "_blank"); if(!w) return toast("Please allow pop-ups to open the report");
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Reading report · ${esc(k.first_name)}</title><style>
-    @page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#2E3A4F;margin:0 auto;max-width:760px;font-size:13px}h1{font-size:24px;margin:0;color:#44546F}h2{font-size:15px;color:#44546F;margin:16px 0 6px;border-bottom:2px solid #DCE6F2;padding-bottom:3px}
-    .top{display:flex;align-items:center;gap:14px;border-bottom:3px solid #7FA8DA;padding-bottom:10px}.top img{height:54px}.top .sp{flex:1}.muted{color:#6B7689}
-    .boxes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.b{border:1px solid #DCE6F2;border-radius:12px;padding:10px;text-align:center}.b small{display:block;color:#6B7689;font-weight:bold;text-transform:uppercase;font-size:10px;letter-spacing:.05em}
+    @page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#0A1F4D;margin:0 auto;max-width:760px;font-size:13px}h1{font-size:24px;margin:0;color:#0B2A5B}h2{font-size:15px;color:#0B2A5B;margin:16px 0 6px;border-bottom:2px solid #D6E7F5;padding-bottom:3px}
+    .top{display:flex;align-items:center;gap:14px;border-bottom:3px solid #5FB3F2;padding-bottom:10px}.top img{height:54px}.top .sp{flex:1}.muted{color:#6B7689}
+    .boxes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.b{border:1px solid #D6E7F5;border-radius:12px;padding:10px;text-align:center}.b small{display:block;color:#6B7689;font-weight:bold;text-transform:uppercase;font-size:10px;letter-spacing:.05em}
     .b .dot{width:34px;height:34px;border-radius:50%;margin:6px auto;box-shadow:0 0 0 1px rgba(0,0,0,.12)}.b b{display:block;font-size:17px}.b span{display:block}.b em{display:block;color:#6B7689;font-style:normal;font-size:11px}
-    .big{font-size:30px;font-weight:bold;color:#2D6248;margin-top:10px}.bars div{display:grid;grid-template-columns:140px 1fr 40px;gap:8px;align-items:center;margin:4px 0}.bars i{display:block;height:9px;border-radius:5px;background:#7FA8DA}.bars .t{background:#EEF2F7;border-radius:5px}
+    .big{font-size:30px;font-weight:bold;color:#2D6248;margin-top:10px}.bars div{display:grid;grid-template-columns:140px 1fr 40px;gap:8px;align-items:center;margin:4px 0}.bars i{display:block;height:9px;border-radius:5px;background:#5FB3F2}.bars .t{background:#EEF2F7;border-radius:5px}
     ul{margin:4px 0 0 18px;padding:0}li{margin:3px 0}.lines div{border-bottom:1px solid #C9D2DE;height:24px}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
     @media print{button{display:none}}</style></head><body>
     <button onclick="print()" style="padding:8px 16px;font-size:14px;margin:10px 0">🖨️ Print or save as PDF</button>
@@ -1461,7 +1461,7 @@ function parentReport(id){
       <h2>Next steps and how you can help</h2><ul>${[...an.next.map(n => `<b>${SKILL_NAMES[n.skill]}:</b> ${esc(n.parent)}`), ...an.flags.filter(f => f.parent).map(f => esc(f.parent)), ...(an.next.length ? [] : HOME_TIPS(r.band || n0.band).map(esc))].slice(0, 4).map(x => `<li>${x}</li>`).join("")}</ul>
       <h2>Teacher's comment</h2><div class="lines"><div></div><div></div><div></div><div></div></div></div></div>
     <p class="muted" style="margin-top:14px;font-size:11px">Colour bands show the level of books ${esc(k.first_name)} is reading. Reading age is an estimate from the Nestory reading test and band checks.</p>
-    ${S.codes[k.id] ? `<div style="margin-top:12px;padding:10px 14px;border:1px solid #DCE6F2;border-radius:10px;font-size:12px"><b>See ${esc(k.first_name)}'s reading online, any time:</b> go to <b>${location.host || "nestory.thinknest.education"}/parent.html</b> and type the code <b style="letter-spacing:2px">${esc(S.codes[k.id])}</b>. Please keep this code private: it is also ${esc(k.first_name)}'s sign-in code.</div>` : ""}
+    ${S.codes[k.id] ? `<div style="margin-top:12px;padding:10px 14px;border:1px solid #D6E7F5;border-radius:10px;font-size:12px"><b>See ${esc(k.first_name)}'s reading online, any time:</b> go to <b>${location.host || "nestory.thinknest.education"}/parent.html</b> and type the code <b style="letter-spacing:2px">${esc(S.codes[k.id])}</b>. Please keep this code private: it is also ${esc(k.first_name)}'s sign-in code.</div>` : ""}
     </body></html>`);
   w.document.close();
 }
@@ -1473,8 +1473,8 @@ function svgReading(id){
   const W = 560, H = 220, x = i => 50 + (pts.length === 1 ? (W - 80) / 2 : i * (W - 80) / (pts.length - 1)), y = v => H - 30 - (v - lo) / (hi - lo) * (H - 50);
   const line = (k, col, dash) => { const p = pts.map((q, i) => q[k] == null ? null : `${x(i)},${y(q[k])}`).filter(Boolean); return p.length > 1 ? `<polyline fill="none" stroke="${col}" stroke-width="3" ${dash ? 'stroke-dasharray="6 5"' : ""} points="${p.join(" ")}"/>` : ""; };
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">${[lo, (lo + hi) / 2, hi].map(v => `<line x1="45" x2="${W - 20}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF2F7"/><text x="4" y="${y(v) + 4}" font-size="11" fill="#6B7689">${fmtAge(Math.round(v))}</text>`).join("")}
-    ${line("aa", "#C9D2DE", true)}${pts.map((p, i) => p.aa == null ? "" : `<circle cx="${x(i)}" cy="${y(p.aa)}" r="4" fill="#C9D2DE"/>`).join("")}${line("ra", "#5F8FCB")}${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.ra)}" r="8" fill="${bandColour(p.band)}" stroke="#5F8FCB" stroke-width="2.5"><title>${bandName(p.band)} · ${fmtAge(p.ra)}</title></circle>${i === 0 ? `<text x="${x(i)}" y="${y(p.ra) - 13}" font-size="11" font-weight="bold" fill="#44546F" text-anchor="middle">Start</text>` : ""}<text x="${x(i)}" y="${H - 8}" font-size="11" fill="#6B7689" text-anchor="middle">${fmtDate(p.d)}</text>`).join("")}</svg>
-    <p class="hint"><span style="color:#5F8FCB;font-weight:900">━</span> Reading age (dots show the band colour) ${r.birth_month ? `<span style="color:#9AA5B5;font-weight:900;margin-left:10px">┅</span> Actual age` : "· add a birth month to compare with actual age"}</p>`;
+    ${line("aa", "#C9D2DE", true)}${pts.map((p, i) => p.aa == null ? "" : `<circle cx="${x(i)}" cy="${y(p.aa)}" r="4" fill="#C9D2DE"/>`).join("")}${line("ra", "#1670B5")}${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.ra)}" r="8" fill="${bandColour(p.band)}" stroke="#1670B5" stroke-width="2.5"><title>${bandName(p.band)} · ${fmtAge(p.ra)}</title></circle>${i === 0 ? `<text x="${x(i)}" y="${y(p.ra) - 13}" font-size="11" font-weight="bold" fill="#0B2A5B" text-anchor="middle">Start</text>` : ""}<text x="${x(i)}" y="${H - 8}" font-size="11" fill="#6B7689" text-anchor="middle">${fmtDate(p.d)}</text>`).join("")}</svg>
+    <p class="hint"><span style="color:#1670B5;font-weight:900">━</span> Reading age (dots show the band colour) ${r.birth_month ? `<span style="color:#9AA5B5;font-weight:900;margin-left:10px">┅</span> Actual age` : "· add a birth month to compare with actual age"}</p>`;
 }
 function insightHTML(c){
   const an = c.an; if(!an.enough && !an.flags.length) return `<p class="hint">Appears after the first check or a few texts.</p>`;

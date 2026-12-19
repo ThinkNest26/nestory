@@ -18,7 +18,7 @@
 <script src="papers.js"></script>
 <script src="objectives.js"></script>
 <style>
-  :root{--navy:#44546F;--ink:#2E3A4F;--blue:#7FA8DA;--blue2:#5F8FCB;--sky:#E3EDF8;--sky2:#F5F9FD;--green:#E2F1E8;--green2:#8FC9A8;--gink:#2D6248;--muted:#6B7689;--line:#DCE6F2}
+  :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue:#5FB3F2;--blue2:#1670B5;--sky:#E6F2FC;--sky2:#F5F9FD;--green:#E2F1E8;--green2:#8FC9A8;--gink:#2D6248;--muted:#6B7689;--line:#D6E7F5}
   *{box-sizing:border-box;margin:0;padding:0}
   .ttasks{display:grid;gap:8px;margin-top:12px}.ttask{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #F1DDA8;border-radius:14px;padding:10px 14px;font-size:17px;color:var(--ink);cursor:pointer;width:100%}.ttask small{display:block;font-size:13px;color:var(--muted);font-weight:700}.ttask .ti{font-size:24px}.ttask.done{opacity:.65;border-color:var(--line)}
   .obox{margin-top:12px}.obox summary{font-weight:900;color:var(--navy);cursor:pointer}.obox ul{margin:10px 0 0 18px;font-size:15px;line-height:1.45}.obox li{margin:6px 0}.obox .ocode{font-size:12px;color:var(--navy);background:var(--sky);border-radius:6px;padding:1px 6px;margin-right:4px;white-space:nowrap}
@@ -32,7 +32,7 @@
   .head h1{font-size:26px;line-height:1.1}
   .head .back{position:absolute;top:16px;right:16px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;color:var(--navy)}
   .body{padding:18px 16px}
-  .card{background:#fff;border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(36,69,111,.08)}
+  .card{background:#fff;border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(11,42,91,.08)}
   .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:18px;padding:16px;font-weight:900;font-size:19px;background:#C8DBF1;color:#1F3D63}
   .btn.green{background:#C6E4D2;color:#24533D}
   .btn.ghost{background:#fff;border:2px solid var(--line);color:var(--navy)}
@@ -53,9 +53,9 @@
   .bandcard b{display:block;font-family:"Fredoka";font-size:28px;color:var(--navy);font-weight:600}
   .path{display:flex;gap:4px;flex-wrap:wrap;margin-top:14px}
   .path span{width:calc((100% - 76px)/20);min-width:12px;aspect-ratio:1;border-radius:50%;opacity:.35;box-shadow:0 0 0 1px var(--line)}
-  .path span.done{opacity:.8}.path span.on{opacity:1;box-shadow:0 0 0 3px var(--blue2);transform:scale(1.25)}
+  .path span.done{opacity:.8}.path span.on{opacity:1;box-shadow:0 0 0 3px var(--sun);transform:scale(1.25)}
   .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-  .book{text-align:left;border-radius:18px;padding:16px 14px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;border:2px solid rgba(68,84,111,.08);position:relative}
+  .book{text-align:left;border-radius:18px;padding:16px 14px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;border:2px solid rgba(11,42,91,.08);position:relative}
   .book b{font-family:"Fredoka";font-size:19px;color:var(--navy);font-weight:600;line-height:1.2}
   .book small{font-weight:800;color:var(--muted)}
   .book .tick{position:absolute;top:10px;right:12px;background:#fff;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:900;color:var(--gink)}
@@ -81,7 +81,7 @@
   .center{text-align:center}
   .grow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:14px 4px;border-top:1px solid var(--line);background:none}.grow:first-child{border-top:0}.grow .gt{flex:1}.grow .gt b{display:block;font-size:17px;color:var(--ink)}.grow small{color:var(--muted);font-weight:800}.grow small.due{color:#6A4BA3}
   .gb{font-weight:900;font-size:14px;padding:5px 10px;border-radius:20px;white-space:nowrap}.gb.ok{background:var(--green);color:var(--gink)}.gb.mid{background:#FFF4DE;color:#8A5A12}.gb.low{background:#FBEDE7;color:#9A4022}.gb.none{background:#EEF2F7;color:var(--muted)}
-  .link{background:none;color:#5F8FCB;font-weight:900;font-size:16px}
+  .link{background:none;color:#1670B5;font-weight:900;font-size:16px}
   .speak{background:var(--sky);border-radius:50%;width:42px;height:42px;font-size:20px;flex-shrink:0}
   .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.3s;z-index:40;pointer-events:none}
@@ -133,7 +133,7 @@
   .psheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}.pbox{display:flex;flex-direction:column;gap:8px;border-radius:16px;padding:12px;border:2px solid transparent}.pbox:focus-within{border-color:var(--navy)}
   .pq{display:flex;gap:8px;align-items:center;font-weight:900;color:var(--navy);font-size:17px}.pqi{font-size:26px}.pta{width:100%;font-size:18px;line-height:1.5;padding:10px;border:0;border-radius:12px;background:#fff;font-family:inherit;resize:vertical}
   .wgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:8px}.wgroup{border-radius:14px;padding:10px 12px}.wgroup b{color:var(--navy);font-size:16px}.wgroup small{display:block;color:var(--muted);font-weight:700}.wgroup .wbank{margin-top:6px}.wgroup .wbank button{background:#fff}
-  .wg-n{background:#FFF4DE}.wg-adj{background:#F3E5F7}.wg-v{background:#E2F1E8}.wg-ph{background:#DCEBFA}
+  .wg-n{background:#FFF4DE}.wg-adj{background:#F3E5F7}.wg-v{background:#E2F1E8}.wg-ph{background:#E6F2FC}
 </style>
 </head>
 <body>
@@ -846,7 +846,7 @@ function writeView(){
 }
 /* ---------- 📝 planning sheet for picture prompts: colourful boxes, word bank in groups, print ---------- */
 let WPF = 0;
-const PS_COL = ["#FDECC8", "#DCEBFA", "#E2F1E8", "#F3E5F7", "#FFE1DA"];
+const PS_COL = ["#FDECC8", "#E6F2FC", "#E2F1E8", "#F3E5F7", "#FFE1DA"];
 const WB_GROUPS = [["n", "🧸 Nouns", "naming words"], ["adj", "🎨 Adjectives", "describing words"], ["v", "🏃 Verbs", "doing words"], ["ph", "✨ Powerful phrases", "use them in your sentences"]];
 function wbGroups(T, mode){
   const fn = mode === "plan" ? "wPlanInsert" : "wInsert", btn = w => `<button onclick="${fn}(${esc(JSON.stringify(w))})">${esc(w)}</button>`;
@@ -870,11 +870,11 @@ function printPlan(){
   const groups = T.groups ? WB_GROUPS.map(([k, t, sub]) => `<div class="g"><b>${t}</b> <i>(${sub})</i><p>${(T.groups[k] || []).map(esc).join(" · ")}</p></div>`).join("")
     : `<p class="pics">${(T.bankPics || T.bank).map(esc).join("&nbsp;&nbsp;&nbsp; ")}</p>`;
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Planning sheet: ${esc(s.name || "")}</title><style>
-    @page{size:A4;margin:12mm} body{font-family:Nunito,Arial,sans-serif;color:#2E3A4F;margin:0} h1{font-size:20pt;margin:0 0 4px;color:#44546F}
+    @page{size:A4;margin:12mm} body{font-family:Nunito,Arial,sans-serif;color:#0A1F4D;margin:0} h1{font-size:20pt;margin:0 0 4px;color:#0B2A5B}
     .top{display:flex;justify-content:space-between;font-size:12pt;margin-bottom:8px} .pic{width:100%;height:80mm;object-fit:cover;border-radius:8px;display:block}
     .task{background:#FFF8E6;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12pt} .boxes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .box{border:2px solid #DCE6F2;border-radius:10px;padding:8px;min-height:30mm;font-size:12pt;break-inside:avoid} .box b{display:block;margin-bottom:4px} .lines{border-bottom:1px dashed #9AA8BC;height:9mm}
-    .wb{margin-top:10px;border:2px solid #DCE6F2;border-radius:10px;padding:8px;font-size:11pt;break-inside:avoid} .g p{margin:2px 0 6px} .pics{font-size:14pt;line-height:1.8}
+    .box{border:2px solid #D6E7F5;border-radius:10px;padding:8px;min-height:30mm;font-size:12pt;break-inside:avoid} .box b{display:block;margin-bottom:4px} .lines{border-bottom:1px dashed #9AA8BC;height:9mm}
+    .wb{margin-top:10px;border:2px solid #D6E7F5;border-radius:10px;padding:8px;font-size:11pt;break-inside:avoid} .g p{margin:2px 0 6px} .pics{font-size:14pt;line-height:1.8}
   </style></head><body>
     <h1>${esc(s.icon || "")} Planning sheet: ${esc(s.name || "")}</h1><div class="top"><span>Name: ${name ? esc(name) : "____________________"}</span><span>Date: ____________________</span></div>
     <img class="pic" src="${img}" alt=""><div class="task"><b>My task:</b> ${esc(T.prompt)}</div>
