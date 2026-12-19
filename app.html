@@ -92,6 +92,7 @@
   .between{justify-content:space-between}
   .btn{background:var(--navy);color:#fff;border-radius:12px;padding:10px 16px;font-weight:800;display:inline-flex;align-items:center;gap:6px}
   .btn.soft{background:var(--sky);color:var(--navy)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.green{background:#C6E4D2;color:#24533D}
   .btn.small{padding:6px 11px;font-size:13px;border-radius:10px}
   .link{color:var(--blue2);font-weight:800}
@@ -455,6 +456,48 @@ function wizView(){
     <div class="row" style="margin-top:16px"><button class="btn" onclick="printCards(S.wiz.only)">🖨️ Print ${K.length === 1 ? "the card" : "these " + K.length + " cards"}</button><button class="btn soft" onclick="S.wiz=null;S.tab='start';render()">Done</button></div>`; }
   return `<div class="modal" onclick="if(event.target===this){S.wiz=null;render()}"><div class="box wiz"><div class="row between" style="margin-bottom:14px"><div class="wizsteps">${dots}</div><button class="link" onclick="S.wiz=null;render()">✕ Close</button></div><div class="card">${body}</div></div></div>`;
 }
+/* ---------- edit a class: new name, or delete ---------- */
+function editClass(){ if(!S.cls) return; S.cedit = { step: "name", msg: "" }; render(); setTimeout(() => { const i = $("#ecn"); if(i){ i.focus(); i.select(); } }, 50); }
+function classEditView(){
+  const E = S.cedit, n = esc(S.cls.name), K = (S.kids || []).length;
+  const close = `<button class="link" onclick="S.cedit=null;render()">✕ Close</button>`;
+  let body;
+  if(E.step === "delete") body = `<h2>Delete ${n}?</h2>
+    <p class="hint" style="margin:6px 0 10px">This deletes the class and its ${K} ${K === 1 ? "child" : "children"}, with all their reading codes, tests, texts read, grammar, writing and progress. This class is shared with WonderNest, so it will be deleted there too. This can't be undone.</p>
+    <label>Type the class name to confirm: <b>${n}</b></label><input id="ecd" autocomplete="off" oninput="$('#ecgo').disabled = this.value.trim().toLowerCase() !== S.cls.name.trim().toLowerCase()" onkeydown="if(event.key==='Enter' && !$('#ecgo').disabled)deleteClass()">
+    ${E.msg ? `<div class="err" style="margin-top:10px" role="alert">${esc(E.msg)}</div>` : ""}
+    <div class="row" style="margin-top:16px"><button class="btn" id="ecgo" style="background:var(--rink)" disabled onclick="deleteClass()">Delete this class</button><button class="btn soft" onclick="S.cedit={step:'name',msg:''};render()">Keep the class</button></div>`;
+  else body = `<h2>Edit class</h2><label for="ecn">Class name</label><input id="ecn" maxlength="60" value="${n}" onkeydown="if(event.key==='Enter')renameClass()">
+    <p class="hint" style="margin-top:6px">The new name also shows in WonderNest.</p>
+    ${E.msg ? `<div class="err" style="margin-top:10px" role="alert">${esc(E.msg)}</div>` : ""}
+    <div class="row" style="margin-top:16px"><button class="btn" onclick="renameClass()">Save name</button><button class="btn soft" onclick="S.cedit=null;render()">Cancel</button></div>
+    <div style="border-top:1px solid var(--line);margin-top:22px;padding-top:14px"><p class="hint" style="margin-bottom:8px">Don't need this class any more?</p><button class="btn soft small" style="color:var(--rink)" onclick="S.cedit={step:'delete',msg:''};render();setTimeout(()=>$('#ecd')&&$('#ecd').focus(),50)">Delete this class…</button></div>`;
+  return `<div class="modal" onclick="if(event.target===this){S.cedit=null;render()}"><div class="box" style="max-width:560px"><div class="row between" style="margin-bottom:14px"><span></span>${close}</div><div class="card">${body}</div></div></div>`;
+}
+function classErr(error, data){
+  if(error) return /ns_class_(rename|delete)/.test(error.message || "") ? "Editing classes needs a quick database update first." : errMsg(error);
+  return { not_allowed: "Only this class's teacher can change it.", not_found: "That class could not be found.", name: "Type a class name.", linked: "This class is still linked to other records, so it couldn't be deleted. Please email info@thinknesthub.com." }[data.error] || "Something went wrong. Please try again.";
+}
+async function renameClass(){
+  const name = ($("#ecn").value || "").trim(); if(!name){ S.cedit.msg = "Type a class name."; return render(); }
+  if(name === S.cls.name){ S.cedit = null; return render(); }
+  const { data, error } = await db.rpc("ns_class_rename", { p_class: S.cls.id, p_name: name });
+  if(error || !data || data.error){ S.cedit.msg = classErr(error, data || {}); return render(); }
+  S.cls.name = data.name; const c = S.classes.find(x => x.id === S.cls.id); if(c) c.name = data.name;
+  S.cedit = null; toast("Class name saved ✓"); render();
+}
+async function deleteClass(){
+  const id = S.cls.id, name = S.cls.name;
+  if(($("#ecd").value || "").trim().toLowerCase() !== name.trim().toLowerCase()) return;
+  const b = $("#ecgo"); if(b){ b.disabled = true; b.textContent = "Deleting…"; }
+  const { data, error } = await db.rpc("ns_class_delete", { p_class: id });
+  if(error || !data || data.error){ S.cedit.msg = classErr(error, data || {}); return render(); }
+  S.cedit = null; S.classes = S.classes.filter(x => x.id !== id); S.cls = null; S.kids = [];
+  try{ if(localStorage.getItem("ns_class") === id) localStorage.removeItem("ns_class"); }catch(e){}
+  toast(`${name} has been deleted`);
+  if(S.classes.length) return openClass(S.classes[0].id, true);
+  S.tab = "start"; render();
+}
 function readUrl(){ return location.origin + location.pathname.replace(/app\.html$/, "") + "read.html"; }
 function printCards(only){
   const url = readUrl(), kids = S.kids.filter(k => S.codes[k.id] && (!only || (Array.isArray(only) ? only.includes(k.id) : k.id === only)));
@@ -521,7 +564,7 @@ function render(){
     <button class="link" onclick="signOut()">Sign out</button></div>
     ${subs.length > 1 ? `<div class="in subnav">${subs.map(k => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${NAV_LABEL[k]}${k === "alerts" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</div>` : ""}</div>
     <div class="main">${famBanner()}${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView, groups: groupsView, reports: reportsView })[S.tab]()}</div>
-    ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}`;
+    ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}${S.cedit ? classEditView() : ""}`;
 }
 /* ---------- National Curriculum objectives ---------- */
 async function loadPapers(){
@@ -883,7 +926,7 @@ function classView(){
   rows.sort((p, q) => { const a = val(p), b = val(q); if(a == null && b == null) return p.name.localeCompare(q.name); if(a == null) return 1; if(b == null) return -1; return (a < b ? -1 : a > b ? 1 : 0) * dir; });
   const th = (key, label, cls) => `<th class="${cls || ""} sortable${sk === key ? " sorted" : ""}" onclick="classSort('${key}')">${label}${sk === key ? `<span class="arr">${dir > 0 ? "▲" : "▼"}</span>` : ""}</th>`;
   const kpi = (label, v, sub) => `<div class="kpi"><small>${label}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ""}</div>`;
-  return `<div class="pagehead"><div><h1>${esc(S.cls.name)}</h1><p class="hint">${esc(S.cls.grade || "")}${S.school ? " · " + esc(S.school.name) : ""} · ${K.length} ${K.length === 1 ? "pupil" : "pupils"}</p></div>
+  return `<div class="pagehead"><div><h1>${esc(S.cls.name)} <button class="btn soft small" style="vertical-align:middle;margin-left:6px" onclick="editClass()">Edit class</button></h1><p class="hint">${esc(S.cls.grade || "")}${S.school ? " · " + esc(S.school.name) : ""} · ${K.length} ${K.length === 1 ? "pupil" : "pupils"}</p></div>
     <div class="row"><button class="btn soft small" onclick="retestAll()">Set reading test for all</button><button class="btn soft small" onclick="exportCSV()">Export CSV</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">NGRT check</button></div></div>
   <div class="kpis">${kpi("Tested", `${tested.length}<em>/${K.length}</em>`, `${K.length - tested.length} awaiting the test`)}
     ${kpi("At or above actual age", withAge.length ? Math.round(atExp / withAge.length * 100) + "%" : "—", withAge.length ? `${atExp} of ${withAge.length} with a birth month` : "Needs birth months")}
