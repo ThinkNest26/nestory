@@ -40,6 +40,7 @@
   .big{font-size:24px;text-align:center;margin:10px 0 6px}
   .sub{text-align:center;color:var(--muted);font-weight:700;margin-bottom:16px}
   input.code{width:100%;font-size:30px;text-align:center;letter-spacing:.08em;font-weight:900;border:2px solid var(--line);border-radius:18px;padding:14px;text-transform:uppercase;color:var(--navy);font-family:inherit}
+  input.code::placeholder{color:#C3CDDA;font-weight:700}
   .msg{text-align:center;color:#B4532A;font-weight:800;min-height:24px;margin-top:10px}
   .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
   .names button{background:var(--sky);border-radius:16px;padding:16px 8px;font-weight:900;font-size:18px;color:var(--navy)}
@@ -185,7 +186,7 @@ async function start(){
 }
 /* Each child has their own sign-in code (on their QR card). */
 async function codeLogin(code){
-  code = String(code || "").trim(); if(!code) return;
+  code = String(code || "").trim(); if(!code){ const m = $(".msg"); if(m) m.textContent = "Type the code from your card first."; const i = $("#cc"); if(i) i.focus(); return; }
   const { data, error } = await db.rpc("ns_code_login", { p_code: code });
   if(!error && data && data.ok){ const r = await db.rpc("me_student"); me = r.data; await loadMe(); go("home"); speak("Hello " + me.first_name + "!"); return; }
   go("code"); $("#cc").value = code.toUpperCase();
@@ -209,8 +210,8 @@ const SCREENS = {
   load: () => `<div class="loading"><img src="bird.png" alt="Loading"></div>`,
   code: () => `<div class="body" style="padding-top:40px"><div class="center"><img src="logo.png" alt="Nestory" style="width:210px"></div>
     <div class="card"><h2 class="big">What's your reading code?</h2><p class="sub">It's on your Nestory card. Or point the iPad camera at the QR code on your card.</p>
-    <input class="code" id="cc" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TIGER-4782" onkeydown="if(event.key==='Enter')$('#go').click()">
-    <button class="btn" id="go" style="margin-top:14px" onclick="codeLogin($('#cc').value)">Let's go ➜</button><p class="msg"></p></div></div>`,
+    <input class="code" id="cc" aria-label="Reading code" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TIGER-4782" onkeydown="if(event.key==='Enter')$('#go').click()">
+    <button class="btn" id="go" style="margin-top:14px" onclick="codeLogin($('#cc').value)">Let's go ➜</button><p class="msg" role="alert" aria-live="polite"></p></div></div>`,
   home: homeView, papers: papersView, paper: paperView, workshop: workshopView, write: writeView, mywriting: myWritingView, wpiece: pieceView, grammar: grammarView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, intro: introView, assess: assessView, early: earlyView, test: testView, read: readView, check: checkView, result: resultView
 };
 function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)(); }

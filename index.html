@@ -32,6 +32,7 @@
   .links a{text-decoration:none;font-weight:700;color:var(--muted);font-size:15px}
   .links a:hover{color:var(--navy)}
   .links .btn{padding:10px 20px;font-size:15px;color:#fff}
+  .mobile-signin{display:none;padding:10px 20px;font-size:15px;color:#fff}
 
   /* hero */
   .hero{position:relative;overflow:hidden;padding:70px 0 80px}
@@ -168,10 +169,26 @@
     .bands{grid-template-columns:repeat(5,1fr)}
     .aud,.trust{grid-template-columns:1fr}
     .cta{grid-template-columns:1fr;text-align:center;justify-items:center}
-    .links a:not(.btn){display:none}
+    .links{display:none}
+    .mobile-signin{display:inline-flex}
     .sec-h{font-size:32px}
   }
   @media (max-width:520px){ .steps{grid-template-columns:1fr} .bands{grid-template-columns:repeat(4,1fr)} body{font-size:16px} }
+  .menu-btn{display:none;border:1px solid var(--line);background:#fff;border-radius:12px;width:46px;height:46px;align-items:center;justify-content:center;cursor:pointer;color:var(--navy)}
+  .menu-btn svg{width:22px;height:22px}
+  a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue2);outline-offset:3px}
+  @media (max-width:960px){
+    .menu-btn{display:inline-flex}
+    .navr{display:flex;align-items:center;gap:10px}
+    .links.open{display:flex}
+    .links.open a:not(.btn){display:block}
+    .links.open{position:absolute;left:0;right:0;top:70px;flex-direction:column;align-items:stretch;gap:0;background:#fff;border-bottom:1px solid var(--line);padding:8px 20px 16px;box-shadow:0 12px 24px rgba(68,84,111,.08)}
+    .links.open a:not(.btn){padding:13px 4px;border-bottom:1px solid var(--line);font-size:17px}
+    .links.open .btn{display:none}
+    .hero{padding:36px 0 50px}
+    .hero .logo{order:0;max-width:220px}
+  }
+  @media (max-width:520px){ .hero .facts{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px} .hero h1{font-size:36px} }
   @media (prefers-reduced-motion:reduce){ .hero .logo{animation:none} html{scroll-behavior:auto} }
 
   /* plans: five cards with local currencies, and the join box */
@@ -200,9 +217,13 @@
 
 <nav><div class="wrap">
   <a class="brand" href="#top"><img src="bird.png" alt=""><b>Nestory</b></a>
-  <div class="links">
+  <div class="navr">
+  <div class="links" id="navLinks">
     <a href="#how">How it works</a><a href="#test">The test</a><a href="#bands">Bands</a><a href="#progress">Progress</a><a href="parent.html">Parents</a><a href="#plans">Plans</a><a href="#schools">Schools</a>
     <a class="btn main" href="app.html">Sign in</a>
+  </div>
+  <a class="btn main mobile-signin" href="app.html">Sign in</a>
+  <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </div></nav>
 
@@ -212,8 +233,8 @@
     <h1>Every child reading at <span>the right level</span></h1>
     <p class="lead">Nestory finds each child's reading age with a carefully designed test, then grows their reading and their grammar, one book band at a time.</p>
     <div class="ctas">
-      <a class="btn main" href="#" onclick="return openSoon('teacher')">👩‍🏫 Teacher sign in</a>
-      <a class="btn soft" href="#" onclick="return openSoon('child')">🐦 I'm a reader</a>
+      <a class="btn main" href="app.html">Teacher sign in</a>
+      <a class="btn soft" href="read.html">I'm a reader</a>
     </div>
     <p class="small" style="margin-top:14px;font-weight:700">Reading at home? <a href="signup.html?plan=family" style="color:var(--blue2);font-weight:800">Start a free 7-day family trial →</a></p>
     <div class="facts"><div><b>20</b>book bands</div><div><b>200</b>levelled texts</div><div><b>Year 1–6</b>grammar built in</div><div><b>15+</b>reading age ceiling</div></div>
@@ -226,10 +247,10 @@
   <h2 class="sec-h">Test. Read. Learn. Grow.</h2>
   <p class="sec-p">One simple cycle that keeps every child reading texts that are just right: not too easy, not too hard.</p>
   <div class="steps" style="text-align:left">
-    <div class="step"><div class="n">1</div><div class="ic">🎯</div><h3>Find the level</h3><p>An adaptive reading test gives each child an estimated reading age, a book band and a skills profile.</p></div>
-    <div class="step"><div class="n">2</div><div class="ic">📖</div><h3>Read just-right texts</h3><p>Their bookshelf shows only texts from their band: stories, information texts and poems.</p></div>
-    <div class="step"><div class="n">3</div><div class="ic">✏️</div><h3>Learn grammar inside the text</h3><p>Every text teaches the grammar for that stage, spotted in the reading first, then practised.</p></div>
-    <div class="step"><div class="n">4</div><div class="ic">🌱</div><h3>Move and track</h3><p>Children move up or down as they grow. Their texts change, and every step is tracked over time.</p></div>
+    <div class="step"><div class="n">1</div><h3>Find the level</h3><p>An adaptive reading test gives each child an estimated reading age, a book band and a skills profile.</p></div>
+    <div class="step"><div class="n">2</div><h3>Read just-right texts</h3><p>Their bookshelf shows only texts from their band: stories, information texts and poems.</p></div>
+    <div class="step"><div class="n">3</div><h3>Learn grammar inside the text</h3><p>Every text teaches the grammar for that stage, spotted in the reading first, then practised.</p></div>
+    <div class="step"><div class="n">4</div><h3>Move and track</h3><p>Children move up or down as they grow. Their texts change, and every step is tracked over time.</p></div>
   </div>
 </div></section>
 
@@ -322,14 +343,14 @@
   <h2 class="sec-h">Made for readers, teachers and leaders</h2>
   <p class="sec-p">Calm, clear screens for children, and the information teachers and leaders need, without the extra work.</p>
   <div class="aud" style="text-align:left">
-    <div class="card"><div class="em">🐦</div><h3>Children</h3><ul><li>A bookshelf in their band colour</li><li>Audio and a tap-a-word helper</li><li>Their reading journey, band by band</li><li>Calm two-colour design and a dyslexia-friendly font</li></ul></div>
-    <div class="card"><div class="em">👩‍🏫</div><h3>Teachers</h3><ul><li>The whole class at a glance</li><li>Alerts for who is ready to move</li><li>RWI groups linked to early bands</li><li>Skills profile for every child</li></ul></div>
-    <div class="card"><div class="em">📊</div><h3>Leaders</h3><ul><li>Reading ages by year group and class</li><li>Progress each term and each year</li><li>Optional groups: EAL, SEND, more able</li><li>Word, PDF and Excel reports</li></ul></div>
+    <div class="card"><h3>Children</h3><ul><li>A bookshelf in their band colour</li><li>Audio and a tap-a-word helper</li><li>Their reading journey, band by band</li><li>Calm two-colour design and a dyslexia-friendly font</li></ul></div>
+    <div class="card"><h3>Teachers</h3><ul><li>The whole class at a glance</li><li>Alerts for who is ready to move</li><li>RWI groups linked to early bands</li><li>Skills profile for every child</li></ul></div>
+    <div class="card"><h3>Leaders</h3><ul><li>Reading ages by year group and class</li><li>Progress each term and each year</li><li>Optional groups: EAL, SEND, more able</li><li>Word, PDF and Excel reports</li></ul></div>
   </div>
   <div class="trust" style="text-align:left;margin-top:18px">
-    <div><b>📚 National Curriculum for England</b><p>Reading and grammar follow the Year 1 to Year 6 programmes of study and Early Years goals.</p></div>
-    <div><b>🔤 Works alongside Read Write Inc.</b><p>Early texts use only the sounds a child has been taught. Nestory adds practice; it doesn't replace RWI.</p></div>
-    <div><b>🔒 Careful with children's data</b><p>Only first name, class and reading results. Seen only by the child's teachers and school leaders.</p></div>
+    <div><b>National Curriculum for England</b><p>Reading and grammar follow the Year 1 to Year 6 programmes of study and Early Years goals.</p></div>
+    <div><b>Works alongside Read Write Inc.</b><p>Early texts use only the sounds a child has been taught. Nestory adds practice; it doesn't replace RWI.</p></div>
+    <div><b>Careful with children's data</b><p>Only first name, class and reading results. Seen only by the child's teachers and school leaders.</p></div>
   </div>
 </div></section>
 
@@ -359,7 +380,7 @@
   </div>
   <div class="card">
     <span class="jleg">I am interested in</span>
-    <div class="jpick"><label><input type="radio" name="jplan" value="single"> One child</label><label><input type="radio" name="jplan" value="family" checked> Family</label><label><input type="radio" name="jplan" value="school"> School</label></div>
+    <div class="jpick"><label><input type="radio" name="jplan" value="single"> One child</label><label><input type="radio" name="jplan" value="family"> Family</label><label><input type="radio" name="jplan" value="school" checked> School</label></div>
     <div id="jHome">
       <span class="jleg">Billing</span>
       <div class="jpick"><label><input type="radio" name="jbill" value="month"> Monthly</label><label><input type="radio" name="jbill" value="year" checked> Yearly</label></div>
@@ -383,7 +404,7 @@
   <div class="cta">
     <img src="bird.png" alt="">
     <div><h2>Help every child find their next great read</h2><p>Nestory is part of the ThinkNest family, alongside WonderNest. One sign-in for your school.</p></div>
-    <a class="btn" href="#" onclick="return openSoon('teacher')">Sign in</a>
+    <a class="btn" href="app.html">Sign in</a>
   </div>
 </div></section>
 
@@ -400,6 +421,11 @@
 </div></div>
 
 <script>
+(function(){const b=document.getElementById("menuBtn"),l=document.getElementById("navLinks");
+ function set(o){l.classList.toggle("open",o);b.setAttribute("aria-expanded",o);b.setAttribute("aria-label",o?"Close menu":"Open menu")}
+ b.addEventListener("click",()=>set(!l.classList.contains("open")));
+ l.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>set(false)));
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")set(false)});})();
 const BANDS = [["Lilac","#E6DDF3","FS1"],["Pink","#F8DCE6","FS1–2"],["Red","#F4D0CC","FS2"],["Yellow","#FBF0C4","FS2"],["Blue","#D6E4F5","Year 1"],["Green","#D9EEDC","Year 1"],["Orange","#FBE0C7","Year 1"],["Turquoise","#CFEDEA","Year 2"],["Purple","#E2D8F0","Year 2"],["Gold","#F3E6BF","Year 2"],
   ["White","#FAFAFA","Year 3"],["Lime","#E6F3C9","Year 3"],["Brown","#E8DCCF","Year 4"],["Grey","#E3E5E8","Year 4"],["Dark Blue","#C9D5EA","Year 5"],["Dark Red","#E8CACA","Year 6"],["Sapphire","#CCDAF2","Stretch"],["Emerald","#CDEBDC","Stretch"],["Ruby","#F0CDD6","Stretch"],["Diamond","#EEF2F6","Stretch"]];
 document.getElementById("bandGrid").innerHTML = BANDS.map(([n,c,y],i) => `<div class="band ${i>15?"stretch":""}"><span style="background:${c}"></span><b>${n}</b><small>${y}</small></div>`).join("");
