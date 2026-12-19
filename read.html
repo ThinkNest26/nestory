@@ -15,6 +15,7 @@
 <script src="writing-units.js"></script>
 <script src="writing-genres.js"></script>
 <script src="scenes.js"></script>
+<script src="nonfiction.js"></script>
 <script src="papers.js"></script>
 <script src="objectives.js"></script>
 <style>
@@ -62,9 +63,33 @@
   .reader{font-family:"Nunito",sans-serif;font-size:21px;line-height:1.75;font-weight:600}
   .reader.easy{font-family:"Atkinson Hyperlegible",sans-serif;letter-spacing:.03em;word-spacing:.12em;line-height:1.9}
   .reader p{margin-bottom:16px}
-  .reader @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-[tabindex="-1"]:focus{outline:none}
-.w{border:0;cursor:pointer;background:none;padding:0;margin:0;font:inherit;line-height:inherit;color:inherit;border-radius:0;vertical-align:baseline;text-decoration:underline dotted var(--blue);text-decoration-thickness:3px;text-underline-offset:5px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+  [tabindex="-1"]:focus{outline:none}
+  /* support plan: more space, background colours, reading ruler, highlighted read-aloud, captions */
+  body.sup-spacing .reader{line-height:2.1!important;letter-spacing:.06em!important;word-spacing:.18em!important}
+  body.sup-spacing .reader p{margin-bottom:22px}
+  body.tint-cream .reader{background:#FBF3DF}body.tint-blue .reader{background:#E3EFFB}body.tint-yellow .reader{background:#FDF6C8}body.tint-green .reader{background:#E4F3E6}
+  body[class*="tint-"] .reader{border-radius:14px;padding:12px 16px}
+  .reader.rul{position:relative;overflow:hidden;cursor:pointer}
+  .rbar{position:absolute;left:0;right:0;pointer-events:none;background:rgba(251,184,0,.16);border-top:2px solid rgba(251,184,0,.8);border-bottom:2px solid rgba(251,184,0,.8);box-shadow:0 0 0 3000px rgba(255,255,255,.55);transition:top .15s;z-index:2}
+  .rulnav{display:flex;gap:8px;align-items:center;margin:0 0 10px}.rulnav button{background:var(--sky);color:var(--navy);border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;min-height:44px;min-width:44px}
+  .reader p.hp{background:rgba(95,179,242,.12);border-radius:8px}
+  .reader .hw.on{background:var(--sun);color:var(--navy);border-radius:4px;box-shadow:0 0 0 2px var(--sun)}
+  .cap{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(680px,92vw);background:var(--navy);color:#fff;padding:12px 18px;border-radius:16px;font-weight:800;font-size:18px;line-height:1.4;z-index:45;box-shadow:0 10px 30px rgba(0,0,0,.2);text-align:center}
+  .cap b{color:var(--sun);display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+  .partnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px}.partnav span{font-weight:900;color:var(--muted)}
+  .partnav button{background:var(--sky);color:var(--navy);border-radius:999px;padding:10px 18px;font-weight:800;font-size:16px;min-height:44px}.partnav button:disabled{opacity:.4}
+  .kw{display:grid;gap:10px;margin:10px 0 16px}.kw div{display:flex;gap:12px;align-items:center;background:var(--sky2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .kw b{font-size:22px;color:var(--navy);min-width:120px}.kw span{flex:1;font-weight:700;color:var(--ink)}
+  .mic{display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:var(--sky);color:var(--navy);border-radius:999px;padding:10px 16px;font-weight:800;min-height:44px}.mic.on{background:#9A4022;color:#fff}
+  .myr{position:fixed;inset:0;background:rgba(10,31,77,.4);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+  .myr .sheet{background:#fff;border-radius:24px 24px 0 0;width:min(620px,100%);padding:22px;max-height:88vh;overflow:auto}
+  .myr h2{font-size:22px;margin-bottom:4px}.myr .opt{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px;font-weight:800;color:var(--navy);width:100%;text-align:left;background:#fff;min-height:56px}
+  .myr .opt.on{border-color:var(--navy);background:var(--sky)}.myr .opt .tk{margin-left:auto;font-size:20px}.myr .opt small{display:block;color:var(--muted);font-weight:700}
+  .myr .sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.myr .sw button{width:52px;height:52px;border-radius:14px;border:2px solid var(--line)}.myr .sw button.on{border:3px solid var(--navy)}
+  .nfkind{display:block;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--blue2);margin-top:6px}
+  .bandprog{margin-top:12px}.bandprog .prog{margin:4px 0 0}.bandprog small{font-weight:800;color:var(--muted)}
+  .reader .w{border:0;cursor:pointer;background:none;padding:0;margin:0;font:inherit;line-height:inherit;color:inherit;border-radius:0;vertical-align:baseline;text-decoration:underline dotted var(--blue);text-decoration-thickness:3px;text-underline-offset:5px}
   .reader mark{background:#E1ECFA;border-bottom:3px solid var(--blue2);border-radius:4px;padding:0 2px;color:inherit}
   .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .tools button{background:var(--sky);color:var(--navy);border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;min-height:44px;min-width:44px}
@@ -152,6 +177,17 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 let me = null, ns = null, reads = [], testsTaken = 0, myWin = null, myTests = [], screen = "load", roster = null, classCode = "", chosen = null;
 let prefs = JSON.parse(localStorage.getItem("ns_prefs") || '{"size":21,"easy":false}');
+/* Support plan from the teacher (SUP) + the child's own choices (prefs.s_*). Teacher choices are always on. */
+let SUP = {}, MYR = false, LAST_SAY = "", HL = { on: false, token: 0 }, REC = null;
+const supv = k => !!(SUP[k] || prefs["s_" + k]);
+const supTint = () => SUP.tint || prefs.s_tint || "";
+function applySup(){ const b = document.body; ["sup-spacing", "tint-cream", "tint-blue", "tint-yellow", "tint-green"].forEach(c => b.classList.remove(c));
+  if(supv("spacing")) b.classList.add("sup-spacing"); const t = supTint(); if(t) b.classList.add("tint-" + t); }
+function supUsedNow(withExtra){ const L = []; if(supv("ruler")) L.push("Reading ruler"); if(supv("spacing")) L.push("More space"); if(supTint()) L.push("Background colour");
+  if(supv("hearing")) L.push("Hearing support"); if(withExtra && SUP.extra) L.push(SUP.extra + "% extra time"); return L; }
+function supLog(kind, ref, withExtra){ const L = supUsedNow(withExtra); if(!L.length) return; try{ db.rpc("ns_support_log", { p_kind: kind, p_ref: ref || "", p_supports: L }).then(() => {}, () => {}); }catch(e){} }
+function caption(text){ if(!supv("hearing") || !text) return; let c = document.getElementById("cap"); if(!c){ c = document.createElement("div"); c.id = "cap"; c.className = "cap"; c.setAttribute("role", "status"); c.setAttribute("aria-live", "polite"); document.body.appendChild(c); }
+  const t = String(text); c.innerHTML = `<b>Nestory says</b>${esc(t.length > 240 ? t.slice(0, 237) + "…" : t)}`; c.style.display = "block"; clearTimeout(c._t); c._t = setTimeout(() => { c.style.display = "none"; }, Math.min(9000, Math.max(2800, t.length * 75))); }
 
 function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2000); }
 /* Voice: a soft, natural female voice. The best voice the device has is chosen: "Natural", "Enhanced" or "Premium" voices first. */
@@ -165,9 +201,59 @@ function pickVoice(){
   VOICE = en.find(v => /en-GB/i.test(v.lang) && !male.test(v.name)) || en.find(v => !male.test(v.name)) || en[0] || null;
 }
 try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
-function speak(text){ try{ speechSynthesis.cancel(); if(!VOICE) pickVoice(); const u = new SpeechSynthesisUtterance(text);
+function mkU(text){ if(!VOICE) pickVoice(); const u = new SpeechSynthesisUtterance(text);
   if(VOICE){ u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = "en-GB";
-  u.rate = .86; u.pitch = 1; u.volume = 1; speechSynthesis.speak(u); }catch(e){} }
+  u.rate = supv("slow") ? .68 : .86; u.pitch = 1; u.volume = 1; return u; }
+function speak(text){ HL.token++; clearHL(); caption(text); try{ speechSynthesis.cancel(); speechSynthesis.speak(mkU(text)); }catch(e){} }
+function stopRead(){ HL.token++; clearHL(); try{ speechSynthesis.cancel(); }catch(e){} const c = document.getElementById("cap"); if(c) c.style.display = "none"; }
+function clearHL(){ document.querySelectorAll(".reader .hw.on").forEach(x => x.classList.remove("on")); document.querySelectorAll(".reader p.hp").forEach(x => x.classList.remove("hp")); }
+/* read aloud with each word highlighted, paragraph by paragraph (only the paragraphs on screen) */
+function wrapWords(p){ if(p._words) return p._words; const words = []; let pos = 0;
+  const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nodes = []; while(walk.nextNode()) nodes.push(walk.currentNode);
+  nodes.forEach(n => { const parts = n.nodeValue.split(/(\s+)/), frag = document.createDocumentFragment();
+    parts.forEach(t => { if(!t) return; if(/^\s+$/.test(t)){ frag.appendChild(document.createTextNode(t)); pos += t.length; return; }
+      const sp = document.createElement("span"); sp.className = "hw"; sp.textContent = t; words.push({ el: sp, a: pos, b: pos + t.length }); pos += t.length; frag.appendChild(sp); });
+    n.parentNode.replaceChild(frag, n); });
+  return p._words = words; }
+function readHL(){ const ps = [...document.querySelectorAll("#app .reader p")]; if(!ps.length) return; stopRead(); const tok = ++HL.token; let i = 0;
+  const next = () => { if(tok !== HL.token) return; clearHL(); if(i >= ps.length) return; const p = ps[i++], W = wrapWords(p), txt = p.textContent; p.classList.add("hp");
+    p.scrollIntoView({ block: "nearest", behavior: "smooth" }); caption(txt);
+    const u = mkU(txt); u.onboundary = e => { if(tok !== HL.token || (e.name && e.name !== "word")) return; const w = W.find(x => e.charIndex >= x.a && e.charIndex < x.b) || W.find(x => x.a >= e.charIndex);
+      p.querySelectorAll(".hw.on").forEach(x => x.classList.remove("on")); if(w) w.el.classList.add("on"); };
+    u.onend = () => setTimeout(next, 250); u.onerror = () => { if(tok === HL.token) clearHL(); };
+    try{ speechSynthesis.speak(u); }catch(e){} };
+  next(); }
+/* reading ruler: a band on one line, the rest softly dimmed. Tap a line, or use the arrows. */
+function rulTops(el){ const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.75, tops = [];
+  [...el.children].forEach(c => { const n = Math.max(1, Math.round(c.offsetHeight / lh)); for(let i = 0; i < n; i++) tops.push(c.offsetTop + i * lh); });
+  return { tops, lh }; }
+function rulSet(el, i){ const R = rulTops(el); if(!R.tops.length) return; el._ri = Math.max(0, Math.min(R.tops.length - 1, i)); const bar = el.querySelector(".rbar"); if(!bar) return;
+  bar.style.top = (R.tops[el._ri] - 2) + "px"; bar.style.height = (R.lh + 4) + "px"; }
+function rulMove(d){ const el = document.querySelector("#app .reader.rul"); if(el) rulSet(el, (el._ri || 0) + d); }
+function setupRulers(){ if(!supv("ruler")) return; document.querySelectorAll("#app .reader").forEach(el => {
+  if(el.classList.contains("rul")) return; el.classList.add("rul"); el.setAttribute("tabindex", "0"); el.setAttribute("aria-label", "Text with reading ruler. Use the arrow keys to move the ruler.");
+  const bar = document.createElement("div"); bar.className = "rbar"; bar.setAttribute("aria-hidden", "true"); el.appendChild(bar);
+  el.addEventListener("click", e => { const R = rulTops(el), y = e.clientY - el.getBoundingClientRect().top; let i = 0; R.tops.forEach((t, k) => { if(t <= y) i = k; }); rulSet(el, i); });
+  el.addEventListener("keydown", e => { if(e.key === "ArrowDown"){ e.preventDefault(); rulSet(el, (el._ri || 0) + 1); } if(e.key === "ArrowUp"){ e.preventDefault(); rulSet(el, (el._ri || 0) - 1); } });
+  const d = el.closest("details"); if(d) d.addEventListener("toggle", () => rulSet(el, el._ri || 0));
+  requestAnimationFrame(() => rulSet(el, 0)); }); }
+/* after every screen: rulers, colours, and questions read aloud when the plan says so */
+function afterDraw(){ applySup(); setupRulers();
+  const a = document.querySelector("#app [data-say]"); if(supv("readq") && a && a.dataset.say !== LAST_SAY){ LAST_SAY = a.dataset.say; setTimeout(() => speak(a.dataset.say), 350); } }
+/* "My reading" sheet: the child can switch supports on; the teacher's choices stay on */
+const MYR_OPTS = [["ruler", "📏 Reading ruler", "Highlights the line I'm reading"], ["spacing", "↔️ More space", "Bigger gaps between lines and words"], ["chunk", "📄 One part at a time", "Show long stories bit by bit"],
+  ["highlight", "✨ Light up the words", "Words light up when Nestory reads"], ["slow", "🐢 Slower voice", "Nestory reads more slowly"]];
+const MYR_TINTS = [["", "White", "#FFFFFF"], ["cream", "Cream", "#FBF3DF"], ["blue", "Blue", "#E3EFFB"], ["yellow", "Yellow", "#FDF6C8"], ["green", "Green", "#E4F3E6"]];
+function myReading(open){ MYR = open; draw(); if(open) setTimeout(() => { const h = document.querySelector(".myr h2"); if(h){ h.setAttribute("tabindex", "-1"); h.focus(); } }, 30); }
+function myrToggle(k){ if(SUP[k]) return; prefs["s_" + k] = !prefs["s_" + k]; localStorage.setItem("ns_prefs", JSON.stringify(prefs)); draw(); }
+function myrTint(v){ if(SUP.tint) return; prefs.s_tint = v; localStorage.setItem("ns_prefs", JSON.stringify(prefs)); draw(); }
+function myrView(){ if(!MYR) return ""; const tint = supTint();
+  return `<div class="myr" onclick="if(event.target===this)myReading(false)" role="dialog" aria-modal="true" aria-label="My reading"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Aa My reading</h2><button class="back" style="position:static" onclick="myReading(false)">Done</button></div>
+    <p class="sub" style="text-align:left;margin:0">Choose what helps you read.${Object.keys(SUP).length ? " Your teacher has switched some on for you." : ""}</p>
+    <div style="margin-top:14px;font-weight:900;color:var(--navy)">Background colour${SUP.tint ? " · set by your teacher" : ""}</div>
+    <div class="sw" role="group" aria-label="Background colour">${MYR_TINTS.map(([v, l, c]) => `<button class="${tint === v ? "on" : ""}" style="background:${c}" aria-label="${l}" aria-pressed="${tint === v}" ${SUP.tint ? "disabled" : ""} onclick="myrTint('${v}')"></button>`).join("")}</div>
+    ${MYR_OPTS.map(([k, l, d]) => `<button class="opt ${supv(k) ? "on" : ""}" aria-pressed="${supv(k)}" onclick="myrToggle('${k}')"><span>${l}<small>${SUP[k] ? "Set by your teacher" : d}</small></span><span class="tk">${supv(k) ? "✅" : "⬜"}</span></button>`).join("")}
+  </div></div>`; }
 /* Picture prompts: scenes.js chooses the picture for each scene. */
 function scenePic(key, cls){ return sceneSVG(key, cls); }
 const aBand = b => /^[AEIOU]/.test(bandName(b)) ? "an" : "a";
@@ -204,6 +290,7 @@ async function loadMe(){
     db.from("ns_grammar_set").select("topic, set_at").eq("class_id", me.class_id)]);
   gRes = (gr && gr.data) || []; gSet = ((gs && gs.data) || []).filter(x => GQ_BY_ID[x.topic]);
   try{ const g = await db.rpc("ns_my_groups"); myGroups = !g.error && Array.isArray(g.data) ? g.data : []; }catch(e){ myGroups = []; }
+  try{ const sp = await db.rpc("ns_my_support"); SUP = !sp.error && sp.data && typeof sp.data === "object" ? sp.data : {}; }catch(e){ SUP = {}; }
   await loadMyWriting(); await loadMyPapers(); ns = a.data || { band: 0, retest: true }; reads = b.data || []; myTests = c.data || []; testsTaken = myTests.filter(t => t.kind === "test").length; myWin = w && !w.error ? w.data || null : null;
 }
 async function bye(){ if(!confirm("Leave Nestory?")) return; await db.rpc("student_logout"); me = null; ns = null; go("code"); }
@@ -217,15 +304,15 @@ const SCREENS = {
     <button class="btn" id="go" style="margin-top:14px" onclick="codeLogin($('#cc').value)">Let's go ➜</button><p class="msg" role="alert" aria-live="polite"></p></div></div>`,
   home: homeView, papers: papersView, paper: paperView, workshop: workshopView, write: writeView, mywriting: myWritingView, wpiece: pieceView, grammar: grammarView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, intro: introView, assess: assessView, early: earlyView, test: testView, read: readView, check: checkView, result: resultView
 };
-function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)(); }
+function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)() + myrView(); afterDraw(); }
 
 function bandPath(b){ return `<div class="path" aria-label="My reading journey">${BANDS.slice(1).map(x => `<span class="${x[0] === b ? "on" : x[0] < b ? "done" : ""}" style="background:${x[2]}" title="${x[1]}"></span>`).join("")}</div>`; }
 function homeView(){
   const b = ns.band, needTest = ns.retest || !b, here = TEXTS.filter(t => t.band === b), doneIds = reads.filter(r => r.band === b).map(r => r.text_id);
-  return `<div class="head"><img src="bird.png" alt=""><div><div class="hi">Hello,</div><h1>${esc(me.first_name)}'s reading nest</h1></div><button class="back" onclick="bye()">👋 Bye</button></div><div class="body">
+  return `<div class="head"><img src="bird.png" alt=""><div><div class="hi">Hello,</div><h1>${esc(me.first_name)}'s reading nest</h1></div><button class="back" onclick="bye()">👋 Bye</button></div><div class="body"><div style="display:flex;justify-content:flex-end;margin:-4px 0 10px"><button class="mic" style="margin:0" onclick="myReading(true)">Aa My reading</button></div>
     ${myWin && myWin.kind === "band" && b ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:54px">📝</div><h2 class="big">It's reading check time!</h2><p class="sub">${esc(myWin.title || "Your reading check")} is open. Read a new text and answer the questions.</p><button class="btn green" onclick="startAssess()">Start my reading check ➜</button></div>` : ""}
     ${(needTest || ageWin()) ? `<div class="card center"><div style="font-size:54px">🗺️</div><h2 class="big">${ageWin() ? esc(ageWin().title || "Reading quest time!") : b ? "Time for a new reading quest!" : "Your reading quest"}</h2><p class="sub">Read some sentences and short stories. Nestory will find the books that are just right for you. Take your time; there's no rush.</p><button class="btn green" onclick="EX={a:null,b:null};go('intro');speak(INTRO_SAY)">Start my reading quest ➜</button></div>` : ""}
-    ${b ? `<div class="card"><div class="bandcard"><div class="dot" style="background:${bandColour(b)}"></div><div><small>I'm ${aBand(b)}</small><b>${bandName(b)} reader</b><small>${reads.length} ${reads.length === 1 ? "reading" : "readings"} done</small></div></div>${bandPath(b)}</div>` : ""}
+    ${b ? `<div class="card"><div class="bandcard"><div class="dot" style="background:${bandColour(b)}"></div><div><small>I'm ${aBand(b)}</small><b>${bandName(b)} reader</b><small>${reads.length} ${reads.length === 1 ? "reading" : "readings"} done</small></div></div>${bandPath(b)}${(() => { const n = TEXTS.filter(t => t.band === b).length, d = new Set(reads.filter(r => r.band === b).map(r => r.text_id)).size; return n ? `<div class="bandprog"><small>${d} of ${n} ${bandName(b)} readings</small><div class="prog"><i style="width:${Math.round(d / n * 100)}%"></i></div></div>` : ""; })()}</div>` : ""}
     ${b && !needTest ? teacherTasksCard() : ""}
     ${b && !needTest ? journeyCard() : ""}
     ${b === 20 && !needTest ? `<div class="card center" style="background:#F3F6FA"><div style="font-size:40px">💎</div><h2 class="big">You've reached the top band!</h2><p class="sub">Diamond is the highest band in Nestory. Every book here is a challenge worth taking.</p></div>` : ""}
@@ -301,7 +388,7 @@ function startAssess(){
 }
 function assessView(){
   const t = A.item, early = ns.band <= 4, fs = early ? Math.max(prefs.size, 28) : prefs.size;
-  const tools = `<div class="tools">${early ? `<button onclick="speak(A.item.title + '. ' + A.item.text.join(' '))">🔊 Read to me</button><button onclick="speechSynthesis.cancel()">⏹ Stop</button>` : ""}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))" aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
+  const tools = `<div class="tools">${early ? `<button onclick="speak(A.item.title + '. ' + A.item.text.join(' '))">🔊 Read to me</button><button onclick="stopRead()">⏹ Stop</button>` : ""}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))" aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
   const textHTML = sz => `<div class="reader ${prefs.easy || early ? "easy" : ""}" style="font-size:${sz}px">${t.text.map(p => ns.band === 1 ? `<div class="pagepic">${esc(p)}</div>` : `<p>${esc(p)}</p>`).join("")}</div>`;
   if(A.step === "intro") return head(esc(A.win.title || "Reading check"), "Reading check", "home") + `<div class="body"><div class="card center"><div style="font-size:56px">📝</div><h2 class="big">It's reading check time!</h2>
       <p class="sub">You will read a new ${esc((t.type || "text").toLowerCase())} and answer some questions. You won't see if you're right: just do your best. It helps your teacher know what to teach you next.</p>
@@ -397,7 +484,7 @@ async function finishEarly(){
 }
 async function finishEarlyCheck(){
   const score = Math.round(E.yes / E.items.length * 100); go("load");
-  const { data } = await db.rpc("ns_save_check", { p_score: score, p_answers: E.answers });
+  supLog("check", "band check"); const { data } = await db.rpc("ns_save_check", { p_score: score, p_answers: E.answers });
   await loadMe(); R = { kind: "check", up: data && data.up, score }; go("result");
 }
 
@@ -440,6 +527,7 @@ function answerB(k){
   go("test");
 }
 async function finishTest(){
+  supLog("test", "reading test");
   const pB = Math.round(T.bRight / T.B.q.length * 100), near = Math.abs(T.pb - Math.max(5, T.bandA)) <= 2;
   let band = Math.max(T.pre ? 5 : 4, T.bandA);
   if(near && pB < 50 && band > 4) band--;
@@ -505,16 +593,23 @@ function marked(p, t, showSpots){
 }
 function wordTip(w){ const m = RD.t.vocab[w]; document.querySelectorAll(".tip").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "tip"; d.textContent = `${w}: ${m}`; document.body.appendChild(d); speak(`${w}. ${m}`); setTimeout(() => d.remove(), 4000); }
 function setPref(k, v){ prefs[k] = v; localStorage.setItem("ns_prefs", JSON.stringify(prefs)); draw(); }
-function readAloud(){ speak(RD.t.title + ". " + RD.t.text.join(" ")); }
+function readAloud(){ if(supv("highlight")) return readHL(); if(supv("chunk") && RD.t.text.length > 1 && RD.t.band > 1) return speak(RD.t.text[RD.part || 0]); speak(RD.t.title + ". " + RD.t.text.join(" ")); }
 function readView(){
-  const t = RD.t, tools = `<div class="tools">${t.band === 1 ? "" : `<button onclick="readAloud()">🔊 Read to me</button><button onclick="speechSynthesis.cancel()">⏹ Stop</button>`}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))" aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
+  const t = RD.t, tools = `<div class="tools">${t.band === 1 ? "" : `<button onclick="readAloud()">🔊 Read to me</button><button onclick="stopRead()">⏹ Stop</button>`}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))" aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button><button onclick="myReading(true)">Aa My reading</button></div>${supv("ruler") ? `<div class="rulnav"><span class="sub" style="margin:0">📏 Ruler:</span><button onclick="rulMove(-1)" aria-label="Move the ruler up a line">▲</button><button onclick="rulMove(1)" aria-label="Move the ruler down a line">▼</button><span class="sub" style="margin:0">or tap a line</span></div>` : ""}`;
   const early = t.band <= 4, fs = early ? Math.max(prefs.size, 28) : prefs.size;
-  if(RD.step === "read") return head(esc(t.title), `${bandName(t.band)} band · ${esc(t.type)}`) + `<div class="body">${early ? `<div class="adult"><b>👩‍🏫 Read this book with an adult.</b> ${t.band === 1 ? "Talk about each picture together. What is happening? What might happen next?" : "Point to each word as you read it."}</div>` : ""}<div class="card">${tools}<div class="reader ${prefs.easy || early ? "easy" : ""}" style="font-size:${fs}px">${t.text.map(p => t.band === 1 ? `<div class="pagepic">${esc(p)}</div><hr style="border:0;border-top:1px dashed var(--line);margin:8px 0">` : `<p>${marked(p, t)}</p>`).join("")}</div>
-      ${Object.keys(t.vocab || {}).length ? `<p class="sub" style="text-align:left">💡 Tap a dotted word to hear what it means.</p>` : ""}<button class="btn green" onclick="RD.step='q';go('read')">I've finished reading ➜</button></div>${objBox([...objTextCodes(t).reading, ...objTextCodes(t).grammar], "🎯 What I'm learning in this story")}</div>`;
+  const VK = Object.keys(t.vocab || {});
+  if(RD.step === "read" && supv("keywords") && VK.length && !RD.kwDone) return head(esc(t.title), `${bandName(t.band)} band · ${esc(t.type)}`) + `<div class="body"><div class="card"><h2 style="margin-bottom:4px">🔑 Words to know</h2><p class="sub" style="text-align:left;margin:0">You will meet these words in the story. Tap 🔊 to hear them.</p>
+      <div class="kw">${VK.map(w => `<div><b>${esc(w)}</b><span>${esc(t.vocab[w])}</span><button class="say" onclick="speak(${esc(JSON.stringify(w + ". " + t.vocab[w]))})" aria-label="Hear ${esc(w)}">🔊</button></div>`).join("")}</div>
+      <button class="btn green" onclick="RD.kwDone=true;go('read')">Start reading ➜</button></div></div>`;
+  const chunk = RD.step === "read" && supv("chunk") && t.band > 1 && t.text.length > 1, part = Math.min(RD.part || 0, t.text.length - 1), last = !chunk || part === t.text.length - 1;
+  const shown = chunk ? [t.text[part]] : t.text;
+  const pnav = chunk ? `<div class="partnav"><button onclick="RD.part=${part - 1};go('read')" ${part === 0 ? "disabled" : ""}>◀ Back</button><span>Part ${part + 1} of ${t.text.length}</span></div>` : "";
+  if(RD.step === "read") return head(esc(t.title), `${bandName(t.band)} band · ${esc(t.type)}`) + `<div class="body">${early ? `<div class="adult"><b>👩‍🏫 Read this book with an adult.</b> ${t.band === 1 ? "Talk about each picture together. What is happening? What might happen next?" : "Point to each word as you read it."}</div>` : ""}<div class="card">${tools}${pnav}<div class="reader ${prefs.easy || early ? "easy" : ""}" style="font-size:${fs}px">${shown.map(p => t.band === 1 ? `<div class="pagepic">${esc(p)}</div><hr style="border:0;border-top:1px dashed var(--line);margin:8px 0">` : `<p>${marked(p, t)}</p>`).join("")}</div>
+      ${VK.length ? `<p class="sub" style="text-align:left">💡 Tap a dotted word to hear what it means.</p>` : ""}${last ? `<button class="btn green" onclick="RD.step='q';go('read')">I've finished reading ➜</button>` : `<button class="btn green" onclick="RD.part=${part + 1};go('read')">Next part ▶</button>`}</div>${objBox([...objTextCodes(t).reading, ...objTextCodes(t).grammar], "🎯 What I'm learning in this story")}</div>`;
   if(RD.step === "q"){
     const q = t.questions[RD.qi]; if(!RD.order) RD.order = shuffle(q[1].map((o, k) => k));
     return head(esc(t.title), "Think about what you read") + `<div class="body"><div class="prog"><i style="width:${RD.qi / t.questions.length * 100}%"></i></div>
-      <div class="card q"><div class="row"><div class="lbl">Question ${RD.qi + 1} of ${t.questions.length}</div><button class="speak" onclick="speak(${esc(JSON.stringify(q[0]))})">🔊</button></div><h2>${esc(q[0])}</h2>
+      <div class="card q"><div class="row"><div class="lbl">Question ${RD.qi + 1} of ${t.questions.length}</div><button class="speak" onclick="speak(${esc(JSON.stringify(q[0]))})" aria-label="Read the question to me">🔊</button></div><h2 data-say="${esc(q[0])}">${esc(q[0])}</h2>
       <div class="opts">${RD.order.map((k, i) => `<button class="${RD.picked !== null ? (k === q[2] ? "right" : i === RD.picked ? "wrong" : "") : ""}" ${RD.picked !== null ? "disabled" : ""} onclick="pickQ(${i})">${esc(q[1][k])}${t.band <= 4 ? `<span class="say" onclick="event.stopPropagation();speak(${esc(JSON.stringify(q[1][k].replace(/[^\w\s'.,!?-]/g, "").trim()))})">🔊</span>` : ""}</button>`).join("")}</div>
       ${RD.picked !== null ? `<button class="btn" style="margin-top:14px" onclick="nextQ()">Next ➜</button>` : ""}</div>
       <details class="card"><summary style="font-weight:900;color:var(--navy);cursor:pointer">📖 Look at the text again</summary><div class="reader ${prefs.easy ? "easy" : ""}" style="font-size:${Math.max(17, prefs.size - 3)}px;margin-top:10px">${t.text.map(p => `<p>${marked(p, t)}</p>`).join("")}</div></details></div>`;
@@ -584,7 +679,7 @@ function gIntroView(){
 function gQuizView(){
   const it = GQ.items[GQ.i], p = GQ.picked;
   return head(esc(GQ.t.title), `Question ${GQ.i + 1} of ${GQ.items.length}`, "grammar") + `<div class="body"><div class="prog"><i style="width:${GQ.i / GQ.items.length * 100}%"></i></div>
-    <div class="card q"><div style="display:flex;gap:10px;align-items:flex-start"><h2 style="flex:1">${esc(it.q)}</h2><button class="speak" onclick='speak(${JSON.stringify(it.q.replace(/_+/g, "blank"))})' aria-label="Read this to me">🔊</button></div>
+    <div class="card q"><div style="display:flex;gap:10px;align-items:flex-start"><h2 style="flex:1" data-say="${esc(it.q.replace(/_+/g, "blank"))}">${esc(it.q)}</h2><button class="speak" onclick='speak(${JSON.stringify(it.q.replace(/_+/g, "blank"))})' aria-label="Read this to me">🔊</button></div>
     <div class="opts">${it.order.map((k, i) => `<button class="${p == null ? "" : k === 0 ? "right" : i === p ? "wrong" : ""}" ${p == null ? `onclick="gPick(${i})"` : "disabled"}>${esc(it.opts[k])}</button>`).join("")}</div>
     ${p != null ? `<p class="sub" style="margin-top:12px;font-weight:900;color:${it.order[p] === 0 ? "var(--gink)" : "#9A4022"}">${it.order[p] === 0 ? "✅ That's right!" : `Not quite. The answer is: ${esc(it.opts[0])}`}</p><button class="btn green" style="margin-top:6px" onclick="gNext()">${GQ.i + 1 < GQ.items.length ? "Next ➜" : "See my score ➜"}</button>` : ""}</div></div>`;
 }
@@ -627,7 +722,7 @@ async function pickC(i){
   const it = CK.items[CK.i], ok = CK.order[i] === it.a; if(ok) CK.right++; CK.answers.push({ i: CK.i, ok }); CK.i++; CK.order = null;
   if(CK.i < CK.items.length) return go("check");
   const score = Math.round(CK.right / CK.items.length * 100);
-  const { data } = await db.rpc("ns_save_check", { p_score: score, p_answers: CK.answers });
+  supLog("check", "band check"); const { data } = await db.rpc("ns_save_check", { p_score: score, p_answers: CK.answers });
   await loadMe(); R = { kind: "check", up: data && data.up, score }; go("result");
 }
 
@@ -668,13 +763,14 @@ function papersView(){
     <button class="btn ghost" onclick="go('home')">Back home</button></div>`;
 }
 function startPaper(id, mode){
-  const p = PAPER_BY[id]; if(mode === "test" && !confirm(`This is a timed test. You will have ${p.mins} minutes. Ready?`)) return;
+  const p = PAPER_BY[id]; if(mode === "test" && !confirm(`This is a timed test. You will have ${ppMins(p)} minutes. Ready?`)) return;
   PP = { p, mode, ti: 0, ans: {}, chk: {}, start: Date.now(), done: false, ord: {} };
   p.texts.forEach((t, ti) => t.qs.forEach((q, qi) => { if(q.t === "mcq") PP.ord[ti + "-" + qi] = shuffle(q.o.map((o, k) => k)); if(q.t === "order") PP.ord[ti + "-" + qi] = shuffle(q.items.map((o, k) => k)); }));
   clearInterval(PPT); if(mode === "test") PPT = setInterval(() => { const el = $("#pptime"); const left = ppLeft(); if(el) el.textContent = ppFmt(left); if(left <= 0){ clearInterval(PPT); toast("⏰ Time is up!"); finishPaper(); } }, 1000);
   go("paper");
 }
-const ppLeft = () => PP.p.mins * 60 - Math.floor((Date.now() - PP.start) / 1000);
+const ppMins = p => Math.round(p.mins * (1 + (Number(SUP.extra) || 0) / 100));
+const ppLeft = () => ppMins(PP.p) * 60 - Math.floor((Date.now() - PP.start) / 1000);
 const ppFmt = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 const ppNorm = s => String(s || "").toLowerCase().replace(/[“”"'‘’.,!?;:()–-]/g, " ").replace(/\s+/g, " ").trim();
 function ppMark(q, a, key){
@@ -714,7 +810,7 @@ function paperView(){
     <button class="btn ghost" onclick="if(confirm('Leave this paper? Your answers will not be saved.')){clearInterval(PPT);PP=null;go('papers')}">Leave</button></div>`;
 }
 async function finishPaper(){
-  if(!PP || PP.done) return; clearInterval(PPT); PP.done = true;
+  if(!PP || PP.done) return; clearInterval(PPT); PP.done = true; if(PP.mode === "test") supLog("paper", PP.p.title || PP.p.id, true);
   const p = PP.p; let score = 0, maxAuto = 0, maxW = 0, sent = 0; const answers = [];
   for(const [ti, t] of p.texts.entries()) for(const [qi, q] of t.qs.entries()){
     const key = ti + "-" + qi, a = PP.ans[key];
@@ -748,7 +844,8 @@ function workshopView(){
   if(WS.genre && !list.includes(WS.genre)) WS.genre = null;
   let h = head("🖋️ Writing workshop", "Learn it, practise it, write it") + `<div class="body">
     <div class="card wsbar"><label>My class<select onchange="WS.y=+this.value;WS.genre=null;WS.gq=null;draw()">${[0, 1, 2, 3, 4, 5, 6].map(k => `<option value="${k}" ${k === WS.y ? "selected" : ""}>${esc(yearLabel(k))}${k === my ? " ⭐" : ""}</option>`).join("")}</select></label>
-      <div class="wssec"><button class="${WS.sec === "genre" ? "on" : ""}" onclick="WS.sec='genre';draw()">📝 Kinds of writing</button><button class="${WS.sec === "pic" ? "on" : ""}" onclick="WS.sec='pic';draw()">🖼️ Picture prompts</button></div></div>`;
+      <div class="wssec"><button class="${WS.sec === "genre" ? "on" : ""}" onclick="WS.sec='genre';draw()">📝 Kinds of writing</button><button class="${WS.sec === "pic" ? "on" : ""}" onclick="WS.sec='pic';draw()">🖼️ Picture prompts</button><button class="${WS.sec === "nf" ? "on" : ""}" onclick="WS.sec='nf';draw()">📰 Non-fiction</button></div></div>`;
+  if(WS.sec === "nf") return h + `<p class="sub" style="text-align:left">${esc(NF_INTRO)}</p><div class="scgrid">${NF.map(x => `<button class="scbtn" onclick="openWrite(nfTask('${x.key}',WS.y))">${nfPic(x.key, "scthumb")}<small class="nfkind">${x.n}. ${esc(x.kind)}</small><b>${x.icon} ${esc(x.title)}</b>${(() => { const r = myW.find(w => w.ref === "nf:" + x.key + ":" + WS.y); return r ? `<span class="wst ${r.status}">${r.status === "marked" ? "✅ Marked" : r.status === "submitted" ? "📮 Handed in" : "📝 Draft"}</span>` : ""; })()}</button>`).join("")}</div><button class="btn ghost" onclick="go('home')">Back home</button></div>`;
   if(WS.sec === "pic") return h + `<p class="sub" style="text-align:left">Choose a picture. Look closely, imagine you are there, then write!</p><div class="scgrid">${SCENES.map(s => `<button class="scbtn" onclick="openWrite(sceneTask('${s.key}',WS.y))">${scenePic(s.key, "scthumb")}<b>${s.icon} ${esc(s.name)}</b>${(() => { const r = myW.find(x => x.ref === "pic:" + s.key + ":" + WS.y); return r ? `<span class="wst ${r.status}">${r.status === "marked" ? "✅ Marked" : r.status === "submitted" ? "📮 Handed in" : "📝 Draft"}</span>` : ""; })()}</button>`).join("")}</div><button class="btn ghost" onclick="go('home')">Back home</button></div>`;
   h += `<div class="card"><label class="wlab" style="margin-top:0">What do you want to write?</label><select class="wsgenre" onchange="WS.genre=this.value||null;WS.tab='how';WS.gq=null;draw()"><option value="">Choose a kind of writing…</option>${list.map(g => `<option value="${g}" ${g === WS.genre ? "selected" : ""}>${GENRES[g].icon} ${esc(GENRES[g].name)}</option>`).join("")}</select>
     ${WS.genre ? "" : `<div class="wsgrid">${list.map(g => `<button onclick="WS.genre='${g}';WS.tab='how';WS.gq=null;draw()"><span>${GENRES[g].icon}</span>${esc(GENRES[g].name)}</button>`).join("")}</div>`}</div>`;
@@ -823,13 +920,14 @@ function openWrite(task, seed){
 function writeTaskFromRow(r){ if(r.kind === "unit" && WU_BY_ID[r.ref]) return unitTask(WU_BY_ID[r.ref]);
   let m; if(r.kind === "unit" && (m = String(r.ref).match(/^pic:(\w+):(\d)$/)) && SC_BY[m[1]]) return sceneTask(m[1], +m[2]);
   if(r.kind === "unit" && (m = String(r.ref).match(/^g:(\w+):(\d)$/)) && GW[m[1]]) return gwTask(m[1], +m[2]);
+  if(r.kind === "unit" && (m = String(r.ref).match(/^nf:(\w+):(\d)$/)) && NF_BY[m[1]]) return nfTask(m[1], +m[2]);
   return { kind: r.kind, ref: r.ref, band: r.band, title: r.title, prompt: r.prompt, plan: (r.plan || []).map(p => p.q), check: (r.checklist || []).map(c => c.c), target: wTarget(r.band || 5) }; }
 function wSync(){ document.querySelectorAll("[data-wp]").forEach(el => W.plan[+el.dataset.wp] = el.value); const b = $("#wb"); if(b) W.body = b.value; }
 function writeView(){
   const T = W.task, early = (T.band || 5) <= 4, n = wWords(W.body), pct = Math.min(100, Math.round(n / T.target * 100));
   const steps = T.model ? [["model", "1 · Read"], ["plan", "2 · Plan"], ["write", "3 · Write"], ["check", "4 · Check"]] : [["plan", "1 · Plan"], ["write", "2 · Write"], ["check", "3 · Check"]];
   let h = head(esc(T.title), early ? "Write with an adult" : "Plan, write, check") + `<div class="body"><div class="wsteps">${steps.map(([k, l]) => `<button class="${W.step === k ? "on" : ""}" onclick="wSync();W.step='${k}';draw()">${l}</button>`).join("")}</div>
-    <div class="card wtask">${T.scene ? scenePic(T.scene, "scbig") : ""}<b>Your task</b><p>${esc(T.prompt)}</p>${early ? `<p class="sub" style="text-align:left;margin:4px 0 0">👩‍🏫 Say your sentence out loud first. An adult can help you write it.</p>` : `<p class="sub" style="text-align:left;margin:4px 0 0">🎯 Aim for about ${T.target} words.</p>`}</div>`;
+    <div class="card wtask">${T.scene ? scenePic(T.scene, "scbig") : T.nf ? nfPic(T.nf, "scbig") : ""}<b>Your task</b><p>${esc(T.prompt)}</p>${early ? `<p class="sub" style="text-align:left;margin:4px 0 0">👩‍🏫 Say your sentence out loud first. An adult can help you write it.</p>` : `<p class="sub" style="text-align:left;margin:4px 0 0">🎯 Aim for about ${T.target} words.</p>`}</div>`;
   if(W.step === "model") h += `<div class="card"><div class="lbl">📖 Read like a writer</div><h2 style="margin:6px 0 10px">${esc(T.model.title)}</h2><div class="reader wmodel ${prefs.easy || early ? "easy" : ""}" style="font-size:${prefs.size}px">${T.model.text.map(p => `<p>${esc(p)}</p>`).join("")}</div>
       <button class="btn ghost" style="margin-top:8px" onclick="speak(${esc(JSON.stringify(T.model.title + ". " + T.model.text.join(" ")))})">🔊 Read it to me</button></div>
       <div class="card wnotice"><h2 style="margin-bottom:8px">🔍 What did the writer do?</h2>${T.model.notice.map(n => `<div>⭐ ${esc(n)}</div>`).join("")}<p class="sub" style="text-align:left;margin-top:10px">Try to do the same in your writing!</p>
@@ -838,7 +936,7 @@ function writeView(){
       ${T.plan.map((q, i) => `<label class="wlab">${esc(q)}</label><input class="winput wide" data-wp="${i}" value="${esc(W.plan[i] || "")}" oninput="W.plan[${i}]=this.value">`).join("")}
       <button class="btn green" style="margin-top:14px" onclick="wSync();W.step='write';draw()">Start writing ➜</button></div>`;
   if(W.step === "write") h += `${W.plan.some(x => x) ? `<div class="card wplanmini"><b>My plan</b>${T.plan.map((q, i) => W.plan[i] ? `<div><span>${esc(q)}</span> ${esc(W.plan[i])}</div>` : "").join("")}</div>` : ""}
-      <div class="card"><textarea class="wbox big" id="wb" rows="${early ? 4 : 14}" placeholder="Start writing here…" oninput="W.body=this.value;wCount()">${esc(W.body)}</textarea>
+      <div class="card"><textarea class="wbox big" id="wb" rows="${early ? 4 : 14}" placeholder="Start writing here…" oninput="W.body=this.value;wCount()">${esc(W.body)}</textarea>${supv("dictate") ? micHTML() : ""}
       ${T.groups ? wbGroups(T, "write") : T.bank ? `<div class="wbank"><span>💡 Word bank:</span>${T.bank.map((w, i) => `<button onclick="wInsert(${esc(JSON.stringify(w))})">${T.bankPics ? `<span class="wpic sm">${(T.bankPics[i].match(/^\S+/) || [""])[0]}</span>` : ""}${esc(w)}</button>`).join("")}</div>` : ""}<div class="wcount"><span id="wn">${n} words</span><div class="prog"><i id="wpb" style="width:${pct}%"></i></div></div>
       <div class="row" style="gap:10px;margin-top:12px"><button class="btn ghost" onclick="wSave(false)">💾 Save my draft</button><button class="btn green" onclick="wSync();W.step='check';draw()">Check my writing ➜</button></div></div>`;
   if(W.step === "check") h += `<div class="card"><h2 style="margin-bottom:6px">✅ Check your writing</h2><p class="sub" style="text-align:left">Read your writing again. Tick each one when you have done it.</p>
@@ -847,6 +945,18 @@ function writeView(){
       <div class="row" style="gap:10px;margin-top:14px"><button class="btn ghost" onclick="W.step='write';draw()">✏️ Improve my writing</button><button class="btn green" onclick="wSave(true)">📮 Hand in to my teacher</button></div></div>`;
   return h + `<button class="btn ghost" onclick="wSync();wSave(false,true)">Save and go home</button></div>`;
 }
+function micHTML(){ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return `<p class="sub" style="text-align:left;margin-top:8px">🎤 Speak to write: tap the microphone on the iPad keyboard and say your sentence.</p>`;
+  return `<button class="mic ${REC ? "on" : ""}" onclick="micToggle()" aria-pressed="${!!REC}">${REC ? "⏹ Stop listening" : "🎤 Speak to write"}</button><p class="sub" style="text-align:left;margin-top:6px">${REC ? "I'm listening… say your sentence." : "Tap, then say your sentence. Read it back and fix anything that's wrong."}</p>`; }
+function micToggle(){ const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if(!SR) return;
+  if(REC){ try{ REC.stop(); }catch(e){} REC = null; wSync && wSync(); draw(); return; }
+  const r = new SR(); r.lang = "en-GB"; r.interimResults = false; r.continuous = true;
+  r.onresult = e => { let add = ""; for(let i = e.resultIndex; i < e.results.length; i++) if(e.results[i].isFinal) add += e.results[i][0].transcript;
+    add = add.trim(); if(!add) return; add = add.charAt(0).toUpperCase() + add.slice(1); if(!/[.!?]$/.test(add)) add += ".";
+    W.body = (W.body && !/\s$/.test(W.body) ? W.body + " " : (W.body || "")) + add; const ta = $("#wb"); if(ta){ ta.value = W.body; } if(typeof wCount === "function") wCount(); };
+  r.onerror = () => { REC = null; toast("The microphone isn't available. Try the 🎤 on the keyboard."); draw(); };
+  r.onend = () => { if(REC === r){ REC = null; draw(); } };
+  try{ r.start(); REC = r; draw(); }catch(e){ REC = null; } }
 /* ---------- 📝 planning sheet for picture prompts: colourful boxes, word bank in groups, print ---------- */
 let WPF = 0;
 const PS_COL = ["#FDECC8", "#E6F2FC", "#E2F1E8", "#F3E5F7", "#FFE1DA"];
