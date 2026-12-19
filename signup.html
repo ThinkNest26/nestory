@@ -47,8 +47,8 @@
     <h1 style="font-size:32px">Start your free 7-day trial</h1>
     <p class="muted">Everything is unlocked. No card needed.</p>
     <div class="plans" id="plans">
-      <label data-p="single"><input type="radio" name="plan" value="single"><b>One child</b><small>$9.95 a month or $79 a year</small></label>
-      <label data-p="family"><input type="radio" name="plan" value="family"><b>Family</b><small>Up to 4 children · $15.95 a month or $129 a year</small></label>
+      <label data-p="single"><input type="radio" name="plan" value="single"><b>One child</b><small id="pS">$9.95 a month or $79 a year</small></label>
+      <label data-p="family"><input type="radio" name="plan" value="family"><b>Family</b><small>Up to 4 children · <span id="pF">$15.95 a month or $129 a year</span></small></label>
     </div>
     <form id="f" novalidate>
       <div class="row"><div><label for="fam">Family name</label><input type="text" id="fam" maxlength="80" placeholder="e.g. The Ahmed family" autocomplete="family-name"></div>
@@ -76,6 +76,18 @@
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[<>&"]/g, c => ({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
 let sb = null; try{ sb = window.supabase.createClient("https://zmncqutjtgwxlvrdgwiq.supabase.co", "sb_publishable_blNQT3mGUzNadaRARkRpew_dq-tmD4J", { auth: { storageKey: "nestory-teacher" } }); }catch(e){}
 let PLAN = (new URLSearchParams(location.search).get("plan") || "family").toLowerCase(); if(!["single","family"].includes(PLAN)) PLAN = "family";
+/* show prices in the currency chosen on the plans page (same prices as the landing page) */
+(function(){
+  const C = { USD:{sym:'$',im:9.95,iy:79,fm:15.95,fy:129}, AED:{im:37,iy:290,fm:59,fy:475}, QAR:{im:36,iy:290,fm:58,fy:470}, SAR:{im:37,iy:295,fm:60,fy:485}, KWD:{im:3.1,iy:24.5,fm:5,fy:40},
+    OMR:{im:3.8,iy:30.5,fm:6.1,fy:49.5}, BHD:{im:3.7,iy:29.5,fm:6,fy:48.5}, EGP:{im:540,iy:4300,fm:870,fy:7000}, GBP:{sym:'£',im:7.99,iy:61.99,fm:11.99,fy:99.99} };
+  let c = (new URLSearchParams(location.search).get("cur") || "").toUpperCase();
+  if(!C[c]){ try{ c = localStorage.getItem("ns-cur") || ""; }catch(e){ c = ""; } }
+  if(!C[c] || c === "USD") return;
+  const d = C[c], m = v => d.sym ? d.sym + v.toLocaleString("en-US") : c + " " + v.toLocaleString("en-US");
+  const s = document.getElementById("pS"), f = document.getElementById("pF");
+  if(s) s.textContent = m(d.im) + " a month or " + m(d.iy) + " a year";
+  if(f) f.textContent = m(d.fm) + " a month or " + m(d.fy) + " a year";
+})();
 function setPlan(p){ PLAN = p;
   document.querySelectorAll("#plans label").forEach(l => { const on = l.dataset.p === p; l.classList.toggle("on", on); l.querySelector("input").checked = on; });
   $("#gets").innerHTML = ["The reading-age test, so you know your child's starting point", "All 20 book bands of levelled texts, read in order", "Audio and a tap-a-word helper", "Grammar quizzes for Years 1 to 6", "Writing tasks after reading", "A reading code and QR card for each child", p === "family" ? "Up to 4 children on one account" : "1 child"].map(x => `<li>${x}</li>`).join("");
