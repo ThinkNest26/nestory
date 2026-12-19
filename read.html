@@ -18,9 +18,9 @@
 <script src="papers.js"></script>
 <script src="objectives.js"></script>
 <style>
-  :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue:#5FB3F2;--blue2:#1670B5;--sky:#E6F2FC;--sky2:#F5F9FD;--green:#E2F1E8;--green2:#8FC9A8;--gink:#2D6248;--muted:#6B7689;--line:#D6E7F5}
+  :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue:#5FB3F2;--blue2:#1670B5;--sky:#E6F2FC;--sky2:#F5F9FD;--green:#E2F1E8;--green2:#8FC9A8;--gink:#2D6248;--muted:#5A6679;--line:#D6E7F5}
   *{box-sizing:border-box;margin:0;padding:0}
-  .ttasks{display:grid;gap:8px;margin-top:12px}.ttask{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #F1DDA8;border-radius:14px;padding:10px 14px;font-size:17px;color:var(--ink);cursor:pointer;width:100%}.ttask small{display:block;font-size:13px;color:var(--muted);font-weight:700}.ttask .ti{font-size:24px}.ttask.done{opacity:.65;border-color:var(--line)}
+  .ttasks{display:grid;gap:8px;margin-top:12px}.ttask{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #F1DDA8;border-radius:14px;padding:10px 14px;font-size:17px;color:var(--ink);cursor:pointer;width:100%}.ttask small{display:block;font-size:13px;color:var(--muted);font-weight:700}.ttask .ti{font-size:24px}.ttask.done{border-color:var(--line);background:#F7F9FB}
   .obox{margin-top:12px}.obox summary{font-weight:900;color:var(--navy);cursor:pointer}.obox ul{margin:10px 0 0 18px;font-size:15px;line-height:1.45}.obox li{margin:6px 0}.obox .ocode{font-size:12px;color:var(--navy);background:var(--sky);border-radius:6px;padding:1px 6px;margin-right:4px;white-space:nowrap}
   body{font-family:"Nunito",system-ui,sans-serif;color:var(--ink);background:#F7F9FB;min-height:100vh;-webkit-tap-highlight-color:transparent}
   button{font-family:inherit;border:0;cursor:pointer;background:none;color:inherit}
@@ -30,7 +30,7 @@
   .head img{width:64px}
   .head .hi{font-weight:800;color:var(--muted);font-size:14px}
   .head h1{font-size:26px;line-height:1.1}
-  .head .back{position:absolute;top:16px;right:16px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;color:var(--navy)}
+  .head .back{position:absolute;top:16px;right:16px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;color:var(--navy);min-height:44px;min-width:44px}
   .body{padding:18px 16px}
   .card{background:#fff;border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(11,42,91,.08)}
   .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:18px;padding:16px;font-weight:900;font-size:19px;background:#C8DBF1;color:#1F3D63}
@@ -62,10 +62,12 @@
   .reader{font-family:"Nunito",sans-serif;font-size:21px;line-height:1.75;font-weight:600}
   .reader.easy{font-family:"Atkinson Hyperlegible",sans-serif;letter-spacing:.03em;word-spacing:.12em;line-height:1.9}
   .reader p{margin-bottom:16px}
-  .reader .w{border-bottom:3px dotted var(--blue);cursor:pointer}
+  .reader @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+[tabindex="-1"]:focus{outline:none}
+.w{border:0;cursor:pointer;background:none;padding:0;margin:0;font:inherit;line-height:inherit;color:inherit;border-radius:0;vertical-align:baseline;text-decoration:underline dotted var(--blue);text-decoration-thickness:3px;text-underline-offset:5px}
   .reader mark{background:#E1ECFA;border-bottom:3px solid var(--blue2);border-radius:4px;padding:0 2px;color:inherit}
   .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-  .tools button{background:var(--sky);color:var(--navy);border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px}
+  .tools button{background:var(--sky);color:var(--navy);border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;min-height:44px;min-width:44px}
   .tools button.on{background:var(--blue2);color:#fff}
   .tip{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:16px;padding:12px 18px;font-weight:800;max-width:90vw;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.2)}
   .q h2{font-size:23px;margin-bottom:14px;line-height:1.3}
@@ -93,7 +95,7 @@
   .adult b{color:#8A5A12}
   .marks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .marks button{border-radius:18px;padding:18px;font-size:22px;font-weight:900}
-  .say{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--sky);margin-left:8px;font-size:16px;vertical-align:middle}
+  .say{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--sky);margin-left:8px;font-size:16px;vertical-align:middle}
   .pagepic{font-size:64px;text-align:center;letter-spacing:6px;margin:6px 0 4px}
   .loading{display:grid;place-items:center;min-height:100vh}.loading img{width:110px;animation:bob 1.2s infinite}@keyframes bob{50%{transform:translateY(-8px)}}
   .wsteps{display:flex;gap:8px;margin-bottom:12px}.wsteps button{flex:1;padding:10px;border-radius:14px;background:#fff;border:2px solid var(--line);font-weight:900;color:var(--muted)}.wsteps button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -137,7 +139,7 @@
 </style>
 </head>
 <body>
-<div class="wrap" id="app"><div class="loading"><img src="bird.png" alt="Loading"></div></div>
+<div class="wrap" id="app" role="main"><div class="loading"><img src="bird.png" alt="Loading"></div></div>
 <div class="toast" id="toast"></div>
 <script>
 /* ===== CONFIG: the shared ThinkNest Supabase project (public values) ===== */
@@ -169,7 +171,8 @@ function speak(text){ try{ speechSynthesis.cancel(); if(!VOICE) pickVoice(); con
 /* Picture prompts: scenes.js chooses the picture for each scene. */
 function scenePic(key, cls){ return sceneSVG(key, cls); }
 const aBand = b => /^[AEIOU]/.test(bandName(b)) ? "an" : "a";
-function go(s){ screen = s; draw(); window.scrollTo(0, 0); }
+function go(s){ screen = s; draw(); window.scrollTo(0, 0);
+  const h = document.querySelector("#app h1, #app h2"); if(h){ h.setAttribute("tabindex", "-1"); try{ h.focus({ preventScroll: true }); }catch(e){} } }
 const head = (title, hi, back = "home") => `<div class="head"><img src="bird.png" alt=""><div><div class="hi">${hi}</div><h1>${title}</h1></div>${back ? `<button class="back" onclick="go('${back}')">‹ Back</button>` : ""}</div>`;
 
 /* ---------- start and sign in ---------- */
@@ -209,7 +212,7 @@ async function bye(){ if(!confirm("Leave Nestory?")) return; await db.rpc("stude
 const SCREENS = {
   load: () => `<div class="loading"><img src="bird.png" alt="Loading"></div>`,
   code: () => `<div class="body" style="padding-top:40px"><div class="center"><img src="logo.png" alt="Nestory" style="width:210px"></div>
-    <div class="card"><h2 class="big">What's your reading code?</h2><p class="sub">It's on your Nestory card. Or point the iPad camera at the QR code on your card.</p>
+    <div class="card"><h1 class="big">What's your reading code?</h1><p class="sub">It's on your Nestory card. Or point the iPad camera at the QR code on your card.</p>
     <input class="code" id="cc" aria-label="Reading code" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TIGER-4782" onkeydown="if(event.key==='Enter')$('#go').click()">
     <button class="btn" id="go" style="margin-top:14px" onclick="codeLogin($('#cc').value)">Let's go ➜</button><p class="msg" role="alert" aria-live="polite"></p></div></div>`,
   home: homeView, papers: papersView, paper: paperView, workshop: workshopView, write: writeView, mywriting: myWritingView, wpiece: pieceView, grammar: grammarView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, intro: introView, assess: assessView, early: earlyView, test: testView, read: readView, check: checkView, result: resultView
@@ -253,7 +256,7 @@ const INTRO_SAY = "Now you will take your reading quest. It helps your teacher f
 const EXA = { s: "The bird built a ___ in the tree.", opts: ["nest", "shoe", "car"], a: 0 };
 const EXB = { text: "Sam has a red kite. He takes it to the park. The wind lifts it up high into the sky.", q: "Where does Sam take his kite?", opts: ["to the park", "to school", "to the beach"], a: 0 };
 function exPick(part, i){ EX[part] = i; speak((part === "a" ? EXA : EXB).a === i ? "That's right!" : "Not quite. Have another look."); draw(); }
-function exOpts(part, X){ return `<div class="opts">${X.opts.map((o, i) => `<button class="${EX[part] === i ? (i === X.a ? "right" : "wrong") : ""}" onclick="exPick('${part}', ${i})">${esc(o)}</button>`).join("")}</div>
+function exOpts(part, X){ return `<div class="opts">${X.opts.map((o, i) => `<button class="${EX[part] === i ? (i === X.a ? "right" : "wrong") : ""}" onclick="exPick('${part}', ${i})">${esc(o)}</button>`).join("")}</div>${EX[part] != null ? `<p class="sub" role="status" style="margin-top:10px;font-weight:900;color:${EX[part] === X.a ? "var(--gink)" : "#9A4022"}">${EX[part] === X.a ? "✅ That's right!" : "Not quite. Have another look."}</p>` : ""}
   ${EX[part] !== null ? `<p class="sub" style="margin:10px 0 0;color:${EX[part] === X.a ? "var(--gink)" : "#B4532A"}">${EX[part] === X.a ? "✓ That's right!" : "Not quite. Try again!"}</p>` : ""}`; }
 function introView(){
   const again = testsTaken > 0;
@@ -298,7 +301,7 @@ function startAssess(){
 }
 function assessView(){
   const t = A.item, early = ns.band <= 4, fs = early ? Math.max(prefs.size, 28) : prefs.size;
-  const tools = `<div class="tools">${early ? `<button onclick="speak(A.item.title + '. ' + A.item.text.join(' '))">🔊 Read to me</button><button onclick="speechSynthesis.cancel()">⏹ Stop</button>` : ""}<button onclick="setPref('size',Math.max(16,prefs.size-2))">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
+  const tools = `<div class="tools">${early ? `<button onclick="speak(A.item.title + '. ' + A.item.text.join(' '))">🔊 Read to me</button><button onclick="speechSynthesis.cancel()">⏹ Stop</button>` : ""}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2)) aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
   const textHTML = sz => `<div class="reader ${prefs.easy || early ? "easy" : ""}" style="font-size:${sz}px">${t.text.map(p => ns.band === 1 ? `<div class="pagepic">${esc(p)}</div>` : `<p>${esc(p)}</p>`).join("")}</div>`;
   if(A.step === "intro") return head(esc(A.win.title || "Reading check"), "Reading check", "home") + `<div class="body"><div class="card center"><div style="font-size:56px">📝</div><h2 class="big">It's reading check time!</h2>
       <p class="sub">You will read a new ${esc((t.type || "text").toLowerCase())} and answer some questions. You won't see if you're right: just do your best. It helps your teacher know what to teach you next.</p>
@@ -497,14 +500,14 @@ function marked(p, t, showSpots){
     const re = new RegExp(t.grammar.spots.map(esc).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
     h = h.replace(re, m => `<mark>${m}</mark>`);
   }
-  Object.keys(t.vocab || {}).forEach(w => { h = h.replace(new RegExp(`\\b(${w})\\b(?![^<]*>)`, "i"), `<span class="w" onclick="wordTip('${w}')">$1</span>`); });
+  Object.keys(t.vocab || {}).forEach(w => { h = h.replace(new RegExp(`\\b(${w})\\b(?![^<]*>)`, "i"), `<button type="button" class="w" aria-label="$1: what does it mean?" onclick="wordTip('${w}')">$1</button>`); });
   return h;
 }
 function wordTip(w){ const m = RD.t.vocab[w]; document.querySelectorAll(".tip").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "tip"; d.textContent = `${w}: ${m}`; document.body.appendChild(d); speak(`${w}. ${m}`); setTimeout(() => d.remove(), 4000); }
 function setPref(k, v){ prefs[k] = v; localStorage.setItem("ns_prefs", JSON.stringify(prefs)); draw(); }
 function readAloud(){ speak(RD.t.title + ". " + RD.t.text.join(" ")); }
 function readView(){
-  const t = RD.t, tools = `<div class="tools">${t.band === 1 ? "" : `<button onclick="readAloud()">🔊 Read to me</button><button onclick="speechSynthesis.cancel()">⏹ Stop</button>`}<button onclick="setPref('size',Math.max(16,prefs.size-2))">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
+  const t = RD.t, tools = `<div class="tools">${t.band === 1 ? "" : `<button onclick="readAloud()">🔊 Read to me</button><button onclick="speechSynthesis.cancel()">⏹ Stop</button>`}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2)) aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
   const early = t.band <= 4, fs = early ? Math.max(prefs.size, 28) : prefs.size;
   if(RD.step === "read") return head(esc(t.title), `${bandName(t.band)} band · ${esc(t.type)}`) + `<div class="body">${early ? `<div class="adult"><b>👩‍🏫 Read this book with an adult.</b> ${t.band === 1 ? "Talk about each picture together. What is happening? What might happen next?" : "Point to each word as you read it."}</div>` : ""}<div class="card">${tools}<div class="reader ${prefs.easy || early ? "easy" : ""}" style="font-size:${fs}px">${t.text.map(p => t.band === 1 ? `<div class="pagepic">${esc(p)}</div><hr style="border:0;border-top:1px dashed var(--line);margin:8px 0">` : `<p>${marked(p, t)}</p>`).join("")}</div>
       ${Object.keys(t.vocab || {}).length ? `<p class="sub" style="text-align:left">💡 Tap a dotted word to hear what it means.</p>` : ""}<button class="btn green" onclick="RD.step='q';go('read')">I've finished reading ➜</button></div>${objBox([...objTextCodes(t).reading, ...objTextCodes(t).grammar], "🎯 What I'm learning in this story")}</div>`;
