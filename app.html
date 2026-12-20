@@ -1748,11 +1748,11 @@ function schoolGroupsCard(K, ws){
   if(!S.schInfo) return `<div class="card"><div class="lbl">Reading progress by group</div><p class="hint">Loading…</p></div>`;
   if(S.schInfo.error) return `<div class="card"><div class="lbl">Reading progress by group</div><p class="hint">Needs a quick database update first.</p></div>`;
   const I = id => S.schInfo[id] || {}, has = f => K.filter(k => f(I(k.id))), noInfo = K.filter(k => !Object.keys(I(k.id)).length).length;
-  const rows = [["All pupils", K], ["Boys", has(i => i.gender === "boy")], ["Girls", has(i => i.gender === "girl")], ["Emirati", has(i => i.emirati)], ["Non-Emirati", has(i => !i.emirati)], ["EAL", has(i => i.eal)], ["Not EAL", has(i => !i.eal)], ["SEND / People of determination", has(i => i.send)], ["More able", has(i => i.able)]];
+  const rows = [["All pupils", K], ["Boys", has(i => i.gender === "boy")], ["Girls", has(i => i.gender === "girl")], ["Emirati", has(i => i.emirati)], ["Non-Emirati", has(i => Object.keys(i).length && !i.emirati)], ["EAL", has(i => i.eal)], ["Not EAL", has(i => Object.keys(i).length && !i.eal)], ["SEND / People of determination", has(i => i.send)], ["More able", has(i => i.able)]];
   return `<div class="card tablecard"><div class="tablehead"><div><div class="lbl" style="margin:0">Reading progress by group · for inspection</div><p class="hint" style="margin-top:3px">Compare each group with the whole school. Teachers set the groups in My class → Children and codes.${noInfo ? ` ${noInfo} ${noInfo === 1 ? "pupil has" : "pupils have"} no groups set yet.` : ""}</p></div><button class="btn small soft" onclick="exportGroups()">Export CSV</button></div>
     <div class="tablewrap"><table class="trk dt">${trackerHead(ws, "Group", "Expected band")}${rows.filter(([, L], i) => i === 0 || L.length).map(([n, L]) => groupTrackRow(n, "", L, ws)).join("")}</table></div></div>`; }
 function exportGroups(){ const K = schoolKids(), I = id => (S.schInfo || {})[id] || {};
-  const G = [["All pupils", () => true], ["Boys", i => i.gender === "boy"], ["Girls", i => i.gender === "girl"], ["Emirati", i => i.emirati], ["Non-Emirati", i => !i.emirati], ["EAL", i => i.eal], ["Not EAL", i => !i.eal], ["SEND / People of determination", i => i.send], ["More able", i => i.able]];
+  const G = [["All pupils", () => true], ["Boys", i => i.gender === "boy"], ["Girls", i => i.gender === "girl"], ["Emirati", i => i.emirati], ["Non-Emirati", i => Object.keys(i).length && !i.emirati], ["EAL", i => i.eal], ["Not EAL", i => Object.keys(i).length && !i.eal], ["SEND / People of determination", i => i.send], ["More able", i => i.able]];
   const lines = [["Group", "Pupils", "Tested", "Average reading age at baseline (months)", "Average reading age now (months)", "Average progress (months)", "Average gap to actual age (months)", "% at or above expected band"]];
   G.forEach(([n, f]) => { const L = K.filter(k => f(I(k.id))), T = L.filter(c => c.start), E = T.filter(c => c.exp), gp = T.filter(c => c.gap != null);
     if(!L.length) return; lines.push([n, L.length, T.length, T.length ? avgOf(T.map(c => c.start.ra)) : "", T.length ? avgOf(T.map(c => c.now.ra)) : "", T.length ? avgOf(T.map(c => c.grew)) : "", gp.length ? avgOf(gp.map(c => c.gap)) : "", E.length ? Math.round(E.filter(c => c.band >= c.exp).length / E.length * 100) : ""]); });
@@ -1764,7 +1764,7 @@ function schoolPlansCard(K){
   const head = `<div class="tablehead"><div><div class="lbl" style="margin:0">Reading plans across the school</div><p class="hint" style="margin-top:3px">For the inclusion lead: every active plan, its review date and how the last review went. Teachers open the plan from the child's profile.</p></div></div>`;
   if(!S.schPlans) return `<div class="card tablecard">${head}<p class="hint" style="padding:0 16px 16px">Loading…</p></div>`;
   if(S.schPlans.error) return `<div class="card tablecard">${head}<p class="hint" style="padding:0 16px 16px">Needs a quick database update first.</p></div>`;
-  const act = S.schPlans.filter(x => x.status === "active"), closed = S.schPlans.filter(x => x.status === "closed"), kid = id => K.find(k => k.id === id), today = todayISO();
+  const act = S.schPlans.filter(x => x.status === "active"), closed = S.schPlans.filter(x => x.status === "closed"), kid = id => K.find(k => k.id === id), today = locISO(Date.now());
   const lastRev = pl => { const r = (pl.reviews || []).slice(-1)[0]; if(!r) return `<span class="mut">Not reviewed yet</span>`; const v = Object.values(r.res || {}); return `${fmtDate(r.d)} · ${v.filter(x => x === "met").length} met, ${v.filter(x => x === "partly").length} partly, ${v.filter(x => x === "not").length} not yet`; };
   const due = act.filter(x => x.plan.review && x.plan.review <= today).length;
   return `<div class="card tablecard">${head}
@@ -1833,14 +1833,15 @@ async function loadPlans(id){ S.plans = []; S.planMissing = false;
   try{ const { data, error } = await db.rpc("ns_plan_class", { p_class: id }); if(error){ S.planMissing = /ns_plan_class/.test(error.message || "") || error.code === "PGRST202"; return; } S.plans = Array.isArray(data) ? data : []; }catch(e){ S.planMissing = true; } }
 const planOf = id => (S.plans || []).find(x => x.student_id === id && x.status === "active");
 const plansOf = id => (S.plans || []).filter(x => x.student_id === id);
-const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
-const planDue = P => P && P.plan.review && P.plan.review <= todayISO();
-function planAnswers(id, start){ return S.reads.filter(r => r.student_id === id && String(r.created_at).slice(0, 10) >= start).flatMap(r => (r.answers || []).filter(a => (a.part === "q" || a.part === "d") && a.skill)); }
+const locISO = d => { const x = new Date(d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+const addDays = (d, n) => { const x = new Date(String(d).length === 10 ? d + "T12:00:00" : d); x.setDate(x.getDate() + n); return locISO(x); };
+const planDue = P => P && P.plan.review && P.plan.review <= locISO(Date.now());
+function planAnswers(id, start){ return S.reads.filter(r => r.student_id === id && locISO(r.created_at) >= start).flatMap(r => (r.answers || []).filter(a => (a.part === "q" || a.part === "d") && a.skill)); }
 function tgtProgress(id, P, t){
   const start = P.plan.start || "2000-01-01", r = reader(id);
   if(t.type === "skill"){ const A = planAnswers(id, start).filter(a => a.skill === t.skill), n = A.length, ok = A.filter(a => a.ok).length, pct = n ? Math.round(ok / n * 100) : null, need = t.n || 10;
     return { pct: n ? Math.min(100, Math.round((pct / t.goal) * 100 * Math.min(1, n / need))) : 0, done: n >= need && pct >= t.goal, line: n ? `${pct}% correct over ${n} ${n === 1 ? "question" : "questions"} so far (goal ${t.goal}% over at least ${need})` : `No ${SKILL_NAMES[t.skill] || t.skill} questions answered yet` }; }
-  if(t.type === "texts"){ const d = new Set(S.reads.filter(x => x.student_id === id && String(x.created_at).slice(0, 10) >= start).map(x => x.text_id)).size;
+  if(t.type === "texts"){ const d = new Set(S.reads.filter(x => x.student_id === id && locISO(x.created_at) >= start).map(x => x.text_id)).size;
     return { pct: Math.min(100, Math.round(d / t.n * 100)), done: d >= t.n, line: `${d} of ${t.n} texts read since the plan started` }; }
   if(t.type === "band"){ const from = (P.plan.snapshot && P.plan.snapshot.band) || r.band, span = Math.max(1, t.band - from);
     return { pct: Math.max(0, Math.min(100, Math.round((r.band - from) / span * 100))), done: r.band >= t.band, line: `Now ${bandName(r.band)} · target ${bandName(t.band)}` }; }
@@ -1867,7 +1868,7 @@ function planSuggest(id){
 }
 function planNew(id){
   if(S.planMissing){ S.error = "Reading plans need a quick database update first."; return render(); }
-  const k = S.kids.find(x => x.id === id), cc = classChild(k), r = reader(id), n0 = nowOf(id), t = todayISO();
+  const k = S.kids.find(x => x.id === id), cc = classChild(k), r = reader(id), n0 = nowOf(id), t = locISO(Date.now());
   const prof = (cc.an && cc.an.profile) || {}, weakest = Object.entries(prof).filter(([s]) => s !== "grammar" && SKILL_NAMES[s]).sort((a, b) => a[1] - b[1])[0];
   S.pw = { id: null, kid: id, step: 1, msg: "", plan: { start: t, review: addDays(t, 42), snapshot: { band: r.band, ra: n0 ? n0.ra : null, gap: gapNow(id), skills: prof, at: t },
     targets: [], pathway: "usual", skill: weakest ? weakest[0] : "inference", strategies: "", who: "", often: "", sessions: [], reviews: [] } };
@@ -1901,7 +1902,7 @@ function pwView(){
       ${t.type === "skill" ? `<div class="row" style="gap:10px;margin-top:8px"><label style="margin:0">Goal %</label><input type="number" data-pt="goal" data-i="${i}" value="${t.goal}" min="10" max="100" style="width:90px"><label style="margin:0">at least</label><input type="number" data-pt="n" data-i="${i}" value="${t.n}" min="3" max="60" style="width:90px"><span class="hint">questions</span></div>` : ""}
       ${t.type === "texts" ? `<div class="row" style="gap:10px;margin-top:8px"><label style="margin:0">Number of texts</label><input type="number" data-pt="n" data-i="${i}" value="${t.n}" min="1" max="60" style="width:90px"></div>` : ""}</div>`).join("") : `<p class="hint" style="margin-top:10px">No targets yet.</p>`}
     ${W.msg ? `<div class="err" role="alert" style="margin-top:10px">${esc(W.msg)}</div>` : ""}
-    <div class="spfoot"><button class="btn" onclick="pwGo(3)">Next: pathway ➜</button>${W.id ? "" : `<button class="btn soft" onclick="pwGo(1)">◀ Back</button>`}<button class="link" onclick="S.pw=null;render()">Cancel</button></div>`; }
+    <div class="spfoot"><button class="btn" onclick="pwGo(3)">Next: pathway ➜</button><button class="btn soft" onclick="pwGo(1)">◀ Back</button><button class="link" onclick="S.pw=null;render()">Cancel</button></div>`; }
   if(W.step === 3) b = `<h2>Pathway and support</h2><p class="hint" style="margin-bottom:10px">How ${esc(k.first_name)}'s reading journey works during the plan. Band moves follow the usual rules.</p>
     ${PATHS.map(([v, n, d]) => `<label class="pathopt ${P.pathway === v ? "on" : ""}"><input type="radio" name="pwpath" ${P.pathway === v ? "checked" : ""} onchange="pwSync();pwSet('pathway','${v}')"><span><b>${n}</b><small>${d}</small>${v === "skill" && P.pathway === "skill" ? `<select style="margin-top:8px;max-width:280px" onchange="pwSync();pwSet('skill',this.value)">${["vocabulary", "retrieval", "inference", "sequencing", "prediction", "summarising", "structure", "language"].map(x => `<option value="${x}" ${P.skill === x ? "selected" : ""}>${SKILL_NAMES[x]}</option>`).join("")}</select>` : ""}</span></label>`).join("")}
     <label style="margin-top:12px">Who supports ${esc(k.first_name)}</label><input data-pf="who" value="${esc(P.who || "")}" maxlength="120" placeholder="for example: Class teacher and TA">
@@ -1954,16 +1955,16 @@ function pvView(){
   </div></div>`;
 }
 function planReview(pid){ const P = S.plans.find(x => x.id === pid); if(!P) return; const res = {}; (P.plan.targets || []).forEach(t => { if(tgtProgress(P.student_id, P, t).done) res[t.id] = "met"; });
-  S.pv = { id: pid, review: { res, notes: "", next: "continue", date: addDays(todayISO(), 42) } }; render(); }
+  S.pv = { id: pid, review: { res, notes: "", next: "continue", date: addDays(locISO(Date.now()), 42) } }; render(); }
 async function planReviewSave(){ const V = S.pv, R = V.review, P = S.plans.find(x => x.id === V.id); const pl = JSON.parse(JSON.stringify(P.plan));
   if((pl.targets || []).some(t => !R.res[t.id])){ V.msg = "Choose a result for every target."; return render(); }
   const b = $("#pvsave"); if(b){ b.disabled = true; b.textContent = "Saving…"; }
-  pl.targets.forEach(t => t.result = R.res[t.id]); pl.reviews = (pl.reviews || []).concat([{ d: todayISO(), res: R.res, notes: R.notes || "", next: R.next, date: R.next === "continue" ? R.date : null }]);
+  pl.targets.forEach(t => t.result = R.res[t.id]); pl.reviews = (pl.reviews || []).concat([{ d: locISO(Date.now()), res: R.res, notes: R.notes || "", next: R.next, date: R.next === "continue" ? R.date : null }]);
   if(R.next === "continue") pl.review = R.date;
   const m = await planWrite(P.id, P.student_id, R.next === "close" ? "closed" : "active", pl); if(m){ V.msg = m; return render(); }
   S.pv = R.next === "close" ? null : { id: P.id }; toast(R.next === "close" ? "Plan closed ✓" : "Review saved ✓"); render(); }
 async function planSession(){ const V = S.pv, P = S.plans.find(x => x.id === V.id), el = $("#pvsess"), pl = JSON.parse(JSON.stringify(P.plan));
-  pl.sessions = (pl.sessions || []).concat([{ d: todayISO(), note: el ? el.value.trim() : "" }]);
+  pl.sessions = (pl.sessions || []).concat([{ d: locISO(Date.now()), note: el ? el.value.trim() : "" }]);
   const m = await planWrite(P.id, P.student_id, "active", pl); if(m){ V.msg = m; return render(); } toast("Session logged ✓"); render(); }
 function kidModal(){
   const k = S.kids.find(x => x.id === S.kid); if(!k) return "";
