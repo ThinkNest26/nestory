@@ -277,7 +277,7 @@ async function start(){
 async function codeLogin(code){
   code = String(code || "").trim(); if(!code){ const m = $(".msg"); if(m) m.textContent = "Type the code from your card first."; const i = $("#cc"); if(i) i.focus(); return; }
   const { data, error } = await db.rpc("ns_code_login", { p_code: code });
-  if(!error && data && data.ok){ const r = await db.rpc("me_student"); me = r.data; await loadMe(); go("home"); speak("Hello " + me.first_name + "!"); return; }
+  if(!error && data && data.ok){ const r = await db.rpc("me_student"); me = r.data; await loadMe(); go("home"); return; }
   go("code"); $("#cc").value = code.toUpperCase();
   const why = (data && data.reason) || "";
   $(".msg").textContent = why === "locked" ? "Too many tries. Please ask your teacher for help." : why === "busy" ? "Please wait a minute and try again." : "I can't find that code. Check your card or ask your teacher.";
@@ -311,7 +311,7 @@ function homeView(){
   const b = ns.band, needTest = ns.retest || !b, here = TEXTS.filter(t => t.band === b), doneIds = reads.filter(r => r.band === b).map(r => r.text_id);
   return `<div class="head"><img src="bird.png" alt=""><div><div class="hi">Hello,</div><h1>${esc(me.first_name)}'s reading nest</h1></div><button class="back" onclick="bye()">👋 Bye</button></div><div class="body"><div style="display:flex;justify-content:flex-end;margin:-4px 0 10px"><button class="mic" style="margin:0" onclick="myReading(true)">Aa My reading</button></div>
     ${myWin && myWin.kind === "band" && b ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:54px">📝</div><h2 class="big">It's reading check time!</h2><p class="sub">${esc(myWin.title || "Your reading check")} is open. Read a new text and answer the questions.</p><button class="btn green" onclick="startAssess()">Start my reading check ➜</button></div>` : ""}
-    ${(needTest || ageWin()) ? `<div class="card center"><div style="font-size:54px">🗺️</div><h2 class="big">${ageWin() ? esc(ageWin().title || "Reading quest time!") : b ? "Time for a new reading quest!" : "Your reading quest"}</h2><p class="sub">Read some sentences and short stories. Nestory will find the books that are just right for you. Take your time; there's no rush.</p><button class="btn green" onclick="EX={a:null,b:null};go('intro');speak(INTRO_SAY)">Start my reading quest ➜</button></div>` : ""}
+    ${(needTest || ageWin()) ? `<div class="card center"><div style="font-size:54px">🗺️</div><h2 class="big">${ageWin() ? esc(ageWin().title || "Reading quest time!") : b ? "Time for a new reading quest!" : "Your reading quest"}</h2><p class="sub">Read some sentences and short stories. Nestory will find the books that are just right for you. Take your time; there's no rush.</p><button class="btn green" onclick="EX={a:null,b:null};go('intro')">Start my reading quest ➜</button></div>` : ""}
     ${b ? `<div class="card"><div class="bandcard"><div class="dot" style="background:${bandColour(b)}"></div><div><small>I'm ${aBand(b)}</small><b>${bandName(b)} reader</b><small>${reads.length} ${reads.length === 1 ? "reading" : "readings"} done</small></div></div>${bandPath(b)}${(() => { const n = TEXTS.filter(t => t.band === b).length, d = new Set(reads.filter(r => r.band === b).map(r => r.text_id)).size; return n ? `<div class="bandprog"><small>${d} of ${n} ${bandName(b)} readings</small><div class="prog"><i style="width:${Math.round(d / n * 100)}%"></i></div></div>` : ""; })()}</div>` : ""}
     ${b && !needTest ? teacherTasksCard() : ""}
     ${b && !needTest ? journeyCard() : ""}
@@ -342,7 +342,7 @@ let EX = { a: null, b: null };
 const INTRO_SAY = "Now you will take your reading quest. It helps your teacher find your reading age and your colour band. First, choose the missing word. Then, read a short story and answer some questions. Try the examples first.";
 const EXA = { s: "The bird built a ___ in the tree.", opts: ["nest", "shoe", "car"], a: 0 };
 const EXB = { text: "Sam has a red kite. He takes it to the park. The wind lifts it up high into the sky.", q: "Where does Sam take his kite?", opts: ["to the park", "to school", "to the beach"], a: 0 };
-function exPick(part, i){ EX[part] = i; speak((part === "a" ? EXA : EXB).a === i ? "That's right!" : "Not quite. Have another look."); draw(); }
+function exPick(part, i){ EX[part] = i; draw(); }
 function exOpts(part, X){ return `<div class="opts">${X.opts.map((o, i) => `<button class="${EX[part] === i ? (i === X.a ? "right" : "wrong") : ""}" onclick="exPick('${part}', ${i})">${esc(o)}</button>`).join("")}</div>${EX[part] != null ? `<p class="sub" role="status" style="margin-top:10px;font-weight:900;color:${EX[part] === X.a ? "var(--gink)" : "#9A4022"}">${EX[part] === X.a ? "✅ That's right!" : "Not quite. Have another look."}</p>` : ""}
   ${EX[part] !== null ? `<p class="sub" style="margin:10px 0 0;color:${EX[part] === X.a ? "var(--gink)" : "#B4532A"}">${EX[part] === X.a ? "✓ That's right!" : "Not quite. Try again!"}</p>` : ""}`; }
 function introView(){
@@ -439,7 +439,7 @@ function startTest(){
 }
 function startMain(b, pre){
   T = { b, start: b, used: {}, r: 0, w: 0, passed: [], failed: [], answers: pre.slice(), pre: pre.length, part: "A", B: null, bi: 0, bRight: 0, skills: pre.length ? { early: [pre.filter(a => a.ok).length, pre.length] } : {}, shown: false, startAt: Date.now() };
-  go("test"); speak("Read each sentence. Choose the word that fits best.");
+  go("test");
 }
 
 /* ---------- early test and early band checks (bands 1–4): an adult listens and taps ✓ or ✗ ---------- */
@@ -683,7 +683,7 @@ function gQuizView(){
     <div class="opts">${it.order.map((k, i) => `<button class="${p == null ? "" : k === 0 ? "right" : i === p ? "wrong" : ""}" ${p == null ? `onclick="gPick(${i})"` : "disabled"}>${esc(it.opts[k])}</button>`).join("")}</div>
     ${p != null ? `<p class="sub" style="margin-top:12px;font-weight:900;color:${it.order[p] === 0 ? "var(--gink)" : "#9A4022"}">${it.order[p] === 0 ? "✅ That's right!" : `Not quite. The answer is: ${esc(it.opts[0])}`}</p><button class="btn green" style="margin-top:6px" onclick="gNext()">${GQ.i + 1 < GQ.items.length ? "Next ➜" : "See my score ➜"}</button>` : ""}</div></div>`;
 }
-function gPick(i){ const it = GQ.items[GQ.i], ok = it.order[i] === 0; GQ.picked = i; if(ok) GQ.right++; GQ.answers.push({ q: it.q, ok, chose: it.opts[it.order[i]] }); speak(ok ? "That's right!" : "Not quite."); draw(); }
+function gPick(i){ const it = GQ.items[GQ.i], ok = it.order[i] === 0; GQ.picked = i; if(ok) GQ.right++; GQ.answers.push({ q: it.q, ok, chose: it.opts[it.order[i]] }); draw(); }
 async function gNext(){
   GQ.picked = null; GQ.i++;
   if(GQ.i < GQ.items.length) return go("gquiz");
@@ -693,7 +693,6 @@ async function gNext(){
 }
 function gResultView(){
   const sc = GQ.score, wrong = GQ.answers.filter(a => !a.ok), msg = sc >= 80 ? "Brilliant! You've got this." : sc >= 60 ? "Good work. A little more practice and you'll have it." : "Keep practising. Read the Remember card again and have another go.";
-  speak(`You got ${GQ.right} out of ${GQ.items.length}. ${msg}`);
   return head("Quiz finished!", esc(GQ.t.title), "grammar") + `<div class="body"><div class="card center"><div style="font-size:54px">${sc >= 80 ? "🌟" : sc >= 60 ? "👍" : "💪"}</div>
     <h2 class="big">${GQ.right} out of ${GQ.items.length}</h2><p class="sub">${msg}</p>
     <div style="display:grid;gap:10px;margin-top:14px"><button class="btn green" onclick="gStart('${GQ.t.id}')">Try again ➜</button><button class="btn" onclick="go('grammar')">More grammar quizzes</button><button class="btn" style="background:#fff;border:2px solid var(--line)" onclick="go('home')">Back home</button></div></div>
@@ -728,20 +727,19 @@ async function pickC(i){
 
 /* ---------- results ---------- */
 function resultView(){
-  if(R.kind === "assess") { speak("Check complete. Well done!");
+  if(R.kind === "assess") {
     return head("Check complete!", "Well done") + `<div class="body"><div class="card center"><div class="confetti">✅</div><h2 class="big">Thank you, ${esc(me.first_name)}!</h2><p class="sub">Your teacher will look at your answers to plan your next steps.</p>
       <button class="btn green" onclick="go('home')">Back home ➜</button></div>${nextStepCard()}</div>`; }
-  if(R.kind === "test") { speak(`Well done! You are ${aBand(R.band)} ${bandName(R.band)} reader.`);
+  if(R.kind === "test") {
     return head("Quest complete!", "Well done") + `<div class="body"><div class="card center"><div class="confetti">🎉</div><h2 class="big">You're ${aBand(R.band)} ${bandName(R.band)} reader!</h2>
       <div class="bandcard" style="justify-content:center;margin:16px 0"><div class="dot" style="background:${bandColour(R.band)}"></div></div>
       <p class="sub">${R.early ? "Your reading journey is ready! Read with an adult." : "Your reading journey is ready, with texts that are just right for you."}</p>${bandPath(R.band)}
       <button class="btn green" style="margin-top:18px" onclick="go('home')">Start my reading journey ➜</button></div></div>`; }
-  if(R.kind === "check") { speak(R.up ? `Amazing! You moved up to ${bandName(ns.band)} band!` : "Great try! Keep reading and you'll get there.");
+  if(R.kind === "check") {
     return head(R.up ? "You moved up!" : "Great try!", "Band check") + `<div class="body"><div class="card center"><div class="confetti">${R.up ? "🌟" : "💪"}</div>
       <h2 class="big">${R.up ? `Welcome to ${bandName(ns.band)} band!` : "Keep reading, you're getting closer!"}</h2><p class="sub">${R.up ? "You have new books on your bookshelf." : "Read a few more books and you can try again."}</p>${bandPath(ns.band)}
       <button class="btn green" style="margin-top:18px" onclick="go('home')">${R.up ? "Start my new reading journey ➜" : "Back to my reading journey ➜"}</button></div></div>`; }
   const msg = R.score >= 80 ? "Brilliant reading!" : R.score >= 50 ? "Good reading!" : "You kept going. Well done!";
-  speak(msg);
   return head("Book finished!", esc(RD.t.title)) + `<div class="body"><div class="card center"><div class="confetti">📗</div><h2 class="big">${msg}</h2>
     <div class="row" style="justify-content:center;gap:26px;margin:14px 0"><div><div class="score">${R.comp}%</div><p class="sub">Understanding</p></div><div><div class="score">${R.gram}%</div><p class="sub">Grammar</p></div></div>
     ${(() => { const wt = writeTaskFor(RD.t); return `<div class="card wlike"><div style="font-size:38px">${GENRES[wt.genre].icon}</div><div style="flex:1;text-align:left"><b>Write like a writer!</b><p class="sub" style="text-align:left;margin:2px 0 0">${esc(wt.prompt)}</p></div><button class="btn" onclick="openWrite(writeTaskFor(RD.t))">✍️ Write</button></div>`; })()}
@@ -825,7 +823,7 @@ async function finishPaper(){
   await loadMyPapers(); await loadMyWriting(); PP.ti = 0; go("paper");
 }
 function paperResultView(){
-  const R = PP.res, pct = R.maxAuto ? Math.round(R.score / R.maxAuto * 100) : 0; speak(pct >= 80 ? "Brilliant reading!" : pct >= 50 ? "Good work!" : "Well done for finishing!");
+  const R = PP.res, pct = R.maxAuto ? Math.round(R.score / R.maxAuto * 100) : 0;
   return head("Paper finished!", esc(PP.p.title)) + `<div class="body"><div class="card center"><div class="confetti">${pct >= 80 ? "🏆" : pct >= 50 ? "🌟" : "💪"}</div><h2 class="big">${R.score} out of ${R.maxAuto}</h2><p class="sub">for the questions marked straight away</p>
     ${R.maxW ? `<p class="sub">📮 ${R.sent} written ${R.sent === 1 ? "answer" : "answers"} sent to your teacher. Written questions are worth ${R.maxW} more marks.</p>` : ""}${PP.mode === "test" ? `<p class="sub">⏱️ Time taken: ${ppFmt(R.secs)}</p>` : ""}
     <div class="row" style="gap:10px;justify-content:center;margin-top:10px"><button class="btn ghost" onclick="PP.review=!PP.review;draw()">${PP.review ? "Hide" : "👀 See"} my answers</button><button class="btn green" onclick="PP=null;go('papers')">Back to papers</button></div></div>
@@ -874,7 +872,7 @@ function wsGramView(d){
     <div class="opts">${it.opts.map(([o, k], i) => `<button class="${Q.picked !== null ? (k === 0 ? "right" : i === Q.picked ? "wrong" : "") : ""}" ${Q.picked !== null ? "disabled" : ""} onclick="wsPick(${i})">${esc(o)}</button>`).join("")}</div>
     ${Q.picked !== null ? `<button class="btn" style="margin-top:14px" onclick="WS.gq.i++;WS.gq.picked=null;draw()">Next ➜</button>` : ""}</div>`;
 }
-function wsPick(i){ const Q = WS.gq, ok = Q.items[Q.i].opts[i][1] === 0; Q.picked = i; if(ok) Q.right++; speak(ok ? "That's right!" : "Not quite."); draw(); }
+function wsPick(i){ const Q = WS.gq, ok = Q.items[Q.i].opts[i][1] === 0; Q.picked = i; if(ok) Q.right++; draw(); }
 
 /* ---------- ✍️ deeper questions, writing after reading, and My writing ---------- */
 let myW = [], W = null, WP = null;
@@ -897,7 +895,7 @@ function deepView(){
     `<textarea class="wbox" id="dw" rows="4" placeholder="Write your answer in full sentences…" oninput="RD.dVal=this.value">${esc(RD.dVal || "")}</textarea><p class="sub" style="text-align:left;margin:6px 0">💡 Use the text to explain your answer.</p>
      <div class="row" style="gap:10px"><button class="btn green" onclick="deepSend()">Send to my teacher ➜</button><button class="btn ghost" onclick="nextDeep()">Skip</button></div>`) + `</div>${look}</div>`;
 }
-function deepRecord(ok){ const d = RD.deep[RD.di]; RD.dDone = true; RD.dOk = ok; if(ok) RD.dRight++; RD.answers.push({ part: "d", i: RD.di, kind: d.kind, ok, skill: d.skill }); speak(ok ? "That's right!" : "Good try."); draw(); }
+function deepRecord(ok){ const d = RD.deep[RD.di]; RD.dDone = true; RD.dOk = ok; if(ok) RD.dRight++; RD.answers.push({ part: "d", i: RD.di, kind: d.kind, ok, skill: d.skill }); draw(); }
 function deepPick(i){ const d = RD.deep[RD.di]; RD.picked = i; deepRecord(RD.order[i] === d.a); }
 function deepCopy(){ const v = ($("#dc").value || "").trim(); if(!v){ toast("Type a word first"); return; } RD.dVal = v; const norm = s => s.toLowerCase().replace(/[^a-z']/g, ""); deepRecord(norm(v) === norm(RD.deep[RD.di].a)); }
 function deepOrd(k){ if(RD.dDone) return; const p = RD.ord.indexOf(k); if(p >= 0) RD.ord.splice(p, 1); else RD.ord.push(k); draw(); }
@@ -906,7 +904,7 @@ async function deepSend(){
   const d = RD.deep[RD.di], v = (RD.dVal || "").trim(); if(wWords(v) < 3){ toast("Write a little more first ✏️"); return; }
   const { data, error } = await db.rpc("ns_w_save", { p_kind: "answer", p_ref: RD.t.id + "#" + RD.di, p_band: RD.t.band, p_title: RD.t.title, p_prompt: d.q, p_plan: [], p_body: v, p_checklist: [], p_submit: true });
   if(error || !data || data.error){ toast("I couldn't send that. Try again."); return; }
-  RD.answers.push({ part: "d", i: RD.di, kind: "write", sent: true, skill: d.skill }); RD.dDone = true; speak("Sent to your teacher!"); draw();
+  RD.answers.push({ part: "d", i: RD.di, kind: "write", sent: true, skill: d.skill }); RD.dDone = true; draw();
 }
 function nextDeep(){ RD.di++; RD.picked = null; RD.order = null; RD.ord = []; RD.dDone = false; RD.dOk = null; RD.dVal = ""; if(RD.di >= RD.deep.length) RD.step = "gspot"; go("read"); }
 
@@ -976,7 +974,7 @@ function planSheet(T){
 }
 function wPlanInsert(w){
   const el = document.querySelector(`[data-wp="${WPF}"]`); if(!el) return;
-  const v = el.value; el.value = v + (v && !/[\s,]$/.test(v) ? ", " : "") + w; W.plan[WPF] = el.value; speak(w);
+  const v = el.value; el.value = v + (v && !/[\s,]$/.test(v) ? ", " : "") + w; W.plan[WPF] = el.value;
 }
 function printPlan(){
   const T = W.task, s = SC_BY[T.scene] || {}, img = new URL("scenes/" + (SC_PIC[T.scene] || "") + ".jpg", location.href).href, name = me && me.first_name ? me.first_name : "";
@@ -1009,7 +1007,7 @@ async function wSave(submit, home){
     p_plan: T.plan.map((q, i) => ({ q, a: W.plan[i] || "" })), p_body: W.body, p_checklist: T.check.map((c, i) => ({ c, ok: !!W.check[i] })), p_submit: !!submit });
   if(error || !data || data.error){ toast("I couldn't save that. Try again."); return; }
   await loadMyWriting();
-  if(submit){ speak("Well done! Your writing has gone to your teacher."); WP = { done: true, title: T.title }; return go("mywriting"); }
+  if(submit){ WP = { done: true, title: T.title }; return go("mywriting"); }
   toast("Saved ✓"); if(home) go("home");
 }
 function wMax(x){ return x.kind === "paper" ? +((String(x.prompt).match(/\((\d) marks?\)/) || [])[1] || 2) : 2; }
