@@ -39,6 +39,7 @@
 .lang{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;color:var(--navy);margin-right:10px}
 [dir=rtl] body,[dir=rtl] .main,[dir=rtl] .card{text-align:right}[dir=rtl] .list{padding-right:20px;padding-left:0}.task:first-of-type{border-top:0}
   .pos{color:#2D7A55;font-weight:800}.mut{color:#6B7280}
+.nextstep{display:flex;gap:12px;align-items:center;background:#FFF6D6;border:1px solid #F5DB8B;border-left:6px solid #FBB800;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#0A1F4D}.nextstep .nsx{flex:1;min-width:0}.nextstep small{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7A5A00}.nextstep b{font-size:16px;line-height:1.35}.nextstep .nshide{background:none;border:0;font-size:20px;line-height:1;color:#5A6679;cursor:pointer;min-width:44px;min-height:44px}.nextstep .nshide:focus-visible{outline:3px solid #1670B5;border-radius:8px}@media(max-width:560px){.nextstep{flex-wrap:wrap}.nextstep .nsx{flex-basis:calc(100% - 60px)}}
 </style>
 </head>
 <body>
@@ -144,10 +145,26 @@ function weekCard(name){
       <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><label for="hmins" class="hint" style="margin:0">Minutes each time</label><select id="hmins" style="width:auto">${[10, 15, 20, 30].map(m => `<option ${m === 15 ? "selected" : ""}>${m}</option>`).join("")}</select><span class="hint" style="margin-left:auto">${n} of the last 7 days</span></div>` : ""}</div>`; }
 function planCard(name){ if(!plan || !(plan.targets || []).length) return "";
   const T = plan.targets.filter(t => t.kid), tips = [...new Set(plan.targets.filter(t => t.type === "skill" && t.skill && typeof NEXT_STEPS !== "undefined" && NEXT_STEPS[t.skill]).map(t => NEXT_STEPS[t.skill].parent))].slice(0, 3);
-  return `<div class="card" style="border:2px solid #BFD8F2;background:#F3F8FE"><div class="lbl">Reading plan</div><p>At school, ${esc(name)} has a reading plan with extra support. ${esc(name)} is working on:</p>
+  return `<div class="card" id="plancard" style="border:2px solid #BFD8F2;background:#F3F8FE"><div class="lbl">Reading plan</div><p>At school, ${esc(name)} has a reading plan with extra support. ${esc(name)} is working on:</p>
     <ul class="list">${T.map(t => `<li>${esc(t.kid)}</li>`).join("")}</ul>
     ${tips.length ? `<div class="lbl" style="margin-top:12px">Ways to help at home</div><ul class="list">${tips.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     <p class="hint" style="margin-top:10px">Your child's teacher reviews the plan regularly and will talk to you about how it is going.</p></div>`; }
+/* next-step guide: one short message at the top, hidden for today with ✕ (comes back when the message changes) */
+function nsHidden(who, id){ try{ return localStorage.getItem("ns-next-" + who) === new Date().toDateString() + "|" + id; }catch(e){ return false; } }
+function nsHide(who, id){ try{ localStorage.setItem("ns-next-" + who, new Date().toDateString() + "|" + id); }catch(e){} const el = document.getElementById("nextstep"); if(el) el.remove(); }
+function nsScroll(sel){ const el = document.querySelector(sel); if(el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+function parentNext(name, b, tasks, done){
+  const A = LANG === "ar", today = dayISO(0), L = [];
+  if(homeOk && b && !home.some(h => String(h.d) === today)) L.push(["home" + today, A ? `هل قرأ ${name} في البيت اليوم؟ اضغط على يوم اليوم في قسم القراءة في البيت.` : `Did ${name} read at home today? Tap today in Home reading.`, A ? "القراءة في البيت" : "Home reading", "nsScroll('.days')"]);
+  const left = tasks.filter(({ it, g }) => !done(it, g.created_at)).length;
+  if(left) L.push(["task" + left, A ? `لدى ${name} مهام من المعلّم لم تُنجز بعد (${left}).` : `${name} has ${left} ${left === 1 ? "task" : "tasks"} from the teacher to do.`, A ? "عرض المهام" : "See tasks", "nsScroll('#tasks')"]);
+  if(plan && (plan.targets || []).length) L.push(["plan", A ? `اطّلع على طرق مساعدة ${name} في خطة القراءة.` : `See how you can help with ${name}'s reading plan.`, A ? "خطة القراءة" : "Reading plan", "nsScroll('#plancard')"]);
+  if(reads.length) L.push(["ask" + reads.length, A ? `اسأل ${name} عن آخر قصة قرأها.` : `Ask ${name} about the last story they read.`, A ? "هذا الأسبوع" : "This week", "nsScroll('.week')"]);
+  if(!b) L.push(["test", A ? `سيأخذ ${name} اختبار القراءة في المدرسة. بعده ستظهر قراءته هنا.` : `${name} will take the reading test at school. After that, you'll see their reading here.`, "", ""]);
+  if(!L.length) return "";
+  const [id, t, btn, act] = L[0]; if(nsHidden("p", id)) return "";
+  return `<div class="nextstep" id="nextstep"><div class="nsx"><small>${A ? "الخطوة التالية" : "Your next step"}</small><b>${esc(t)}</b></div>${btn ? `<button class="btn" style="width:auto;margin:0;padding:10px 16px" onclick="${act}">${btn}</button>` : ""}<button class="nshide" onclick="nsHide('p','${id}')" aria-label="${A ? "إخفاء اليوم" : "Hide for today"}">✕</button></div>`;
+}
 function draw(){
   document.documentElement.lang = LANG === "ar" ? "ar" : "en"; document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
   draw2(); arabise($("#app")); }
@@ -167,7 +184,7 @@ function draw2(){
   const tasks = groups.flatMap(g => (g.items || []).map(it => ({ it, g })));
   const done = (it, since) => it.kind === "grammar" ? gram.some(x => x.topic === it.id && x.created_at >= since) : reads.some(x => x.text_id === it.id && x.created_at >= since);
   $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><span class="hint">For parents</span><span class="sp"></span><button class="lang" onclick="setLang(LANG === 'ar' ? 'en' : 'ar')" aria-label="${LANG === "ar" ? "English" : "العربية"}">${LANG === "ar" ? "English" : "العربية"}</button><button class="link" onclick="signOut()">Sign out</button></div></div>
-  <div class="main"><h1 style="margin-bottom:4px">${esc(name)}'s reading</h1><p class="hint" style="margin-bottom:16px">Updated ${fmtDate(new Date())}</p>${weekCard(name)}${planCard(name)}
+  <div class="main"><h1 style="margin-bottom:4px">${esc(name)}'s reading</h1><p class="hint" style="margin-bottom:16px">Updated ${fmtDate(new Date())}</p>${parentNext(name, b, tasks, done)}${weekCard(name)}${planCard(name)}
     ${!b ? `<div class="card"><h2>The reading test is still to come</h2><p class="hint" style="margin-top:6px">${esc(name)} hasn't taken the Nestory reading test yet. Once they have, you'll see their reading age, colour band and progress here.</p></div>` : `
     <div class="kpis"><div class="kpi"><small>Colour band</small><b><span class="sw" style="background:${bandColour(b)}"></span>${bandName(b)}</b><span>${esc(BANDS[b][3])} level</span></div>
       <div class="kpi"><small>Reading age</small><b>${last ? ageWords(last.reading_age) : "—"}</b><span>${last ? "Tested " + fmtDate(last.created_at) : ""}</span></div>
@@ -178,7 +195,7 @@ function draw2(){
         <p class="hint" style="margin-top:10px">Grammar in this band: ${esc(BANDS[b][6])}</p></div>
       <div class="card"><div class="lbl">Reading skills</div>${an && Object.keys(an.profile).length ? `<div class="bars">${Object.entries(an.profile).sort((a, b2) => SKILL_ORDER.indexOf(a[0]) - SKILL_ORDER.indexOf(b2[0])).map(([s, v]) => `<div class="b"><span>${SKILL_NAMES[s] || s}</span><div class="t"><i style="width:${v}%;background:${v >= 80 ? "#8FC9A8" : v >= 60 ? "#F1C27D" : "#E6A595"}"></i></div><span>${v}%</span></div>`).join("")}</div>` : `<p class="hint">Shown after a few stories.</p>`}</div></div>
     <div class="grid2"><div class="card"><div class="lbl">How you can help at home</div><ul class="list">${[...(an ? an.next.map(n => `<b>${SKILL_NAMES[n.skill]}:</b> ${esc(n.parent)}`) : []), ...HOME_TIPS(b).map(esc)].slice(0, 4).map(x => `<li>${x}</li>`).join("")}</ul></div>
-      <div class="card"><div class="lbl">Set by the teacher</div>${tasks.length ? tasks.map(({ it, g }) => { const t = it.kind === "grammar" ? (GQ_TOPICS.find(x => x.id === it.id) || {}).title : (TEXTS.find(x => x.id === it.id) || {}).title;
+      <div class="card" id="tasks"><div class="lbl">Set by the teacher</div>${tasks.length ? tasks.map(({ it, g }) => { const t = it.kind === "grammar" ? (GQ_TOPICS.find(x => x.id === it.id) || {}).title : (TEXTS.find(x => x.id === it.id) || {}).title;
           return t ? `<div class="task"><span><b>${esc(t)}</b><br><span class="hint">${it.kind === "grammar" ? "Grammar quiz" : "Story"}${g.due ? " · by " + fmtDate(g.due) : ""}</span></span>${done(it, g.created_at) ? `<span class="pos">Done</span>` : `<span class="mut">To do</span>`}</div>` : ""; }).join("") : `<p class="hint">Nothing set at the moment.</p>`}</div></div>`}
     <p class="hint" style="text-align:center;margin-top:10px">Questions about ${esc(name)}'s reading? Please speak to their class teacher.</p></div>`;
 }

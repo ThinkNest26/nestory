@@ -166,6 +166,7 @@
   .pq{display:flex;gap:8px;align-items:center;font-weight:900;color:var(--navy);font-size:17px}.pqi{font-size:26px}.pta{width:100%;font-size:18px;line-height:1.5;padding:10px;border:0;border-radius:12px;background:#fff;font-family:inherit;resize:vertical}
   .wgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:8px}.wgroup{border-radius:14px;padding:10px 12px}.wgroup b{color:var(--navy);font-size:16px}.wgroup small{display:block;color:var(--muted);font-weight:700}.wgroup .wbank{margin-top:6px}.wgroup .wbank button{background:#fff}
   .wg-n{background:#FFF4DE}.wg-adj{background:#F3E5F7}.wg-v{background:#E2F1E8}.wg-ph{background:#E6F2FC}
+.nextstep{display:flex;gap:12px;align-items:center;background:#FFF6D6;border:1px solid #F5DB8B;border-left:6px solid #FBB800;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#0A1F4D}.nextstep .nsx{flex:1;min-width:0}.nextstep small{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7A5A00}.nextstep b{font-size:19px;line-height:1.35}.nextstep .nshide{background:none;border:0;font-size:20px;line-height:1;color:#5A6679;cursor:pointer;min-width:44px;min-height:44px}.nextstep .nshide:focus-visible{outline:3px solid #1670B5;border-radius:8px}@media(max-width:560px){.nextstep{flex-wrap:wrap}.nextstep .nsx{flex-basis:calc(100% - 60px)}}
 </style>
 </head>
 <body>
@@ -314,9 +315,28 @@ const SCREENS = {
 function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)() + myrView(); afterDraw(); }
 
 function bandPath(b){ return `<div class="path" aria-label="My reading journey">${BANDS.slice(1).map(x => `<span class="${x[0] === b ? "on" : x[0] < b ? "done" : ""}" style="background:${x[2]}" title="${x[1]}"></span>`).join("")}</div>`; }
+/* next-step guide: one short message at the top, hidden for today with ✕ (comes back when the message changes) */
+function nsHidden(who, id){ try{ return localStorage.getItem("ns-next-" + who) === new Date().toDateString() + "|" + id; }catch(e){ return false; } }
+function nsHide(who, id){ try{ localStorage.setItem("ns-next-" + who, new Date().toDateString() + "|" + id); }catch(e){} const el = document.getElementById("nextstep"); if(el) el.remove(); }
+function nsScroll(sel){ const el = document.querySelector(sel); if(el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+function kidNext(b){
+  if(!b || ns.retest || ageWin()) return "";
+  const L = [];
+  if(myWin && myWin.kind === "band") L.push(["check", "It's reading check time! Read a new text and answer the questions.", "Start", "startAssess()"]);
+  if(ns.ready_check) L.push(["band" + b, `You're ready for a band check! Do well and you move up.`, "Start", "startCheck()"]);
+  if(RRQ.requested) L.push(["rr", "Your teacher wants to hear you read aloud.", "Let's read", "rrStart()"]);
+  const T = myGroups.flatMap(g => (g.items || []).map(it => ({ it, g }))).filter(x => x.it.kind === "grammar" ? GQ_BY_ID[x.it.id] : TEXTS.some(t => t.id === x.it.id)).find(x => !myTaskDone(x.it, x.g.created_at));
+  if(T) L.push(["task" + T.it.id, `Your teacher set you ${T.it.kind === "grammar" ? "a grammar quiz" : "a story"}: ${T.it.kind === "grammar" ? GQ_BY_ID[T.it.id].title : TEXTS.find(t => t.id === T.it.id).title}.`, "Start", T.it.kind === "grammar" ? `gStart('${T.it.id}')` : `openText('${T.it.id}')`]);
+  const read = new Set(reads.filter(r => r.band === b).map(r => r.text_id)), nx = bandTexts(b).find(t => !read.has(t.id));
+  if(nx) L.push(["read" + nx.id, `Your next story is ready: ${nx.title}.`, "Read", `openText('${nx.id}')`]);
+  if(!L.length) return "";
+  const [id, t, btn, act] = L[0]; const who = "k" + (me.student_id || me.id || ""); if(nsHidden(who, id)) return "";
+  return `<div class="nextstep" id="nextstep"><div class="nsx"><small>👉 My next step</small><b>${esc(t)}</b></div><button class="speak" onclick="speak(${esc(JSON.stringify(t))})" aria-label="Read this to me">🔊</button><button class="btn green" style="width:auto;margin:0;padding:10px 16px" onclick="${act}">${btn} ➜</button><button class="nshide" onclick="nsHide('${who}','${id}')" aria-label="Hide for today">✕</button></div>`;
+}
 function homeView(){
   const b = ns.band, needTest = ns.retest || !b, here = TEXTS.filter(t => t.band === b), doneIds = reads.filter(r => r.band === b).map(r => r.text_id);
   return `<div class="head"><img src="bird.png" alt=""><div><div class="hi">Hello,</div><h1>${esc(me.first_name)}'s reading nest</h1></div><button class="back" onclick="bye()">👋 Bye</button></div><div class="body"><div style="display:flex;justify-content:flex-end;margin:-4px 0 10px"><button class="mic" style="margin:0" onclick="myReading(true)">Aa My reading</button></div>
+    ${kidNext(b)}
     ${myWin && myWin.kind === "band" && b ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:54px">📝</div><h2 class="big">It's reading check time!</h2><p class="sub">${esc(myWin.title || "Your reading check")} is open. Read a new text and answer the questions.</p><button class="btn green" onclick="startAssess()">Start my reading check ➜</button></div>` : ""}
     ${(needTest || ageWin()) ? `<div class="card center"><div style="font-size:54px">🗺️</div><h2 class="big">${ageWin() ? esc(ageWin().title || "Reading quest time!") : b ? "Time for a new reading quest!" : "Your reading quest"}</h2><p class="sub">Read some sentences and short stories. Nestory will find the books that are just right for you. Take your time; there's no rush.</p><button class="btn green" onclick="EX={a:null,b:null};go('intro')">Start my reading quest ➜</button></div>` : ""}
     ${b ? `<div class="card"><div class="bandcard"><div class="dot" style="background:${bandColour(b)}"></div><div><small>I'm ${aBand(b)}</small><b>${bandName(b)} reader</b><small>${reads.length} ${reads.length === 1 ? "reading" : "readings"} done</small></div></div>${bandPath(b)}${(() => { const n = TEXTS.filter(t => t.band === b).length, d = new Set(reads.filter(r => r.band === b).map(r => r.text_id)).size; return n ? `<div class="bandprog"><small>${d} of ${n} ${bandName(b)} readings</small><div class="prog"><i style="width:${Math.round(d / n * 100)}%"></i></div></div>` : ""; })()}${stepsHTML(b)}</div>${workingOnHTML()}${RRQ.requested ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:48px">🎤</div><h2 class="big">Read aloud for your teacher</h2><p class="sub">Your teacher would like to hear you read. It only takes a few minutes.</p><button class="btn green" onclick="rrStart()">Let's read ➜</button></div>` : ""}` : ""}
