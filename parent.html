@@ -33,7 +33,11 @@
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media (max-width:760px){.grid2{grid-template-columns:1fr}}
   ul.list{margin-left:20px;line-height:1.6}ul.list li{margin:4px 0}
   .bars .b{display:grid;grid-template-columns:140px 1fr 44px;gap:10px;align-items:center;margin-bottom:8px;font-weight:700;font-size:14px}.bars .t{height:12px;background:#EEF2F7;border-radius:8px;overflow:hidden}.bars .t i{display:block;height:100%;border-radius:8px}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.task{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #EEF2F7}.task:first-of-type{border-top:0}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.task{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #EEF2F7}
+.week{border:2px solid var(--sun);background:#FFFBEE}.ask{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;font-weight:800;color:var(--navy)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}.days button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 2px;font-weight:800;color:var(--navy);min-height:56px;font-size:13px;line-height:1.3}.days button.on{background:#E2F1E8;border-color:#2D7A55;color:#24533D}
+.lang{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;color:var(--navy);margin-right:10px}
+[dir=rtl] body,[dir=rtl] .main,[dir=rtl] .card{text-align:right}[dir=rtl] .list{padding-right:20px;padding-left:0}.task:first-of-type{border-top:0}
   .pos{color:#2D7A55;font-weight:800}.mut{color:#6B7280}
 </style>
 </head>
@@ -46,12 +50,40 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { st
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtDate = d => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
-const ageWords = m => { const y = Math.floor(m / 12), mo = m % 12; return `${y} ${y === 1 ? "year" : "years"}${mo ? ` ${mo} ${mo === 1 ? "month" : "months"}` : ""}`; };
+const ageWords = m => { const y = Math.floor(m / 12), mo = m % 12; if(typeof LANG !== "undefined" && LANG === "ar") return `${y} ${y >= 3 && y <= 10 ? "سنوات" : "سنة"}${mo ? ` و${mo} ${mo >= 3 && mo <= 10 ? "أشهر" : "شهر"}` : ""}`; return `${y} ${y === 1 ? "year" : "years"}${mo ? ` ${mo} ${mo === 1 ? "month" : "months"}` : ""}`; };
 const HOME_TIPS = b => b <= 4 ? ["Share picture books every day and talk about the pictures together.", "Practise the sounds your child is learning in school (Read Write Inc.).", "When they read to you, help them point to each word and blend the sounds."]
   : b <= 10 ? ["Listen to your child read for 10 minutes every day, and praise their effort.", "Ask questions as you read: who, what, where, when and why?", "Keep reading aloud to them too. Stories above their level build vocabulary."]
   : b <= 16 ? ["Make time for reading for pleasure every day, including comics, magazines and non-fiction.", "Talk about books: favourite characters, predictions and new words.", "Visit the library together and let them choose."]
   : ["Offer challenging and varied reading: novels, non-fiction, poetry and news.", "Discuss the writer's choices: why this word, why this ending?", "Encourage them to share their opinions about what they read and back them up."];
-let me = null, ns = null, reads = [], tests = [], groups = [], gram = [], err = "";
+let me = null, ns = null, reads = [], tests = [], groups = [], gram = [], home = [], homeOk = true, err = "";
+let LANG = (() => { try{ return localStorage.getItem("ns-parent-lang") || "en"; }catch(e){ return "en"; } })();
+function setLang(l){ LANG = l; try{ localStorage.setItem("ns-parent-lang", l); }catch(e){} draw(); }
+/* Arabic for the parent page: headings, labels, buttons and home tips (exact phrases), plus a few sentences with the child's name */
+const AR = {
+ "For parents": "لأولياء الأمور", "Sign out": "تسجيل الخروج", "Colour band": "مستوى اللون", "Reading age": "العمر القرائي", "Progress": "التقدّم", "Stories this term": "قصص هذا الفصل",
+ "Reading age over time": "العمر القرائي عبر الوقت", "Reading skills": "مهارات القراءة", "How you can help at home": "كيف تساعد في البيت", "Set by the teacher": "مهام من المعلّم",
+ "See my child's reading": "عرض قراءة طفلي", "Grammar quiz": "اختبار القواعد", "Story": "قصة", "Done": "تمّ", "To do": "لم يُنجز بعد",
+ "This week": "هذا الأسبوع", "Ask your child": "اسأل طفلك", "Home reading": "القراءة في البيت", "Tap each day your child read at home.": "اضغط على كل يوم قرأ فيه طفلك في البيت.",
+ "Minutes each time": "الدقائق في كل مرة", "Saved": "تمّ الحفظ", "No stories read this week yet.": "لم يقرأ طفلك قصصًا هذا الأسبوع بعد.",
+ "Type the reading code from your child's reading card or parent report to see how their reading is going.": "اكتب رمز القراءة الموجود على بطاقة القراءة أو تقرير ولي الأمر لترى كيف تسير قراءة طفلك.",
+ "You see the same information as your child's teacher shares in their reading report. Nothing can be changed from this page.": "ترى المعلومات نفسها التي يشاركها المعلّم في تقرير القراءة. لا يمكن تغيير أي شيء من هذه الصفحة.",
+ "The reading test is still to come": "اختبار القراءة لم يُجرَ بعد", "From": "من", "Share picture books every day and talk about the pictures together.": "شاركوا كتب الصور كل يوم وتحدّثوا عن الصور معًا.",
+ "Practise the sounds your child is learning in school (Read Write Inc.).": "تدرّبوا على الأصوات التي يتعلّمها طفلكم في المدرسة (Read Write Inc.).",
+ "When they read to you, help them point to each word and blend the sounds.": "عندما يقرأ لكم، ساعدوه على الإشارة إلى كل كلمة ودمج الأصوات.",
+ "Listen to your child read for 10 minutes every day, and praise their effort.": "استمعوا إلى طفلكم يقرأ 10 دقائق كل يوم وامدحوا جهده.",
+ "Ask questions as you read: who, what, where, when and why?": "اطرحوا أسئلة أثناء القراءة: من، ماذا، أين، متى ولماذا؟",
+ "Keep reading aloud to them too. Stories above their level build vocabulary.": "استمرّوا في القراءة لهم بصوت عالٍ أيضًا، فالقصص الأعلى من مستواهم تنمّي المفردات.",
+ "Make time for reading for pleasure every day, including comics, magazines and non-fiction.": "خصّصوا وقتًا للقراءة الممتعة كل يوم، بما فيها القصص المصوّرة والمجلات والكتب المعلوماتية.",
+ "Talk about books: favourite characters, predictions and new words.": "تحدّثوا عن الكتب: الشخصيات المفضّلة والتوقّعات والكلمات الجديدة.",
+ "Visit the library together and let them choose.": "زوروا المكتبة معًا ودعوهم يختارون.",
+ "Offer challenging and varied reading: novels, non-fiction, poetry and news.": "قدّموا قراءات متنوّعة وفيها تحدٍّ: روايات وكتب معلوماتية وشعر وأخبار.",
+ "Discuss the writer's choices: why this word, why this ending?": "ناقشوا اختيارات الكاتب: لماذا هذه الكلمة؟ ولماذا هذه النهاية؟",
+ "Encourage them to share their opinions about what they read and back them up.": "شجّعوهم على مشاركة آرائهم فيما يقرؤون ودعمها بالأدلة."
+};
+const AR_RE = [[/^(.+)'s reading$/, "قراءة $1"], [/^Updated (.+)$/, "آخر تحديث $1"], [/^What (.+) is learning now$/, "ما يتعلّمه $1 الآن"], [/^Questions about (.+)'s reading\? Please speak to their class teacher\.$/, "أسئلة عن قراءة $1؟ يرجى التحدّث مع معلّم الصف."],
+  [/^(\d+) in total$/, "$1 إجمالًا"], [/^(.+) level$/, "مستوى $1"], [/^Tested (.+)$/, "اختُبر في $1"], [/^(\d+) (stories|story) read this week$/, "$1 قصص هذا الأسبوع"], [/^(\d+) of the last 7 days$/, "$1 من آخر 7 أيام"], [/^([+-]?\d+) months?$/, "$1 شهرًا"], [/^Since the first test in (.+)$/, "منذ الاختبار الأول في $1"]];
+function arabise(root){ if(LANG !== "ar") return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; while(w.nextNode()) L.push(w.currentNode);
+  L.forEach(n => { const t = n.nodeValue.trim(); if(!t) return; if(AR[t]){ n.nodeValue = n.nodeValue.replace(t, AR[t]); return; } for(const [re, r] of AR_RE){ if(re.test(t)){ n.nodeValue = n.nodeValue.replace(t, t.replace(re, r)); return; } } }); }
 
 async function start(){
   try{
@@ -78,6 +110,7 @@ async function load(){
     db.from("ns_tests").select("kind, band, reading_age, skills, created_at").eq("student_id", me.student_id).order("created_at"),
     db.rpc("ns_my_groups"),
     db.from("ns_grammar").select("topic, score, created_at").eq("student_id", me.student_id).order("created_at")]);
+  try{ const h = await db.rpc("ns_home_mine"); homeOk = !h.error; home = !h.error && Array.isArray(h.data) ? h.data : []; }catch(e){ homeOk = false; home = []; }
   ns = a.data || { band: 0 }; reads = b.data || []; tests = c.data || []; groups = !g.error && Array.isArray(g.data) ? g.data : []; gram = q.data || [];
 }
 async function signOut(){ try{ await db.rpc("student_logout"); }catch(e){} me = null; draw(); }
@@ -93,8 +126,25 @@ function chart(ts){
       <text x="${X(new Date(t.created_at).getTime())}" y="${H - 6}" font-size="12" text-anchor="middle" fill="#6B7689">${new Date(t.created_at).toLocaleDateString("en-GB", { month: "short" })}</text>
       <text x="${X(new Date(t.created_at).getTime())}" y="${Y(t.reading_age) - 12}" font-size="12" text-anchor="middle" fill="#0A1F4D" font-weight="700">${Math.floor(t.reading_age / 12)}y ${t.reading_age % 12}m</text>`).join("")}</svg>`;
 }
+const dayISO = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+async function homeTick(d){ const on = home.some(h => String(h.d) === d), mins = +(($("#hmins") || {}).value || 15);
+  const { data, error } = await db.rpc("ns_home_add", { p_d: d, p_minutes: on ? 0 : mins, p_note: "" });
+  if(error || !data || data.error) return;
+  home = on ? home.filter(h => String(h.d) !== d) : home.concat([{ d, minutes: mins }]); draw(); }
+function weekCard(name){
+  const since = dayISO(6), wk = reads.filter(r => String(r.created_at).slice(0, 10) >= since), last = wk.length ? TEXTS.find(t => t.id === wk[wk.length - 1].text_id) : null;
+  const q = last && last.questions && last.questions[0] ? last.questions[0][0] : null, days = [6, 5, 4, 3, 2, 1, 0].map(dayISO), n = home.filter(h => days.includes(String(h.d))).length;
+  return `<div class="card week"><div class="lbl">This week</div>
+    ${wk.length ? `<p><b>${wk.length} ${wk.length === 1 ? "story" : "stories"} read this week</b></p><p class="hint">${[...new Set(wk.map(r => (TEXTS.find(t => t.id === r.text_id) || {}).title).filter(Boolean))].slice(0, 4).map(esc).join(" · ")}</p>` : `<p class="hint">No stories read this week yet.</p>`}
+    ${q ? `<div class="ask"><span class="hint">Ask your child</span><br>“${esc(q)}”<span class="hint" style="display:block;margin-top:4px">From “${esc(last.title)}”</span></div>` : ""}
+    ${homeOk ? `<div class="lbl" style="margin-top:16px">Home reading</div><p class="hint">Tap each day your child read at home.</p>
+      <div class="days">${days.map(d => { const on = home.some(h => String(h.d) === d), dt = new Date(d); return `<button class="${on ? "on" : ""}" aria-pressed="${on}" onclick="homeTick('${d}')">${dt.toLocaleDateString(LANG === "ar" ? "ar" : "en-GB", { weekday: "short" })}<br>${dt.getDate()}${on ? "<br>✓" : ""}</button>`; }).join("")}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><label for="hmins" class="hint" style="margin:0">Minutes each time</label><select id="hmins" style="width:auto">${[10, 15, 20, 30].map(m => `<option ${m === 15 ? "selected" : ""}>${m}</option>`).join("")}</select><span class="hint" style="margin-left:auto">${n} of the last 7 days</span></div>` : ""}</div>`; }
 function draw(){
-  if(!me) return $("#app").innerHTML = `<div class="login"><img src="logo.png" alt="Nestory"><div class="card"><h2 style="margin-bottom:6px">For parents</h2>
+  document.documentElement.lang = LANG === "ar" ? "ar" : "en"; document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+  draw2(); arabise($("#app")); }
+function draw2(){
+  if(!me) return $("#app").innerHTML = `<div class="login"><img src="logo.png" alt="Nestory"><div class="card"><div style="text-align:right"><button class="lang" style="margin:0" onclick="setLang(LANG === 'ar' ? 'en' : 'ar')">${LANG === "ar" ? "English" : "العربية"}</button></div><h2 style="margin-bottom:6px">For parents</h2>
       <p class="hint" style="margin-bottom:14px">Type the reading code from your child's reading card or parent report to see how their reading is going.</p>
       <input id="code" maxlength="12" placeholder="CODE" onkeydown="if(event.key==='Enter')login(this.value)" autocomplete="off">
       <button class="btn" style="width:100%;margin-top:12px" onclick="login($('#code').value)">See my child's reading</button>${err ? `<div class="err">${esc(err)}</div>` : ""}
@@ -108,8 +158,8 @@ function draw(){
     .map(t => t.replace(/^I can /, "").replace(/\bI\b/g, "they").replace(/\bmy\b/g, "their").replace(/\bme\b/g, "them").replace(/^./, c => c.toUpperCase()));
   const tasks = groups.flatMap(g => (g.items || []).map(it => ({ it, g })));
   const done = (it, since) => it.kind === "grammar" ? gram.some(x => x.topic === it.id && x.created_at >= since) : reads.some(x => x.text_id === it.id && x.created_at >= since);
-  $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><span class="hint">For parents</span><span class="sp"></span><button class="link" onclick="signOut()">Sign out</button></div></div>
-  <div class="main"><h1 style="margin-bottom:4px">${esc(name)}'s reading</h1><p class="hint" style="margin-bottom:16px">Updated ${fmtDate(new Date())}</p>
+  $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><span class="hint">For parents</span><span class="sp"></span><button class="lang" onclick="setLang(LANG === 'ar' ? 'en' : 'ar')" aria-label="${LANG === "ar" ? "English" : "العربية"}">${LANG === "ar" ? "English" : "العربية"}</button><button class="link" onclick="signOut()">Sign out</button></div></div>
+  <div class="main"><h1 style="margin-bottom:4px">${esc(name)}'s reading</h1><p class="hint" style="margin-bottom:16px">Updated ${fmtDate(new Date())}</p>${weekCard(name)}
     ${!b ? `<div class="card"><h2>The reading test is still to come</h2><p class="hint" style="margin-top:6px">${esc(name)} hasn't taken the Nestory reading test yet. Once they have, you'll see their reading age, colour band and progress here.</p></div>` : `
     <div class="kpis"><div class="kpi"><small>Colour band</small><b><span class="sw" style="background:${bandColour(b)}"></span>${bandName(b)}</b><span>${esc(BANDS[b][3])} level</span></div>
       <div class="kpi"><small>Reading age</small><b>${last ? ageWords(last.reading_age) : "—"}</b><span>${last ? "Tested " + fmtDate(last.created_at) : ""}</span></div>
