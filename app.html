@@ -123,6 +123,18 @@
 .spseg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.spseg button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:14px;color:var(--navy);min-height:40px}.spseg button.on{border-color:var(--navy);background:var(--navy);color:#fff}
 .spsw{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.15);vertical-align:-3px;margin-right:6px}
 .inband{display:flex;align-items:center;gap:10px;margin-top:6px}.inband .pbar{flex:1;margin:0}
+.plancard{border:2px solid #BFD8F2}.plancard.on{border-color:var(--blue2);background:#F3F8FE}
+.tgt{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}.tgt b{color:var(--navy)}.tgt .hint{margin-top:2px}
+.tgt .pbar{margin-top:8px}.tgt .pbar i.done{background:#5DAE85}.tgt .res{float:right;font-weight:900;font-size:12px;border-radius:999px;padding:2px 9px}
+.res.met{background:#E2F1E8;color:#24533D}.res.partly{background:#FFF4DE;color:#8A5A12}.res.not{background:#FBEDE7;color:#9A4022}
+.pwsteps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.pwsteps span{font-weight:800;font-size:13px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px}.pwsteps span.now{background:var(--navy);color:#fff;border-color:var(--navy)}.pwsteps span.ok{color:#24533D;background:#E2F1E8;border-color:#C6E4D2}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}.sugg button{border:1.5px dashed var(--blue2);background:#fff;color:var(--navy);border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;min-height:40px}
+.pathopt{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer}.pathopt.on{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy)}
+.pathopt input[type=radio]{width:22px;height:22px;margin-top:2px;accent-color:var(--navy);flex:none}.pathopt input[type=date]{display:block}.pathopt b{display:block;color:var(--navy)}.pathopt small{display:block;color:var(--muted);font-weight:700}
+.snap{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.snap div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}.snap small{display:block;font-weight:800;font-size:12px;color:var(--muted)}.snap b{color:var(--navy);font-size:16px}
+.sess{border-top:1px solid #EEF2F7;padding:8px 0;font-size:14px}.sess:first-child{border-top:0}
+.revopt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.revopt button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-weight:800;font-size:13px;color:var(--navy);min-height:40px}.revopt button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+@media (max-width:700px){.snap{grid-template-columns:1fr 1fr}}
 .supmark{display:block;width:max-content;white-space:nowrap;background:#FFF1C2;color:var(--navy);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:900;margin-top:3px}
 .spfoot{position:sticky;bottom:0;background:#F7F9FB;padding:14px 0 6px;margin-top:16px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center}
   .stat b{display:block;font-family:"Fredoka";font-size:28px;color:var(--navy);font-weight:600}
@@ -353,7 +365,7 @@ async function openClass(id, first){
   S.gram = (gq && gq.data) || []; S.gset = (gst && gst.data) || [];
   S.codes = {}; (lg.data || []).forEach(x => S.codes[x.student_id] = x.code);
   S.kids = k.data || []; S.readers = r.data || []; S.tests = t.data || []; S.reads = rd.data || []; S.moves = m.data || [];
-  await loadSupport(id);
+  await loadSupport(id); await loadPlans(id);
   if(first) S.tab = S.kids.length && S.kids.every(k => testsOf(k.id).length) ? "class" : "start";
   render();
 }
@@ -582,7 +594,7 @@ function render(){
     <button class="link" onclick="signOut()">Sign out</button></div>
     ${subs.length > 1 ? `<div class="in subnav">${subs.map(k => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${NAV_LABEL[k]}${k === "alerts" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</div>` : ""}</div>
     <div class="main">${famBanner()}${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView, groups: groupsView, reports: reportsView })[S.tab]()}</div>
-    ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}${S.cedit ? classEditView() : ""}${S.spEdit ? supView() : ""}`;
+    ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}${S.cedit ? classEditView() : ""}${S.spEdit ? supView() : ""}${S.pw ? pwView() : ""}${S.pv ? pvView() : ""}`;
 }
 /* ---------- National Curriculum objectives ---------- */
 async function loadPapers(){
@@ -853,6 +865,8 @@ function startView(){
   const openW = wsY.find(w => w.opens <= today && today <= w.closes), nextW = wsY.find(w => w.opens > today);
   const stat = (label, val, sub, tab) => `<button class="stat click" onclick="S.tab='${tab}';render()"><small>${label}</small><b>${val}</b>${sub ? `<span class="hint">${sub}</span>` : ""}</button>`;
   const todo = [];
+  const due = (S.plans || []).filter(x => x.status === "active" && planDue(x) && S.kids.some(k => k.id === x.student_id));
+  if(due.length) todo.push(["", `<b>${due.length} reading ${due.length === 1 ? "plan is" : "plans are"}</b> due for review`, due.map(x => esc(kFull(S.kids.find(k => k.id === x.student_id)))).join(", "), `<button class="btn small" onclick="planReview('${due[0].id}')">Review ${due.length > 1 ? "the first" : "now"}</button>`]);
   if(moves) todo.push(["", `<b>${moves} ${moves === 1 ? "child needs" : "children need"}</b> your attention`, "Moving up, moving down or a slower start", `<button class="btn small" onclick="S.tab='alerts';render()">Open alerts</button>`]);
   const gTodo = (S.gset || []).map(x => [GQ_BY_ID[x.topic], K.filter(k => !(S.gram || []).some(g => g.student_id === k.id && g.topic === x.topic && g.created_at >= x.set_at)).length]).filter(([t, n]) => t && n);
   gTodo.forEach(([t, n]) => todo.push(["", `<b>${n} ${n === 1 ? "child hasn't" : "children haven't"}</b> done the grammar quiz: ${esc(t.title)}`, "Set for your class", `<button class="btn small soft" onclick="S.tab='grammar';render()">See grammar</button>`]));
@@ -955,7 +969,7 @@ function classView(){
     <thead><tr>${th("name", "Pupil")}${th("base", "Baseline")}${th("now", "Reading age now")}${th("grew", "Progress", "num")}${th("age", "Actual age", "num hide-sm")}${th("gap", "Gap", "num")}${th("texts", "Texts in band", "num hide-sm")}${th("avg", "Last 5 avg", "num hide-sm")}${th("status", "Status")}</tr></thead>
     <tbody>${rows.map(x => { const k = x.k, dot = ST_DOT[x.st[0]] || ST_DOT.test;
       return `<tr class="click${x.r.band ? "" : " untested"}" onclick="S.kid='${k.id}';render()">
-        <td><div class="who"><span class="av">${esc(initials(k))}</span><div><b>${esc(x.name)}</b>${supOn(x.k.id) ? `<span class="supmark" title="Has a support plan">Support plan</span>` : ""}${x.r.rwi_group ? `<small>RWI ${esc(x.r.rwi_group)}</small>` : ""}</div></div></td>
+        <td><div class="who"><span class="av">${esc(initials(k))}</span><div><b>${esc(x.name)}</b>${planOf(x.k.id) ? `<span class="supmark" style="background:#DCEBFA" title="Has a reading plan">Reading plan${planDue(planOf(x.k.id)) ? " · review due" : ""}</span>` : ""}${supOn(x.k.id) ? `<span class="supmark" title="Has a support plan">Support plan</span>` : ""}${x.r.rwi_group ? `<small>RWI ${esc(x.r.rwi_group)}</small>` : ""}</div></div></td>
         <td>${x.s0 ? `<div class="ra">${fmtAge(x.s0.ra)}</div><small>${bandCell(x.s0.band)} · ${fmtDate(x.s0.at)}</small>` : `<span class="mut">Not tested</span>`}</td>
         <td>${x.n0 ? `<div class="ra">${fmtAge(x.n0.ra)}</div><small>${bandCell(x.r.band || x.n0.band)}</small>` : `<span class="mut">—</span>`}</td>
         <td class="num">${mVal(x.gr, true)}</td><td class="num hide-sm">${x.a == null ? `<span class="mut">—</span>` : fmtAge(x.a)}</td>
@@ -965,6 +979,7 @@ function classView(){
         <td><span class="sdot" style="background:${dot[0]}"></span>${x.st[0] === "test" && !x.r.band ? "Awaiting test" : esc(x.st[1])}</td></tr>`; }).join("")}</tbody></table></div>
   <div class="tablefoot"><span>Baseline is the first reading test. Reading age now updates when a pupil retakes the test or moves band. Select a pupil to open their profile.</span>${noDob.length ? `<span class="warnnote">${noDob.length} ${noDob.length === 1 ? "pupil needs" : "pupils need"} a birth month for the gap · <button class="link" onclick="S.tab='children';render();setTimeout(() => { const e = document.getElementById('births'); if(e) e.scrollIntoView({ behavior: 'smooth' }); }, 50)">Add birth months</button></span>` : ""}</div></div>`;
 }
+const planBtn = id => planOf(id) ? `<button class="btn small soft" onclick="planOpen('${planOf(id).id}')">Open reading plan</button>` : `<button class="btn small" onclick="planNew('${id}')">Start a reading plan</button>`;
 function alertsView(){
   const by = t => S.kids.filter(k => statusOf(k.id)[0] === t);
   const who = (k, sub) => `<div class="who"><span class="av">${esc(initials(k))}</span><div><b>${esc(kFull(k))}</b><small>${sub}</small></div></div>`;
@@ -972,8 +987,8 @@ function alertsView(){
   const html = sec("down", "Waiting for your decision: move down?", "Average below 50% over the last 4 texts. Nothing changes until you decide.", "t-amber", k => { const r = reader(k.id);
       return `${who(k, `${bandCell(r.band)} → ${bandCell(r.pending.to)} · last 4 texts ${avgLast(k.id, 4)}%`)}<div class="row"><button class="btn small soft" onclick="setBand('${k.id}', null, 'kept in band')">Keep in ${bandName(r.band)}</button><button class="btn small" onclick="setBand('${k.id}', ${r.pending.to}, 'moved down after texts')">Move to ${bandName(r.pending.to)}</button></div>`; })
     + sec("ready", "Ready to move up", "80% or more over the last 5 texts. They will see a band check on their home page; 70% or more moves them up.", "t-green", k => `${who(k, `${bandCell(reader(k.id).band)} · last 5 texts ${avgLast(k.id, 5)}%`)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button>`)
-    + sec("hard", "Finding it hard", "Average below 50% on their recent texts in this band. Worth a check-in or extra support; a band move is suggested after 4 texts.", "t-amber", k => `${who(k, `${bandCell(reader(k.id).band)} · last ${Math.min(5, readsInBand(k.id).length)} texts ${avgLast(k.id, 5)}%`)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button>`)
-    + sec("slow", "Progress slowed", "Reading age grew more slowly than time passed between the last two tests.", "t-rose", k => `${who(k, `${bandCell(reader(k.id).band)} · progress rate ${progressRate(k.id)}`)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button>`)
+    + sec("hard", "Finding it hard", "Average below 50% on their recent texts in this band. Worth a check-in or extra support; a band move is suggested after 4 texts.", "t-amber", k => `${who(k, `${bandCell(reader(k.id).band)} · last ${Math.min(5, readsInBand(k.id).length)} texts ${avgLast(k.id, 5)}%`)}<div class="row">${planBtn(k.id)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button></div>`)
+    + sec("slow", "Progress slowed", "Reading age grew more slowly than time passed between the last two tests.", "t-rose", k => `${who(k, `${bandCell(reader(k.id).band)} · progress rate ${progressRate(k.id)}`)}<div class="row">${planBtn(k.id)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button></div>`)
     + sec("test", "Reading test to take", "These pupils see the reading test when they sign in.", "t-grey", k => `${who(k, reader(k.id).band ? "Retest set" : "Not tested yet")}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button>`);
   return `<div class="pagehead"><div><h1>Alerts</h1><p class="hint">${esc(S.cls.name)} · pupils who need a decision or a check</p></div></div>` + (html || `<div class="card empty">Nothing needs your attention right now.</div>`);
 }
@@ -1599,7 +1614,7 @@ function supView(){
     if(key === "tint") return `<div class="sprow" style="cursor:default;display:block"><b>${name}${tg}</b><small>${help}</small><div class="spseg" role="group" aria-label="${name}">${SUP_TINTS.map(([v, l, c]) => `<button type="button" class="${(P.tint || "") === v ? "on" : ""}" aria-pressed="${(P.tint || "") === v}" onclick="supSet('tint','${v}')"><span class="spsw" style="background:${c}"></span>${l}</button>`).join("")}</div></div>`;
     if(key === "extra") return `<div class="sprow" style="cursor:default;display:block"><b>${name}${tg}</b><small>${help}</small><div class="spseg" role="group" aria-label="${name}">${[[0, "None"], [25, "25% more"], [50, "50% more"]].map(([v, l]) => `<button type="button" class="${(P.extra || 0) === v ? "on" : ""}" aria-pressed="${(P.extra || 0) === v}" onclick="supSet('extra',${v})">${l}</button>`).join("")}</div></div>`;
     return `<label class="sprow"><input type="checkbox" ${P[key] ? "checked" : ""} onchange="supToggle('${key}')"><span><b>${name}${tg}</b><small>${help}</small></span></label>`; };
-  return `<div class="modal" style="z-index:60" onclick="if(event.target===this){S.spEdit=null;render()}"><div class="box" style="max-width:680px">
+  return `<div class="modal" style="z-index:70" onclick="if(event.target===this){S.spEdit=null;render()}"><div class="box" style="max-width:680px">
     <div class="row between" style="margin-bottom:10px"><h2>Support plan · ${esc(k.first_name)}</h2><button class="link" onclick="S.spEdit=null;render()">✕ Close</button></div>
     <p class="hint">Tick what helps ${esc(k.first_name)}. It switches on by itself on ${esc(k.first_name)}'s pages, on any iPad. <b>Also in tests</b> supports stay on in the reading test and band checks. <b>Practice only</b> supports switch off in tests, so the test still measures reading.</p>
     ${SUP_GROUPS.map(([g, items]) => `<div class="spgroup"><h3>${g}</h3>${items.map(row).join("")}</div>`).join("")}
@@ -1627,12 +1642,155 @@ function inBandHTML(id){
   return `<div class="card"><div class="lbl">Progress in ${bandName(r.band)} band</div><div class="inband"><div class="pbar"><i style="width:${Math.round(done / n * 100)}%"></i></div><b>${done}/${n}</b></div>
     <p class="hint" style="margin-top:6px">${done} of ${n} ${bandName(r.band)} texts read${avg != null ? ` · last ${l5.length} average ${avg}%` : ""}. Small steps count, especially for children who stay in one band for a while.</p></div>`;
 }
+/* ---------- individual reading plans ---------- */
+const KID_SKILL = { vocabulary: "working out what words mean", retrieval: "finding information in the text", inference: "finding clues and reading between the lines", sequencing: "putting events in order", prediction: "predicting what might happen", summarising: "saying what a text is mostly about", structure: "how texts are organised", language: "why the writer chose their words", sentences: "reading sentences carefully", grammar: "spotting grammar in my reading", early: "reading words and pictures" };
+const PATHS = [["usual", "Usual reading journey", "Texts in the usual order for their band."],
+  ["steps", "Smaller steps", "The band is split into 3 steps of about 10 texts, so progress shows and is celebrated sooner."],
+  ["skill", "Skill focus", "Texts in their band that practise one skill come first (for example the ones with the most inference questions)."]];
+const PLAN_REV = [["met", "Met"], ["partly", "Partly met"], ["not", "Not yet"]];
+async function loadPlans(id){ S.plans = []; S.planMissing = false;
+  try{ const { data, error } = await db.rpc("ns_plan_class", { p_class: id }); if(error){ S.planMissing = /ns_plan_class/.test(error.message || "") || error.code === "PGRST202"; return; } S.plans = Array.isArray(data) ? data : []; }catch(e){ S.planMissing = true; } }
+const planOf = id => (S.plans || []).find(x => x.student_id === id && x.status === "active");
+const plansOf = id => (S.plans || []).filter(x => x.student_id === id);
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+const planDue = P => P && P.plan.review && P.plan.review <= todayISO();
+function planAnswers(id, start){ return S.reads.filter(r => r.student_id === id && String(r.created_at).slice(0, 10) >= start).flatMap(r => (r.answers || []).filter(a => (a.part === "q" || a.part === "d") && a.skill)); }
+function tgtProgress(id, P, t){
+  const start = P.plan.start || "2000-01-01", r = reader(id);
+  if(t.type === "skill"){ const A = planAnswers(id, start).filter(a => a.skill === t.skill), n = A.length, ok = A.filter(a => a.ok).length, pct = n ? Math.round(ok / n * 100) : null, need = t.n || 10;
+    return { pct: n ? Math.min(100, Math.round((pct / t.goal) * 100 * Math.min(1, n / need))) : 0, done: n >= need && pct >= t.goal, line: n ? `${pct}% correct over ${n} ${n === 1 ? "question" : "questions"} so far (goal ${t.goal}% over at least ${need})` : `No ${SKILL_NAMES[t.skill] || t.skill} questions answered yet` }; }
+  if(t.type === "texts"){ const d = new Set(S.reads.filter(x => x.student_id === id && String(x.created_at).slice(0, 10) >= start).map(x => x.text_id)).size;
+    return { pct: Math.min(100, Math.round(d / t.n * 100)), done: d >= t.n, line: `${d} of ${t.n} texts read since the plan started` }; }
+  if(t.type === "band"){ const from = (P.plan.snapshot && P.plan.snapshot.band) || r.band, span = Math.max(1, t.band - from);
+    return { pct: Math.max(0, Math.min(100, Math.round((r.band - from) / span * 100))), done: r.band >= t.band, line: `Now ${bandName(r.band)} · target ${bandName(t.band)}` }; }
+  return { pct: null, done: false, line: "Judged by the teacher at the review" };
+}
+function tgtHTML(id, P, t, showRes){ const g = tgtProgress(id, P, t);
+  return `<div class="tgt">${showRes && t.result ? `<span class="res ${t.result}">${(PLAN_REV.find(x => x[0] === t.result) || [0, ""])[1]}</span>` : g.done ? `<span class="res met">On target ✓</span>` : ""}<b>${esc(t.text)}</b><p class="hint">${esc(g.line)}</p>${g.pct == null ? "" : `<div class="pbar"><i class="${g.done ? "done" : ""}" style="width:${g.pct}%"></i></div>`}</div>`; }
+function planCard(k){
+  const P = planOf(k.id), past = plansOf(k.id).filter(x => x.status === "closed").length;
+  if(!P) return `<div class="card plancard"><div class="row between"><div class="lbl" style="margin:0">Reading plan</div><button class="btn small" onclick="planNew('${k.id}')">Start a reading plan</button></div>
+    <p class="hint" style="margin-top:8px">For a child who is struggling: 2 or 3 targets that Nestory measures as they read, a different pathway if it helps, and a review date.${past ? ` ${past} earlier ${past === 1 ? "plan" : "plans"} closed.` : ""}</p>${S.planMissing ? `<p class="hint" style="color:var(--rink);margin-top:6px">Reading plans need a quick database update first.</p>` : ""}</div>`;
+  const pl = P.plan, path = (PATHS.find(x => x[0] === pl.pathway) || PATHS[0])[1];
+  return `<div class="card plancard on"><div class="row between"><div class="lbl" style="margin:0">Reading plan · since ${fmtDate(pl.start)}</div><div class="row"><button class="btn small soft" onclick="planOpen('${P.id}')">Open plan</button>${planDue(P) ? `<button class="btn small" onclick="planReview('${P.id}')">Review now</button>` : ""}</div></div>
+    <p class="hint" style="margin-top:6px">${esc(path)}${pl.pathway === "skill" && pl.skill ? ": " + esc(SKILL_NAMES[pl.skill] || pl.skill) : ""} · review ${planDue(P) ? `<b style="color:var(--rink)">due ${fmtDate(pl.review)}</b>` : fmtDate(pl.review)}</p>
+    ${(pl.targets || []).map(t => tgtHTML(k.id, P, t)).join("")}</div>`;
+}
+function planSuggest(id){
+  const k = S.kids.find(x => x.id === id), cc = classChild(k), prof = (cc.an && cc.an.profile) || {}, r = reader(id), out = [];
+  Object.entries(prof).filter(([s, v]) => v < 60 && SKILL_NAMES[s] && s !== "grammar").sort((a, b) => a[1] - b[1]).slice(0, 3)
+    .forEach(([s, v]) => out.push({ type: "skill", skill: s, goal: 70, n: 10, text: `Answers ${SKILL_NAMES[s].toLowerCase()} questions correctly 7 out of 10 times (now ${v}%)`, kid: KID_SKILL[s] || SKILL_NAMES[s] }));
+  out.push({ type: "texts", n: 10, text: "Reads 10 texts on their pathway", kid: "reading 10 texts" });
+  if(r.band && r.band < 20) out.push({ type: "band", band: r.band + 1, text: `Moves up to ${bandName(r.band + 1)} band`, kid: `moving up to ${bandName(r.band + 1)} band` });
+  return out;
+}
+function planNew(id){
+  if(S.planMissing){ S.error = "Reading plans need a quick database update first."; return render(); }
+  const k = S.kids.find(x => x.id === id), cc = classChild(k), r = reader(id), n0 = nowOf(id), t = todayISO();
+  const prof = (cc.an && cc.an.profile) || {}, weakest = Object.entries(prof).filter(([s]) => s !== "grammar" && SKILL_NAMES[s]).sort((a, b) => a[1] - b[1])[0];
+  S.pw = { id: null, kid: id, step: 1, msg: "", plan: { start: t, review: addDays(t, 42), snapshot: { band: r.band, ra: n0 ? n0.ra : null, gap: gapNow(id), skills: prof, at: t },
+    targets: [], pathway: "usual", skill: weakest ? weakest[0] : "inference", strategies: "", who: "", often: "", sessions: [], reviews: [] } };
+  S.kid = id; render();
+}
+function planEdit(pid){ const P = S.plans.find(x => x.id === pid); if(!P) return; S.pv = null; S.pw = { id: pid, kid: P.student_id, step: 2, msg: "", plan: JSON.parse(JSON.stringify(P.plan)) }; render(); }
+function planOpen(pid){ S.pv = { id: pid, note: "" }; render(); }
+function pwSet(k, v){ S.pw.plan[k] = v; render(); }
+function pwAddT(i){ const T = S.pw.plan.targets; if(T.length >= 3){ S.pw.msg = "Up to 3 targets, so the plan stays focused."; return render(); } T.push(Object.assign({ id: "t" + Date.now() + i }, planSuggest(S.pw.kid)[i])); S.pw.msg = ""; render(); }
+function pwOwnT(){ const T = S.pw.plan.targets; if(T.length >= 3){ S.pw.msg = "Up to 3 targets, so the plan stays focused."; return render(); } T.push({ id: "t" + Date.now(), type: "own", text: "", kid: "" }); render(); setTimeout(() => { const el = document.querySelectorAll(".pwtext"); if(el.length) el[el.length - 1].focus(); }, 30); }
+function pwSync(){ document.querySelectorAll("[data-pt]").forEach(el => { const t = S.pw.plan.targets[+el.dataset.i]; if(t) t[el.dataset.pt] = el.dataset.pt === "goal" || el.dataset.pt === "n" ? Math.max(1, Math.min(100, +el.value || 0)) : el.value; });
+  document.querySelectorAll("[data-pf]").forEach(el => S.pw.plan[el.dataset.pf] = el.value); }
+function pwGo(step){ pwSync(); const P = S.pw.plan;
+  if(step > 2 && S.pw.step === 2){ if(!P.targets.length){ S.pw.msg = "Add at least one target."; return render(); } if(P.targets.some(t => !String(t.text || "").trim())){ S.pw.msg = "Every target needs some words."; return render(); } }
+  S.pw.msg = ""; S.pw.step = step; render(); }
+function pwView(){
+  const W = S.pw, k = S.kids.find(x => x.id === W.kid); if(!k) return ""; const P = W.plan, sn = P.snapshot || {};
+  const steps = ["Where they are now", "Targets", "Pathway and support", "Review date"].map((n, i) => `<span class="${i + 1 < W.step ? "ok" : i + 1 === W.step ? "now" : ""}">${i + 1 < W.step ? "✓" : i + 1} ${n}</span>`).join("");
+  let b = "";
+  if(W.step === 1) b = `<h2>Where ${esc(k.first_name)} is now</h2><p class="hint" style="margin-bottom:10px">Taken from ${esc(k.first_name)}'s Nestory reading today. It's kept with the plan, so you can compare at the review.</p>
+    <div class="snap"><div><small>Band</small><b>${sn.band ? bandName(sn.band) : "Not tested"}</b></div><div><small>Reading age</small><b>${sn.ra != null ? fmtAge(sn.ra) : "–"}</b></div><div><small>Gap to real age</small><b>${sn.gap == null ? "–" : (sn.gap >= 0 ? "+" : "") + sn.gap + "m"}</b></div><div><small>Texts read in band</small><b>${readsInBand(k.id).length}</b></div></div>
+    <div class="card" style="margin-top:12px"><div class="lbl">Reading skills</div>${skillBars(sn.skills || {})}</div>
+    <label style="margin-top:12px">Plan starts</label><input type="date" value="${P.start}" onchange="pwSet('start', this.value)" style="max-width:220px">
+    <div class="spfoot"><button class="btn" onclick="pwGo(2)">Next: targets ➜</button><button class="btn soft" onclick="S.pw=null;render()">Cancel</button></div>`;
+  if(W.step === 2){ const sug = planSuggest(k.id);
+    b = `<h2>Targets</h2><p class="hint">Choose up to 3. Nestory measures them as ${esc(k.first_name)} reads. Tap a suggestion to add it, then change the words or the goal if you like.</p>
+    <div class="sugg">${sug.map((t, i) => P.targets.some(x => x.type === t.type && (x.skill || "") === (t.skill || "")) ? "" : `<button onclick="pwAddT(${i})">+ ${esc(t.text)}</button>`).join("")}<button onclick="pwOwnT()">+ My own target</button></div>
+    ${P.targets.length ? P.targets.map((t, i) => `<div class="tgt"><div class="row between"><b>Target ${i + 1}${t.type === "own" ? " · judged by you at the review" : t.type === "skill" ? " · " + esc(SKILL_NAMES[t.skill] || "") : t.type === "texts" ? " · texts read" : " · band"}</b><button class="link" onclick="pwSync();S.pw.plan.targets.splice(${i},1);render()">Remove</button></div>
+      <label style="margin-top:8px">Target (for staff)</label><input class="pwtext" data-pt="text" data-i="${i}" value="${esc(t.text || "")}" maxlength="160">
+      <label style="margin-top:8px">What ${esc(k.first_name)} sees: "I'm working on…"</label><input data-pt="kid" data-i="${i}" value="${esc(t.kid || "")}" maxlength="80" placeholder="for example: finding clues in the story">
+      ${t.type === "skill" ? `<div class="row" style="gap:10px;margin-top:8px"><label style="margin:0">Goal %</label><input type="number" data-pt="goal" data-i="${i}" value="${t.goal}" min="10" max="100" style="width:90px"><label style="margin:0">at least</label><input type="number" data-pt="n" data-i="${i}" value="${t.n}" min="3" max="60" style="width:90px"><span class="hint">questions</span></div>` : ""}
+      ${t.type === "texts" ? `<div class="row" style="gap:10px;margin-top:8px"><label style="margin:0">Number of texts</label><input type="number" data-pt="n" data-i="${i}" value="${t.n}" min="1" max="60" style="width:90px"></div>` : ""}</div>`).join("") : `<p class="hint" style="margin-top:10px">No targets yet.</p>`}
+    ${W.msg ? `<div class="err" role="alert" style="margin-top:10px">${esc(W.msg)}</div>` : ""}
+    <div class="spfoot"><button class="btn" onclick="pwGo(3)">Next: pathway ➜</button>${W.id ? "" : `<button class="btn soft" onclick="pwGo(1)">◀ Back</button>`}<button class="link" onclick="S.pw=null;render()">Cancel</button></div>`; }
+  if(W.step === 3) b = `<h2>Pathway and support</h2><p class="hint" style="margin-bottom:10px">How ${esc(k.first_name)}'s reading journey works during the plan. Band moves follow the usual rules.</p>
+    ${PATHS.map(([v, n, d]) => `<label class="pathopt ${P.pathway === v ? "on" : ""}"><input type="radio" name="pwpath" ${P.pathway === v ? "checked" : ""} onchange="pwSync();pwSet('pathway','${v}')"><span><b>${n}</b><small>${d}</small>${v === "skill" && P.pathway === "skill" ? `<select style="margin-top:8px;max-width:280px" onchange="pwSync();pwSet('skill',this.value)">${["vocabulary", "retrieval", "inference", "sequencing", "prediction", "summarising", "structure", "language"].map(x => `<option value="${x}" ${P.skill === x ? "selected" : ""}>${SKILL_NAMES[x]}</option>`).join("")}</select>` : ""}</span></label>`).join("")}
+    <label style="margin-top:12px">Who supports ${esc(k.first_name)}</label><input data-pf="who" value="${esc(P.who || "")}" maxlength="120" placeholder="for example: Class teacher and TA">
+    <label style="margin-top:8px">How often</label><input data-pf="often" value="${esc(P.often || "")}" maxlength="120" placeholder="for example: 3 × 15 minutes a week, small group">
+    <label style="margin-top:8px">Strategies (staff only)</label><textarea data-pf="strategies" rows="3" maxlength="800" placeholder="for example: pre-teach key words, model 'how do you know?' with think-alouds">${esc(P.strategies || "")}</textarea>
+    <p class="hint" style="margin-top:6px">Reading ruler, colours, extra time and other supports are in the <button class="link" onclick="pwSync();supEdit('${k.id}')">support plan</button>.</p>
+    <div class="spfoot"><button class="btn" onclick="pwGo(4)">Next: review date ➜</button><button class="btn soft" onclick="pwGo(2)">◀ Back</button><button class="link" onclick="S.pw=null;render()">Cancel</button></div>`;
+  if(W.step === 4) b = `<h2>Review date</h2><p class="hint" style="margin-bottom:10px">On this date the plan shows on your Home page. You'll mark each target met, partly met or not yet, then continue or close the plan.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap">${[[28, "4 weeks"], [42, "6 weeks"], [56, "8 weeks"]].map(([d, l]) => `<button class="btn small ${P.review === addDays(P.start, d) ? "" : "soft"}" onclick="pwSet('review','${addDays(P.start, d)}')">${l}</button>`).join("")}<input type="date" value="${P.review}" onchange="pwSet('review', this.value)" style="max-width:200px"></div>
+    <div class="card" style="margin-top:14px"><div class="lbl">Summary</div><p><b>${P.targets.length} ${P.targets.length === 1 ? "target" : "targets"}</b> · ${esc((PATHS.find(x => x[0] === P.pathway) || PATHS[0])[1])}${P.pathway === "skill" ? ": " + esc(SKILL_NAMES[P.skill] || "") : ""} · from ${fmtDate(P.start)} to ${fmtDate(P.review)}</p>${P.targets.map(t => `<p class="hint">• ${esc(t.text)}</p>`).join("")}</div>
+    ${W.msg ? `<div class="err" role="alert" style="margin-top:10px">${esc(W.msg)}</div>` : ""}
+    <div class="spfoot"><button class="btn" id="pwsave" onclick="planSave()">${W.id ? "Save changes" : "Start the plan"}</button><button class="btn soft" onclick="pwGo(3)">◀ Back</button><button class="link" onclick="S.pw=null;render()">Cancel</button></div>`;
+  return `<div class="modal" style="z-index:60" onclick="if(event.target===this){S.pw=null;render()}"><div class="box" style="max-width:760px"><div class="row between" style="margin-bottom:10px"><h2 style="font-size:20px">Reading plan · ${esc(kFull(k))}</h2><button class="link" onclick="S.pw=null;render()">✕ Close</button></div><div class="pwsteps">${steps}</div><div class="card">${b}</div></div></div>`;
+}
+async function planWrite(pid, kid, status, plan){
+  const { data, error } = await db.rpc("ns_plan_save", { p_id: pid, p_student: kid, p_status: status, p_plan: plan });
+  if(error) return /ns_plan_save/.test(error.message || "") || error.code === "PGRST202" ? "Reading plans need a quick database update first." : errMsg(error);
+  if(!data || data.error) return ({ has_active: "This child already has a reading plan. Open it instead.", not_allowed: "Only this class's teacher can change it." })[data && data.error] || "Something went wrong. Please try again.";
+  await loadPlans(S.cls.id); return null;
+}
+async function planSave(){ pwSync(); const W = S.pw, b = $("#pwsave"); if(b){ b.disabled = true; b.textContent = "Saving…"; }
+  const m = await planWrite(W.id, W.kid, "active", W.plan); if(m){ W.msg = m; return render(); }
+  S.pw = null; toast(W.id ? "Plan saved ✓" : "Reading plan started ✓"); render(); }
+function pvView(){
+  const V = S.pv, P = (S.plans || []).find(x => x.id === V.id); if(!P) return ""; const k = S.kids.find(x => x.id === P.student_id); if(!k) return "";
+  const pl = P.plan, sn = pl.snapshot || {}, n0 = nowOf(k.id), r = reader(k.id), path = PATHS.find(x => x[0] === pl.pathway) || PATHS[0], closed = P.status === "closed";
+  if(V.review){ const R = V.review;
+    return `<div class="modal" style="z-index:60" onclick="if(event.target===this){S.pv=null;render()}"><div class="box" style="max-width:760px"><div class="row between" style="margin-bottom:10px"><h2 style="font-size:20px">Review · ${esc(kFull(k))}</h2><button class="link" onclick="S.pv=null;render()">✕ Close</button></div><div class="card">
+      <p class="hint">For each target, Nestory shows where ${esc(k.first_name)} is. Choose met, partly met or not yet.</p>
+      ${(pl.targets || []).map((t, i) => `${tgtHTML(k.id, P, t)}<div class="revopt" role="group" aria-label="Result for target ${i + 1}">${PLAN_REV.map(([v, l]) => `<button class="${R.res[t.id] === v ? "on" : ""}" aria-pressed="${R.res[t.id] === v}" onclick="S.pv.review.res['${t.id}']='${v}';render()">${l}</button>`).join("")}</div>`).join("")}
+      <label style="margin-top:14px">Review notes (staff only)</label><textarea id="pvnotes" rows="3" maxlength="800" oninput="S.pv.review.notes=this.value">${esc(R.notes || "")}</textarea>
+      <label style="margin-top:12px">What next?</label>
+      <label class="pathopt ${R.next === "continue" ? "on" : ""}"><input type="radio" name="pvnext" ${R.next === "continue" ? "checked" : ""} onchange="S.pv.review.next='continue';render()"><span><b>Continue the plan</b><small>Keep going with a new review date. You can change the targets afterwards.</small>${R.next === "continue" ? `<input type="date" style="margin-top:8px;max-width:200px" value="${R.date}" onchange="S.pv.review.date=this.value">` : ""}</span></label>
+      <label class="pathopt ${R.next === "close" ? "on" : ""}"><input type="radio" name="pvnext" ${R.next === "close" ? "checked" : ""} onchange="S.pv.review.next='close';render()"><span><b>Close the plan</b><small>Back to the usual reading journey. The plan is kept in ${esc(k.first_name)}'s history.</small></span></label>
+      ${V.msg ? `<div class="err" role="alert" style="margin-top:10px">${esc(V.msg)}</div>` : ""}
+      <div class="spfoot"><button class="btn" id="pvsave" onclick="planReviewSave()">Save the review</button><button class="btn soft" onclick="S.pv.review=null;render()">Cancel</button></div></div></div></div>`; }
+  return `<div class="modal" style="z-index:60" onclick="if(event.target===this){S.pv=null;render()}"><div class="box" style="max-width:820px">
+    <div class="row between" style="margin-bottom:10px"><div><h2 style="font-size:20px">Reading plan · ${esc(kFull(k))}</h2><p class="hint">${closed ? "Closed" : "Started"} · ${fmtDate(pl.start)} · review ${fmtDate(pl.review)}</p></div><div class="row">${closed ? "" : `<button class="btn small soft" onclick="planEdit('${P.id}')">Edit plan</button><button class="btn small" onclick="planReview('${P.id}')">Review plan</button>`}<button class="link" onclick="S.pv=null;render()">✕ Close</button></div></div>
+    <div class="grid2"><div class="card"><div class="lbl">At the start</div><div class="snap" style="grid-template-columns:1fr 1fr"><div><small>Band</small><b>${sn.band ? bandName(sn.band) : "–"}</b></div><div><small>Reading age</small><b>${sn.ra != null ? fmtAge(sn.ra) : "–"}</b></div></div></div>
+      <div class="card"><div class="lbl">Now</div><div class="snap" style="grid-template-columns:1fr 1fr"><div><small>Band</small><b>${r.band ? bandName(r.band) : "–"}</b></div><div><small>Reading age</small><b>${n0 ? fmtAge(n0.ra) : "–"}</b></div></div></div></div>
+    <div class="card"><div class="lbl">Targets</div>${(pl.targets || []).map(t => tgtHTML(k.id, P, t, true)).join("")}</div>
+    <div class="grid2"><div class="card"><div class="lbl">Pathway and support</div><p><b>${esc(path[1])}${pl.pathway === "skill" ? ": " + esc(SKILL_NAMES[pl.skill] || "") : ""}</b></p><p class="hint">${esc(path[2])}</p>
+        ${pl.who ? `<p style="margin-top:8px"><b>Who:</b> ${esc(pl.who)}</p>` : ""}${pl.often ? `<p><b>How often:</b> ${esc(pl.often)}</p>` : ""}${pl.strategies ? `<p style="margin-top:6px"><b>Strategies:</b> ${esc(pl.strategies)}</p>` : ""}
+        ${supList(supOf(k.id)).length ? `<p class="hint" style="margin-top:6px">Support plan: ${esc(supList(supOf(k.id)).join(", "))}</p>` : ""}</div>
+      <div class="card"><div class="lbl">Sessions (${(pl.sessions || []).length})</div>
+        ${closed ? "" : `<div class="row" style="gap:8px"><input id="pvsess" placeholder="What did you do today? (optional)" maxlength="200" style="flex:1" onkeydown="if(event.key==='Enter')planSession()"><button class="btn small" onclick="planSession()">Log a session</button></div>`}
+        ${(pl.sessions || []).slice().reverse().slice(0, 12).map(x => `<div class="sess"><b>${fmtDate(x.d)}</b>${x.note ? " · " + esc(x.note) : ""}</div>`).join("") || `<p class="hint" style="margin-top:8px">No sessions logged yet.</p>`}</div></div>
+    ${(pl.reviews || []).length ? `<div class="card"><div class="lbl">Reviews</div>${pl.reviews.slice().reverse().map(x => `<div class="sess"><b>${fmtDate(x.d)}</b> · ${x.next === "close" ? "Plan closed" : "Continued to " + fmtDate(x.date)}${x.notes ? `<br><span class="hint">${esc(x.notes)}</span>` : ""}<br><span class="hint">${Object.values(x.res || {}).map(v => (PLAN_REV.find(y => y[0] === v) || [0, v])[1]).join(" · ")}</span></div>`).join("")}</div>` : ""}
+    ${V.msg ? `<div class="err" role="alert">${esc(V.msg)}</div>` : ""}
+  </div></div>`;
+}
+function planReview(pid){ const P = S.plans.find(x => x.id === pid); if(!P) return; const res = {}; (P.plan.targets || []).forEach(t => { if(tgtProgress(P.student_id, P, t).done) res[t.id] = "met"; });
+  S.pv = { id: pid, review: { res, notes: "", next: "continue", date: addDays(todayISO(), 42) } }; render(); }
+async function planReviewSave(){ const V = S.pv, R = V.review, P = S.plans.find(x => x.id === V.id); const pl = JSON.parse(JSON.stringify(P.plan));
+  if((pl.targets || []).some(t => !R.res[t.id])){ V.msg = "Choose a result for every target."; return render(); }
+  const b = $("#pvsave"); if(b){ b.disabled = true; b.textContent = "Saving…"; }
+  pl.targets.forEach(t => t.result = R.res[t.id]); pl.reviews = (pl.reviews || []).concat([{ d: todayISO(), res: R.res, notes: R.notes || "", next: R.next, date: R.next === "continue" ? R.date : null }]);
+  if(R.next === "continue") pl.review = R.date;
+  const m = await planWrite(P.id, P.student_id, R.next === "close" ? "closed" : "active", pl); if(m){ V.msg = m; return render(); }
+  S.pv = R.next === "close" ? null : { id: P.id }; toast(R.next === "close" ? "Plan closed ✓" : "Review saved ✓"); render(); }
+async function planSession(){ const V = S.pv, P = S.plans.find(x => x.id === V.id), el = $("#pvsess"), pl = JSON.parse(JSON.stringify(P.plan));
+  pl.sessions = (pl.sessions || []).concat([{ d: todayISO(), note: el ? el.value.trim() : "" }]);
+  const m = await planWrite(P.id, P.student_id, "active", pl); if(m){ V.msg = m; return render(); } toast("Session logged ✓"); render(); }
 function kidModal(){
   const k = S.kids.find(x => x.id === S.kid); if(!k) return "";
   const cc = classChild(k), r = reader(k.id), t = lastTest(k.id), a = ageNow(r), mv = S.moves.filter(m => m.student_id === k.id).slice().reverse(), rd = S.reads.filter(x => x.student_id === k.id).slice().reverse(), pr = progressRate(k.id);
   return `<div class="modal" onclick="if(event.target===this){S.kid=null;render()}"><div class="box">
     <div class="row between" style="margin-bottom:14px"><h1>${esc(kFull(k))}</h1><div class="row"><button class="btn small" onclick="parentReport('${k.id}')">Parent report</button><button class="btn soft small" onclick="S.kid=null;render()">Close</button></div></div>
     ${(() => { const s0 = startOf(k.id), n0 = nowOf(k.id), gr = grewOf(k.id), g = gapNow(k.id); return `<div class="stats"><div class="stat"><small>Starting point${s0 ? " · " + fmtDate(s0.at) : ""}</small><b style="font-size:18px">${s0 ? raTag(s0) : "Not tested"}</b></div><div class="stat"><small>Now</small><b style="font-size:18px">${n0 ? raTag(n0) : "–"}</b></div><div class="stat"><small>Progress since start</small><b>${gr == null ? "–" : (gr > 0 ? "+" : "") + gr + "m"}</b></div><div class="stat"><small>Actual age</small><b>${fmtAge(a)}</b></div><div class="stat"><small>Gap now</small><b>${g == null ? "–" : (g >= 0 ? "+" : "") + g + "m"}</b></div></div>`; })()}
+    ${planCard(k)}
     <div class="grid2">${supCard(k)}${inBandHTML(k.id) || `<div class="card"><div class="lbl">Progress in band</div><p class="hint">Appears after the first reading test.</p></div>`}</div>
     <div class="grid2"><div class="card"><div class="lbl">Reading age and band over time</div>${svgReading(k.id)}</div>
       <div class="card"><div class="lbl">Reading skills</div>${skillBars(cc.an.profile)}<p class="hint" style="margin-top:6px">From the reading test, band checks and the questions in their texts.</p></div></div>
