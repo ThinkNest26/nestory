@@ -381,6 +381,7 @@ async function openClass(id, first){
     db.from("ns_grammar_set").select("topic, set_at").eq("class_id", id)]);
   S.gram = (gq && gq.data) || []; S.gset = (gst && gst.data) || [];
   S.codes = {}; (lg.data || []).forEach(x => S.codes[x.student_id] = x.code);
+  try{ const pc = await db.rpc("ns_class_parent_codes", { p_class: id }); S.pcodes = pc.error ? null : {}; if(S.pcodes) (pc.data || []).forEach(x => S.pcodes[x.student_id] = x.code); }catch(e){ S.pcodes = null; }
   S.kids = k.data || []; S.readers = r.data || []; S.tests = t.data || []; S.reads = rd.data || []; S.moves = m.data || [];
   await loadSupport(id); await loadPlans(id); await loadExtras(id);
   if(first) S.tab = S.kids.length && S.kids.every(k => testsOf(k.id).length) ? "class" : "start";
@@ -551,6 +552,62 @@ function printCards(only){
   const w = window.open("", "_blank"); if(!w) return toast("Please allow pop-ups to print the cards");
   w.document.write(`<!DOCTYPE html><html><head><title>Nestory reading cards · ${esc(S.cls.name)}</title><style>body{font-family:Arial,sans-serif;margin:16px;color:#0A1F4D}.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.c{border:2px dashed #9FB3CC;border-radius:14px;padding:14px;break-inside:avoid;display:flex;gap:14px;align-items:center}.c svg{flex:none}.c b{font-size:22px}.k{font-size:22px;letter-spacing:2px;font-weight:bold;color:#0B2A5B;background:#E6F2FC;border-radius:8px;padding:4px 10px;display:inline-block;margin:6px 0}small{color:#6B7689;line-height:1.5}@media print{button{display:none}}</style></head><body>
     <button onclick="print()" style="padding:10px 18px;font-size:16px;margin-bottom:12px">🖨️ Print</button><div class="g">${kids.map(k => `<div class="c">${qrSVG(url + "#k=" + S.codes[k.id], 130)}<div><b>${esc(k.first_name)}</b><br><small>Nestory · ${esc(S.cls.name)}</small><br><span class="k">${esc(S.codes[k.id])}</span><br><small>Point the iPad camera at the QR code.<br>Or go to <b style="font-size:13px">${esc(url.replace(/^https?:\/\//, ""))}</b> and type your code.<br>Keep your card secret!</small></div></div>`).join("")}</div></body></html>`);
+  w.document.close();
+}
+function parentUrl(){ return location.origin + location.pathname.replace(/app\.html$/, "") + "parent.html"; }
+const pcodeOf = id => (S.pcodes && S.pcodes[id]) || null;
+function printParentLetters(only){
+  if(!S.pcodes) return toast("Parent codes need a quick database update first (nest-parents.sql).");
+  const url = parentUrl(), kids = S.kids.filter(k => pcodeOf(k.id) && (!only || k.id === only));
+  if(!kids.length) return toast("No parent codes yet. Please refresh the page.");
+  const w = window.open("", "_blank"); if(!w) return toast("Please allow pop-ups to print the letters");
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Nestory parent letters · ${esc(S.cls.name)}</title><style>
+    @page{size:A4;margin:12mm}body{font-family:Arial,sans-serif;color:#0A1F4D;margin:0}.l{border:2px dashed #9FB3CC;border-radius:14px;padding:16px 18px;margin-bottom:10mm;break-inside:avoid;min-height:120mm;box-sizing:border-box;display:flex;flex-direction:column;gap:8px}
+    .top{display:flex;align-items:center;gap:12px;border-bottom:2px solid #5FB3F2;padding-bottom:8px}.top img{height:40px}h2{margin:0;font-size:18px;color:#0B2A5B}
+    .row{display:flex;gap:16px;align-items:center}.code{font-size:26px;font-weight:bold;letter-spacing:3px;margin:4px 0}.muted{color:#5A6679;font-size:12px}.ar{direction:rtl;text-align:right;font-size:13px;border-top:1px solid #D6E7F5;padding-top:6px}
+    @media print{button{display:none}}</style></head><body>
+    <button onclick="print()" style="padding:10px 18px;font-size:16px;margin:10px 0">🖨️ Print</button>
+    ${kids.map(k => `<div class="l"><div class="top"><img src="${logoData()}" alt="Nestory"><div><h2>Follow ${esc(k.first_name)}'s reading at home</h2><div class="muted">${esc(S.cls.name)} · ${esc(S.cls.grade)}</div></div></div>
+      <p style="margin:0;font-size:14px">Dear parent, you can see ${esc(k.first_name)}'s reading level, progress, the stories they read and the tasks set by the teacher, any time, on the Nestory parent page. You can also tick the days you read together at home, and print a reading report.</p>
+      <div class="row">${qrSVG(url + "#p=" + pcodeOf(k.id), 120)}<div><div class="muted">Scan the QR code with your phone camera, or go to</div><b>${esc(url.replace(/^https?:\/\//, ""))}</b><div class="muted" style="margin-top:6px">and type this parent code:</div><div class="code">${esc(pcodeOf(k.id))}</div></div></div>
+      <p class="muted" style="margin:0">This code is for parents only. It shows ${esc(k.first_name)}'s reading but can't change anything. Please keep it private.</p>
+      <div class="ar">وليّ الأمر الكريم، يمكنكم متابعة قراءة ${esc(k.first_name)} في أي وقت على صفحة أولياء الأمور في Nestory: المستوى والتقدّم والقصص والمهام، وطباعة تقرير القراءة. امسحوا رمز QR بكاميرا الهاتف أو اكتبوا الرمز أعلاه. هذا الرمز لأولياء الأمور فقط، ويرجى الحفاظ على سرّيته.</div></div>`).join("")}</body></html>`);
+  w.document.close();
+}
+async function newParentCode(id){
+  const k = S.kids.find(x => x.id === id);
+  if(!confirm(`Give ${k.first_name}'s parents a new parent code? The old code will stop working.`)) return;
+  const { data, error } = await db.rpc("ns_parent_code_reset", { p_student: id });
+  if(error || !data || !data.ok){ S.error = error ? errMsg(error) : "Couldn't make a new code."; return render(); }
+  S.pcodes[id] = data.code; toast("New parent code ✓ Print a new letter"); render();
+}
+function printClassReport(){
+  if(!S.kids.length) return toast("No children in this class yet");
+  const rows = S.kids.map(classChild), tested = rows.filter(c => c.now), st = id => statusOf(id)[1];
+  const grows = tested.filter(c => c.j.length > 1).map(c => c.grew), band = {}; tested.forEach(c => { const b = c.band || c.now.band; band[b] = (band[b] || 0) + 1; });
+  const exp = expectedBand(S.cls.grade), at = tested.filter(c => (c.band || c.now.band) >= (exp || 0)).length;
+  const prof = {}; rows.forEach(c => Object.entries(c.an.profile).forEach(([s2, v]) => (prof[s2] = prof[s2] || []).push(v)));
+  const w = window.open("", "_blank"); if(!w) return toast("Please allow pop-ups to open the report");
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Class reading report · ${esc(S.cls.name)}</title><style>
+    @page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#0A1F4D;margin:0 auto;max-width:1060px;font-size:12px}h1{font-size:22px;margin:0;color:#0B2A5B}h2{font-size:14px;color:#0B2A5B;margin:14px 0 6px;border-bottom:2px solid #D6E7F5;padding-bottom:3px}
+    .top{display:flex;align-items:center;gap:14px;border-bottom:3px solid #5FB3F2;padding-bottom:10px}.top img{height:48px}.muted{color:#6B7689}
+    .k{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}.k>div{border:1px solid #D6E7F5;border-radius:10px;padding:8px;text-align:center}.k small{display:block;color:#6B7689;font-weight:bold;text-transform:uppercase;font-size:9px}.k b{font-size:20px}
+    table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #E3EAF2;padding:5px 6px;text-align:left}th{font-size:10px;text-transform:uppercase;color:#6B7689}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+    .bars div{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;margin:3px 0}.bars .t{background:#EEF2F7;border-radius:5px;height:9px}.bars i{display:block;height:9px;border-radius:5px}
+    @media print{button{display:none}}</style></head><body>
+    <button onclick="print()" style="padding:8px 16px;font-size:14px;margin:10px 0">🖨️ Print or save as PDF</button>
+    <div class="top"><img src="${logoData()}" alt="Nestory"><div><h1>Class reading report: ${esc(S.cls.name)}</h1><div class="muted">${esc(S.cls.grade)} · ${esc(S.school.name)} · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</div></div></div>
+    <div class="k"><div><small>Pupils</small><b>${rows.length}</b></div><div><small>Tested</small><b>${tested.length}/${rows.length}</b></div>
+      <div><small>At or above the expected band</small><b>${tested.length ? Math.round(at / tested.length * 100) : 0}%</b><div class="muted">${at} of ${tested.length}</div></div>
+      <div><small>Average progress</small><b>${grows.length ? (avgOf(grows) >= 0 ? "+" : "") + avgOf(grows) + " m" : "–"}</b><div class="muted">reading age since the first test</div></div>
+      <div><small>Texts read</small><b>${S.reads.length}</b></div></div>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:18px"><div><h2>Pupils</h2><table><tr><th>Pupil</th><th>Band now</th><th>Reading age</th><th>Gap to age</th><th>Progress</th><th>Texts</th><th>Status</th></tr>
+      ${rows.map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${c.now ? `<span class="dot" style="background:${bandColour(c.band || c.now.band)}"></span>${bandName(c.band || c.now.band)}` : `<span class="muted">Not tested</span>`}</td><td>${c.now ? fmtAge(c.now.ra) : "–"}</td><td>${c.gap != null ? (c.gap >= 0 ? "+" : "") + c.gap + " m" : "–"}</td><td>${c.grew != null && c.j.length > 1 ? (c.grew >= 0 ? "+" : "") + c.grew + " m" : "–"}</td><td>${(c.reads || []).length}</td><td>${esc(st(c.id))}</td></tr>`).join("")}</table></div>
+      <div><h2>Bands</h2>${Object.keys(band).sort((a, b) => a - b).map(b => `<div><span class="dot" style="background:${bandColour(+b)}"></span>${bandName(+b)}: <b>${band[b]}</b></div>`).join("") || `<p class="muted">No tests yet.</p>`}
+        ${exp ? `<p class="muted" style="margin-top:6px">Expected band for ${esc(S.cls.grade)}: ${bandName(exp)}</p>` : ""}
+        <h2>Class reading skills</h2>${Object.keys(prof).length ? `<div class="bars">${Object.entries(prof).sort((a, b) => SKILL_ORDER.indexOf(a[0]) - SKILL_ORDER.indexOf(b[0])).map(([s2, v]) => { const a = avgOf(v); return `<div><span>${SKILL_NAMES[s2] || s2}</span><span class="t"><i style="width:${a}%;background:${a >= 80 ? "#8FC9A8" : a >= 60 ? "#F1C27D" : "#E6A595"}"></i></span><span>${a}%</span></div>`; }).join("")}</div>` : `<p class="muted">Appears after the first checks.</p>`}
+        <h2>Notes</h2><div style="border-bottom:1px solid #C9D2DE;height:22px"></div><div style="border-bottom:1px solid #C9D2DE;height:22px"></div><div style="border-bottom:1px solid #C9D2DE;height:22px"></div></div></div>
+    <p class="muted" style="margin-top:12px;font-size:10px">Reading age is an estimate from the Nestory reading test and band checks. Gap to age compares reading age with actual age (needs birth months).</p></body></html>`);
   w.document.close();
 }
 async function newCode(id){
@@ -937,7 +994,7 @@ const HELP = [
   ["groups", "Teaching groups", "Nestory suggests groups of pupils who aren't secure on the same objective, with the quiz and stories that teach it. Create the group, set the tasks with a due date and see who has finished. Pupils see the tasks under Set by your teacher."],
   ["reports", "Report comments", "A suggested reading level (1 to 7) and a draft reading comment for each pupil, built from their Nestory data. Check and personalise them, save them for the term, then copy or export them for report cards."],
   ["grammar", "Grammar quizzes", "39 National Curriculum topics for Years 1 to 6. Set a quiz for your class and see each pupil's best score. Each topic shows its objective codes."],
-  ["children", "Parents", "Parents can see their child's progress at nestory.thinknest.education/parent.html with their child's reading code. The code and web address are printed on the parent report."]
+  ["children", "Parents", "Parents have their own parent code, separate from the child's reading code. Print the parent letters in Children and codes. Parents use the code at nestory.thinknest.education/parent.html to see their child's progress and print a reading report. The code is also printed on the parent report."]
 ];
 function howCard(){
   return `<div class="card"><div class="row between" style="margin-bottom:12px"><div class="lbl" style="margin:0">How Nestory works</div><button class="link" onclick="S.tab='guides';render()">Full teacher guide</button></div><div class="how">${HELP.map(([tab, t, d], i) => `<button class="hstep" onclick="S.tab='${tab}';S.how=false;render()"><span class="n">${i + 1}</span><b>${t}</b><p class="hint">${d}</p></button>`).join("")}</div></div>`;
@@ -1128,7 +1185,7 @@ function progressView(){
   const ws = yearWindows(S.windows, pickYear(S.windows)), rows = S.kids.map(classChild), years = yearsOf(S.windows);
   const prof = {}; rows.forEach(c => Object.entries(c.an.profile).forEach(([s, v]) => (prof[s] = prof[s] || []).push(v)));
   const classProf = Object.fromEntries(Object.entries(prof).map(([s, v]) => [s, avgOf(v)]));
-  return `<div class="pagehead"><div><h1>Reading tracker</h1><p class="hint">${esc(S.cls.name)} · ${S.kids.length} ${S.kids.length === 1 ? "pupil" : "pupils"}</p></div><div class="row">${years.length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${years.map(y => `<option ${y === pickYear(S.windows) ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${pickYear(S.windows)}</span>`}<button class="btn soft small" onclick="exportCSV()">Export CSV</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">NGRT check</button></div></div>
+  return `<div class="pagehead"><div><h1>Reading tracker</h1><p class="hint">${esc(S.cls.name)} · ${S.kids.length} ${S.kids.length === 1 ? "pupil" : "pupils"}</p></div><div class="row">${years.length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${years.map(y => `<option ${y === pickYear(S.windows) ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${pickYear(S.windows)}</span>`}<button class="btn small" onclick="printClassReport()">Class report</button><button class="btn soft small" onclick="exportCSV()">Export CSV</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">NGRT check</button></div></div>
     ${datesNote(ws, S.schoolRole === "admin")}
     <div class="card tablecard"><div class="tablehead"><div class="lbl" style="margin:0">Reading tracker: baseline, checks and now</div></div><div class="tablewrap">
       <table class="trk dt">${trackerHead(ws, "Child", "Next step")}${rows.map(c => childTrackRow(c, ws, `S.kid='${c.id}';render()`)).join("")}${groupTrackRow("Class average", "", rows, ws)}</table></div>
@@ -1158,10 +1215,18 @@ async function saveDates(){
   S.error = ""; S.editYear = year; S.year = year; toast("Check dates saved for the whole school ✓"); await loadSchool(); S.sch = null; render();
 }
 
+function parentCodesCard(){
+  if(!S.cls || !S.kids.length) return "";
+  if(!S.pcodes) return `<div class="card"><div class="lbl">Parent codes</div><p class="hint">Parent codes need a quick database update first: run <b>nest-parents.sql</b> in Supabase, then refresh this page.</p></div>`;
+  return `<div class="card"><div class="row between"><div class="lbl">${esc(S.cls.name)} · parent codes</div><button class="btn small" onclick="printParentLetters()">Print all parent letters</button></div>
+    <p class="hint" style="margin:6px 0 12px">Parents have their own code, separate from the child's reading code. It opens the parent page only (<b>${esc(parentUrl().replace(/^https?:\/\//, ""))}</b>): they see their child's reading and can tick home reading, but they can't sign in as the child or change anything. The letter is in English and Arabic.</p>
+    <table class="codes">${S.kids.map(k => `<tr><td><b>${esc(kFull(k))}</b></td><td class="mono">${esc(pcodeOf(k.id) || "…")}</td><td style="text-align:right;white-space:nowrap"><button class="link" onclick="printParentLetters('${k.id}')">Letter</button> · <button class="link" onclick="newParentCode('${k.id}')">New code</button></td></tr>`).join("")}</table></div>`;
+}
 function childrenView(){
   return `<div class="grid2"><div>${S.cls ? `<div class="card"><div class="row between"><div class="lbl">${esc(S.cls.name)} · reading codes</div>${S.kids.length ? `<button class="btn small" onclick="printCards()">Print all cards</button>` : ""}</div>
       <p class="hint" style="margin:6px 0 12px">Each child has their own code and QR card. Children scan the QR code with the iPad camera, or type their code at <b>nestory.thinknest.education/read.html</b>. Keep the cards safe. If a card is lost, give that child a new code: the old one stops working.</p>
       ${S.kids.length ? `<table class="codes">${S.kids.map(k => `<tr><td><b>${esc(k.first_name)}${k.last_name ? " " + esc(k.last_name) : ""}</b></td><td class="mono">${esc(S.codes[k.id] || "…")}</td><td style="text-align:right;white-space:nowrap"><button class="link" onclick="printCards('${k.id}')">Card</button> · <button class="link" onclick="newCode('${k.id}')">New code</button></td></tr>`).join("")}</table>` : `<p class="hint">No children yet.</p>`}</div>
+    ${parentCodesCard()}
     ${birthCard()}
     ${groupsCard()}
     <div class="card"><div class="lbl">Add children to ${esc(S.cls.name)}</div>${kidTable("nkt", 3)}<button class="btn" style="margin-top:10px" onclick="addKids()">Add children</button><p class="hint" style="margin-top:8px">Each child gets their own reading code. Print their card afterwards.</p></div>` : ""}</div>
@@ -1589,7 +1654,7 @@ function parentReport(id){
       <h2>Next steps and how you can help</h2><ul>${[...an.next.map(n => `<b>${SKILL_NAMES[n.skill]}:</b> ${esc(n.parent)}`), ...an.flags.filter(f => f.parent).map(f => esc(f.parent)), ...(an.next.length ? [] : HOME_TIPS(r.band || n0.band).map(esc))].slice(0, 4).map(x => `<li>${x}</li>`).join("")}</ul>
       <h2>Teacher's comment</h2><div class="lines"><div></div><div></div><div></div><div></div></div></div></div>
     <p class="muted" style="margin-top:14px;font-size:11px">Colour bands show the level of books ${esc(k.first_name)} is reading. Reading age is an estimate from the Nestory reading test and band checks.</p>
-    ${S.codes[k.id] ? `<div style="margin-top:12px;padding:10px 14px;border:1px solid #D6E7F5;border-radius:10px;font-size:12px"><b>See ${esc(k.first_name)}'s reading online, any time:</b> go to <b>${location.host || "nestory.thinknest.education"}/parent.html</b> and type the code <b style="letter-spacing:2px">${esc(S.codes[k.id])}</b>. Please keep this code private: it is also ${esc(k.first_name)}'s sign-in code.</div>` : ""}
+    ${pcodeOf(k.id) ? `<div style="margin-top:12px;padding:10px 14px;border:1px solid #D6E7F5;border-radius:10px;font-size:12px;display:flex;gap:12px;align-items:center">${qrSVG(parentUrl() + "#p=" + pcodeOf(k.id), 70)}<div><b>See ${esc(k.first_name)}'s reading online, any time:</b> scan the QR code, or go to <b>${esc(parentUrl().replace(/^https?:\/\//, ""))}</b> and type the parent code <b style="letter-spacing:2px">${esc(pcodeOf(k.id))}</b>. This code is for parents only and can't change anything. Please keep it private.</div></div>` : ""}
     </body></html>`);
   w.document.close();
 }
@@ -1725,7 +1790,7 @@ function homeCard(k){ const H = (S.home || []).filter(h => h.student_id === k.id
   const days = [...Array(14)].map((_, i) => new Date(Date.now() - (13 - i) * 864e5).toISOString().slice(0, 10));
   return `<div class="card"><div class="lbl">Home reading</div>${S.homeMissing ? `<p class="hint">Home reading needs a quick database update first.</p>` : `<p><b>${L.length} ${L.length === 1 ? "day" : "days"}</b> in the last 4 weeks${L.length ? ` · ${L.reduce((a, h) => a + (h.minutes || 0), 0)} minutes` : ""}</p>
     <div class="homedays" aria-label="Last 14 days">${days.map(d => `<span class="${H.some(h => String(h.d) === d) ? "on" : ""}" title="${fmtDate(d)}">${new Date(d).toLocaleDateString("en-GB", { weekday: "narrow" })}</span>`).join("")}</div>
-    <p class="hint" style="margin-top:8px">Parents tick the days on the parent page, using the code on ${esc(k.first_name)}'s reading card.</p>`}</div>`; }
+    <p class="hint" style="margin-top:8px">Parents tick the days on the parent page, using their parent code.</p>`}</div>`; }
 /* running records */
 function rrPassage(textId, words){ const t = TEXTS.find(x => x.id === textId); return t ? t.text.join(" ").split(/\s+/).slice(0, words) : []; }
 function rrLevel(acc){ return acc >= 95 ? ["Easy (independent)", "ok"] : acc >= 90 ? ["Just right (instructional)", "ok"] : ["Hard (frustration)", "risk"]; }
