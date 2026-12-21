@@ -14,6 +14,7 @@
 <script src="arabic-texts-2.js"></script>
 <script src="arabic-texts-3.js"></script>
 <script src="arabic-grammar.js"></script>
+<script src="arabic-writing.js"></script>
 <style>
   :root{--navy:#0B2A5B;--ink:#0A1F4D;--blue2:#1670B5;--sky:#E6F2FC;--line:#D6E7F5;--muted:#5A6679;--sun:#FBB800}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -48,6 +49,8 @@
   .back{margin-bottom:12px}
   ul.gaps{margin:6px 0 0 0;list-style:none}ul.gaps li{padding:6px 0;border-bottom:1px solid #EEF2F7}
   code{background:var(--sky);border-radius:6px;padding:1px 6px;font-size:12px;color:var(--navy)}
+  .wlv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.wlv button{text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:4px}.wlv button.on{border-color:#4E9C70;background:#E2F1E8;box-shadow:0 0 0 2px #8FC9A8}.wlv small{color:var(--muted);font-size:12.5px}.wlv .ar{font-size:16px}
+  .wbody{font-size:22px;line-height:2;background:#FBFCFE;border:1.5px solid var(--line);border-radius:12px;padding:12px 16px}
 </style>
 </head>
 <body>
@@ -71,7 +74,7 @@ async function init(){
   if(c) return openClass(c.id); render();
 }
 async function openClass(id){
-  S.cls = S.classes.find(c => c.id === id); localStorage.setItem("ns_class", id); S.kid = null; S.flu = null;
+  S.cls = S.classes.find(c => c.id === id); localStorage.setItem("ns_class", id); S.kid = null; S.flu = null; S.wo = null; S.arw = null;
   const [k, d, gq, gs] = await Promise.all([db.from("students").select("id, first_name, last_name").eq("class_id", id).order("first_name"), db.rpc("ns_ar_class", { p_class: id }),
     db.from("ns_grammar").select("student_id, topic, score, correct, total, created_at").eq("class_id", id).order("created_at"), db.from("ns_grammar_set").select("topic, set_at").eq("class_id", id)]);
   S.gram = ((gq && gq.data) || []).filter(x => AQ_BY_ID[x.topic]); S.gset = ((gs && gs.data) || []).filter(x => AQ_BY_ID[x.topic]);
@@ -98,11 +101,11 @@ const name = k => esc(k.first_name + (k.last_name ? " " + k.last_name : ""));
 function render(){
   const grade = S.cls ? arGradeOf(S.cls.grade) : null;
   $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="app.html"><img src="bird.png" alt="">Nestory</a><b style="color:var(--navy)">Arabic A</b>
-    <div class="tabs">${[["tracker", "Tracker"], ["grammar", "Grammar (القواعد)"], ["overview", "Class overview"], ["guide", "How it works"]].map(([t, l]) => `<button class="${S.tab === t && !S.kid ? "on" : ""}" onclick="S.kid=null;S.flu=null;S.tab='${t}';render()">${l}</button>`).join("")}</div>
+    <div class="tabs">${[["tracker", "Tracker"], ["grammar", "Grammar (القواعد)"], ["writing", "Writing (الكتابة)"], ["overview", "Class overview"], ["guide", "How it works"]].map(([t, l]) => `<button class="${S.tab === t && !S.kid ? "on" : ""}" onclick="S.kid=null;S.flu=null;S.wo=null;S.tab='${t}';render()">${l}</button>`).join("")}</div>
     <span class="sp"></span><a class="btn ghost" href="arabic.html" target="_blank" rel="noopener">Children's Arabic page ↗</a>
     ${S.classes.length ? `<select onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}</div></div>
     <div class="main">${!S.cls ? `<div class="card"><h1>Arabic A tracker</h1><p class="hint">You don't have a class yet. Add one on the teacher page.</p></div>` :
-      S.flu ? fluencyView() : S.kid ? kidView() : S.tab === "overview" ? overviewView() : S.tab === "grammar" ? grammarView(grade) : S.tab === "guide" ? guideView(grade) : trackerView(grade)}</div>`;
+      S.flu ? fluencyView() : S.kid ? kidView() : S.tab === "overview" ? overviewView() : S.tab === "grammar" ? grammarView(grade) : S.tab === "writing" ? writingView() : S.tab === "guide" ? guideView(grade) : trackerView(grade)}</div>`;
 }
 function trackerView(grade){
   const ready = AR_READY_GRADES.includes(grade);
@@ -169,7 +172,7 @@ function kidView(){
   const R = readsOf(k.id).slice().reverse().slice(0, 15);
   h += `<h3>Recent reading</h3>${R.length ? `<table><thead><tr><th>Date</th><th>Text</th><th>Band</th><th>Score</th></tr></thead><tbody>${R.map(r => { const t = AR_TEXTS.find(x => x.id === r.text_id);
       return `<tr><td>${fmtD(r.created_at)}</td><td class="ar">${esc(t ? t.title : r.text_id)}</td><td>${arBandEn(r.band)}</td><td>${r.comp}/${r.total}</td></tr>`; }).join("")}</tbody></table>` : `<p class="hint">Nothing read yet.</p>`}</div>`;
-  return h;
+  return h + kidWriting(k.id);
 }
 async function moveBand(id){ const b = +$("#mb").value; const { data, error } = await db.rpc("ns_ar_set_band", { p_student: id, p_band: b });
   if(error || !data || !data.ok) return toast("Couldn't move the child"); toast("Moved to " + arBandEn(b) + " ✓"); await openClass(S.cls.id); S.kid = id; render(); }
@@ -223,9 +226,50 @@ function guideView(grade){
   <h3>2. Fluency check</h3><p>You listen to each child read the fluency passage for one minute and mark it here (Section B). 20 words correct per minute is the MOE Grade 1 benchmark.</p>
   <h3>3. Reading journey</h3><p>The baseline places each child in an Arabic band. Children read the 30 texts of their band in order and answer questions linked to MOE outcomes. When a child has read the band's texts with good understanding, a band check (اختبار المستوى) appears on their page: two unseen texts from the next band with 10 questions. 80% or more moves them up automatically, just like English Nestory. You can always move a child yourself.</p>
   <h3>4. Grammar quizzes (القواعد)</h3><p>Each MOE grammar outcome has a quiz with a remember card. Set quizzes for the class in the Grammar tab; results are kept with your class like English grammar.</p>
-  <h3>5. Progress</h3><p>The tracker shows the band each child started in and the band they are in now, the texts read and their recent scores. Later end-of-term tests (Forms B, C and D) will appear next to the baseline.</p>
+  <h3>5. Writing (الكتابة)</h3><p>Children use the Arabic writing workshop: six kinds of writing (sentences about a picture, a story from pictures, describing, how to, cards and letters, my personal card), each with how to write it, a model, a word bank, a plan and a checklist; picture prompts; writing after reading; and word-building practice (syllables, sentence order, letter shapes). Handed-in writing appears in the Writing tab. Mark it with the four MOE performance levels and a short comment in Arabic.</p>
+  <h3>6. Progress</h3><p>The tracker shows the band each child started in and the band they are in now, the texts read and their recent scores. Later end-of-term tests (Forms B, C and D) will appear next to the baseline.</p>
   <h3>Arabic bands</h3><table><thead><tr><th>Band</th><th>Arabic</th><th>Grade</th><th>Texts</th></tr></thead><tbody>${AR_BANDS.slice(1).map(x => `<tr><td><span class="bdot" style="background:${x[3]}"></span>${x[0]}. ${x[2]}</td><td class="ar">${x[1]}</td><td>${x[4]}</td><td>${AR_TEXTS.filter(t => t.band === x[0]).length || "coming"}</td></tr>`).join("")}</tbody></table></div>`;
 }
+/* ---------- writing (الكتابة) ---------- */
+async function loadArW(force){ if(!S.cls) return; if(!force && S.arw && S.arwCls === S.cls.id) return;
+  S.arwCls = S.cls.id; const { data, error } = await db.rpc("ns_w_class", { p_class: S.cls.id });
+  S.arw = error ? [] : (data || []).filter(x => x.kind === "ar"); if(S.tab === "writing" || S.kid) render(); }
+const awKind = ref => { const m = String(ref).match(/^g:(\w+):/); return m && AW_GENRES[m[1]] ? `${AW_GENRES[m[1]].icon} ${AW_GENRES[m[1]].en}` : /^pic:/.test(ref) ? "🖼️ Picture prompt" : /^t:/.test(ref) ? "📖 After reading" : "Writing"; };
+const awCode = ref => { const m = String(ref).match(/^g:(\w+):/); return m && AW_GENRES[m[1]] ? AW_GENRES[m[1]].code : "1.2.2.4.G1"; };
+const lvW = s => s ? `<span class="lv l${s}">${s} · ${AW_LEVELS[s][1]}</span>` : "";
+function writingView(){
+  if(!S.arw || S.arwCls !== S.cls.id){ loadArW(); return `<div class="card"><p class="hint">Loading the children's Arabic writing…</p></div>`; }
+  if(S.wo) return wMarkView();
+  const f = S.wf || "mark", L = S.arw.filter(x => f === "mark" ? x.status === "submitted" : x.status === "marked");
+  return `<div class="card"><h1>Arabic writing (الكتابة)</h1><p class="hint">Children write in the Arabic writing workshop: six kinds of writing linked to the MOE Grade 1 writing outcomes, picture prompts, and writing after reading. Mark each handed-in piece with an MOE performance level and a comment. The child sees your comment on their Arabic page and can write an improved version.</p>
+    <div class="tabs" style="margin-top:12px">${[["mark", `To mark (${S.arw.filter(x => x.status === "submitted").length})`], ["done", `Marked (${S.arw.filter(x => x.status === "marked").length})`]].map(([k, l]) => `<button class="${f === k ? "on" : ""}" onclick="S.wf='${k}';render()">${l}</button>`).join("")}<button onclick="loadArW(true)">↻ Refresh</button></div></div>
+    <div class="card">${L.length ? `<table><thead><tr><th>Child</th><th>Writing</th><th>Kind</th><th>Words</th><th>Date</th><th>${f === "mark" ? "" : "Level"}</th></tr></thead><tbody>${L.map(x => `<tr>
+      <td><b>${esc(x.first_name + (x.last_name ? " " + x.last_name : ""))}</b></td><td class="ar" style="font-size:16px">${esc(x.title || "")}</td><td>${awKind(x.ref)}</td><td>${x.words}</td><td>${fmtD(x.updated_at)}</td>
+      <td>${f === "mark" ? `<button class="btn" onclick="S.wsc=null;S.wo='${x.id}';render()">Mark</button>` : `${lvW(x.score)} <button class="btn ghost" onclick="S.wsc=null;S.wo='${x.id}';render()">Open</button>`}</td></tr>`).join("")}</tbody></table>`
+      : `<p class="hint">${f === "mark" ? "Nothing waiting to be marked. 🎉" : "Nothing marked yet."}</p>`}</div>`;
+}
+function wMarkView(){
+  const x = S.arw.find(r => r.id === S.wo); if(!x){ S.wo = null; return writingView(); }
+  const code = awCode(x.ref), plan = (x.plan || []).filter(p => p.a), ck = x.checklist || [];
+  return `<button class="btn ghost back" onclick="S.wo=null;render()">‹ Back to the writing</button>
+    <div class="card"><h1>${esc(x.first_name + (x.last_name ? " " + x.last_name : ""))}</h1><p class="hint">${awKind(x.ref)} · ${x.words} words · ${x.status === "marked" ? "marked " + fmtD(x.marked_at) : "handed in " + fmtD(x.updated_at)}</p>
+      <p style="margin-top:8px"><code>${code}</code> <span class="ar" style="display:inline;color:var(--muted)">${esc(AW_OBJ[code] || "")}</span></p></div>
+    <div class="card"><h3 style="margin-top:0">Task</h3><div class="ar" style="font-size:20px">${esc(x.title || "")}</div><div class="ar">${esc(x.prompt || "")}</div>
+      ${plan.length ? `<h3>Plan</h3><div class="ar">${plan.map(p => `<div><span style="color:var(--muted)">${esc(p.q)}:</span> ${esc(p.a)}</div>`).join("")}</div>` : ""}
+      <h3>Writing</h3><div class="ar wbody">${esc(x.body || "").replace(/\n/g, "<br>")}</div>
+      ${ck.length ? `<h3>The child's checklist</h3><div class="ar">${ck.map(c => `<div>${c.ok ? "✅" : "⬜"} ${esc(c.c)}</div>`).join("")}</div>` : ""}</div>
+    <div class="card"><h2>Mark it</h2><p class="hint">Choose the MOE performance level for this piece.</p>
+      <div class="wlv">${[1, 2, 3, 4].map(n => `<button class="${(S.wsc || x.score) === n ? "on" : ""}" onclick="S.wsc=${n};render()"><b>${n} · ${AW_LEVELS[n][1]}</b><span class="ar">${AW_LEVELS[n][0]}</span><small>${AW_LEVELS[n][2]}</small></button>`).join("")}</div>
+      <h3>Comment for the child (in Arabic)</h3><textarea id="wcm" dir="rtl" class="ar" rows="3" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;font-size:18px" placeholder="أَحْسَنْتَ! فِي الْمَرَّةِ الْقَادِمَةِ…">${esc(x.comment || "")}</textarea>
+      <p class="hint">Keep it short and kind: one thing they did well and one next step. The child can listen to it.</p>
+      <p style="margin-top:10px"><button class="btn green" onclick="wMark('${x.id}')">${x.status === "marked" ? "Update the mark" : "Save and send to the child"}</button></p></div>`;
+}
+async function wMark(id){ const x = S.arw.find(r => r.id === id), sc = S.wsc || (x && x.score); if(!sc) return toast("Choose a level first");
+  const { error } = await db.rpc("ns_w_mark", { p_id: id, p_score: sc, p_comment: $("#wcm").value }); if(error) return toast("Couldn't save: " + error.message);
+  toast("Sent to the child ✓"); S.wsc = null; S.wo = null; await loadArW(true); render(); }
+function kidWriting(id){ if(!S.arw || S.arwCls !== S.cls.id){ loadArW(); return ""; } const L = S.arw.filter(x => x.student_id === id);
+  return `<div class="card"><h2>Arabic writing</h2>${L.length ? `<table><thead><tr><th>Date</th><th>Writing</th><th>Kind</th><th>Words</th><th>Level</th></tr></thead><tbody>${L.map(x => `<tr><td>${fmtD(x.updated_at)}</td><td class="ar">${esc(x.title || "")}</td><td>${awKind(x.ref)}</td><td>${x.words}</td><td>${x.status === "marked" ? lvW(x.score) : `<button class="btn" onclick="S.kid=null;S.tab='writing';S.wsc=null;S.wo='${x.id}';render()">Mark</button>`}</td></tr>`).join("")}</tbody></table>` : `<p class="hint">No Arabic writing handed in yet.</p>`}</div>`; }
+
 init();
 </script>
 </body>

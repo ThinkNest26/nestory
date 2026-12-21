@@ -14,6 +14,7 @@
 <script src="arabic-texts-2.js"></script>
 <script src="arabic-texts-3.js"></script>
 <script src="arabic-grammar.js"></script>
+<script src="arabic-writing.js"></script>
 <style>
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue2:#1670B5;--sky:#E6F2FC;--line:#D6E7F5;--muted:#5A6679;--good:#2D6248;--goodbg:#E2F1E8;--bad:#9A4022;--badbg:#FBE6DE}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -86,6 +87,27 @@
   body.tint-cream .reader,body.tint-blue .reader,body.tint-yellow .reader,body.tint-green .reader{background:transparent}
   body.sup-spacing .reader{line-height:2.8;word-spacing:.25em}body.sup-spacing .q{line-height:2.3}
   body.sup-big .reader{font-size:36px}body.sup-big .q{font-size:31px}
+  .tabs3{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.tabs3 button{flex:1;min-width:120px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 10px;font-weight:900;font-size:17px;color:var(--navy);min-height:50px}.tabs3 button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .scgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.scbtn{background:#fff;border:2px solid var(--line);border-radius:20px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:130px}.scbtn span{font-size:34px;letter-spacing:2px}.scbtn b{font-size:19px;color:var(--navy);font-family:"Noto Naskh Arabic",serif}
+  .wli{font-size:20px;font-weight:700;line-height:1.8;padding:4px 0;font-family:"Noto Naskh Arabic",serif}.lblx{font-weight:900;color:var(--blue2);margin-bottom:6px}
+  .wmodel{background:#FBFCFE;border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin:8px 0}
+  .wbank{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.wbank span{font-weight:900;color:var(--muted)}.wbank button{background:#FFF6D6;border:1.5px solid #F2D98A;border-radius:999px;padding:8px 14px;font-family:"Noto Naskh Arabic",serif;font-size:20px;color:var(--navy);min-height:44px}
+  .wtask{background:#FFF8E6}.wtask b{color:var(--navy);font-size:18px}.wtask p{font-family:"Noto Naskh Arabic",serif;font-size:23px;line-height:1.8;margin:4px 0 8px}
+  .wlab{display:block;font-weight:900;color:var(--navy);margin:12px 0 4px;font-size:18px}.winp{width:100%;border:2px solid var(--line);border-radius:14px;padding:12px;font-family:"Noto Naskh Arabic",serif;font-size:22px;min-height:52px}
+  .wbox{width:100%;border:2px solid var(--line);border-radius:16px;padding:14px;font-family:"Noto Naskh Arabic",serif;font-size:26px;line-height:2;resize:vertical}
+  .wbox:focus,.winp:focus{outline:3px solid #8DB7E6;border-color:#8DB7E6}
+  .wcount{display:flex;align-items:center;gap:10px;margin-top:8px;font-weight:800;color:var(--muted)}.wcount .bar{flex:1;margin:0}
+  .wplan{background:#F3F8FD}.wplan div{font-family:"Noto Naskh Arabic",serif;font-size:19px}.wplan span{color:var(--muted);font-weight:700}
+  .wck{display:flex;align-items:center;gap:12px;width:100%;text-align:right;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:8px;font-family:"Noto Naskh Arabic",serif;font-size:20px;min-height:56px;color:var(--ink)}
+  .wck span{width:32px;height:32px;border-radius:9px;border:2px solid #8FC9A8;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff}.wck.on{background:var(--goodbg)}.wck.on span{background:#4E9C70}
+  .wread{font-family:"Noto Naskh Arabic",serif;font-size:24px;line-height:2;white-space:normal;padding:6px 2px}
+  .wpiece{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;width:100%;text-align:right;border-bottom:1.5px solid var(--line);padding:14px 4px;background:none}.wpiece b{flex:1;font-size:19px;color:var(--navy)}.wpiece small{width:100%;color:var(--muted);font-weight:700}
+  .wst{border-radius:999px;padding:3px 12px;font-weight:900;font-size:14px;background:#EEF1F5;color:var(--muted)}.wst.submitted{background:#E6F2FC;color:var(--blue2)}.wst.marked{background:var(--goodbg);color:var(--good)}
+  .wfeed{display:flex;gap:14px;align-items:flex-start;background:var(--goodbg)}.wfeed .wlvl{font-size:46px}.wfeed b{font-size:22px;color:var(--good)}.wfeed p{font-size:21px;margin-top:6px;font-family:"Noto Naskh Arabic",serif;line-height:1.8}
+  .panels{display:flex;gap:10px;flex-wrap:wrap}.panels button{flex:1;min-width:120px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px 8px;position:relative;min-height:100px}.panels span{font-size:40px}.panels button.on{border-color:var(--sun);background:#FFF6D6}.panels b{position:absolute;top:6px;right:8px;background:var(--navy);color:#fff;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+  .built{min-height:70px;border:2px dashed var(--line);border-radius:18px;padding:12px;text-align:center;font-family:"Noto Naskh Arabic",serif;font-size:34px;color:var(--navy);margin:8px 0}.built.ok{border-style:solid;border-color:#8FC9A8;background:var(--goodbg)}.built.no{border-style:solid;border-color:#E5A88F;background:var(--badbg)}
+  .tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.tiles button{background:#fff;border:2px solid #8DB7E6;border-radius:16px;padding:10px 18px;font-family:"Noto Naskh Arabic",serif;font-size:28px;min-height:60px;min-width:64px;color:var(--ink)}.tiles button.used{opacity:.3}.tiles button:disabled{opacity:.45}
+  .opts.shp{grid-template-columns:repeat(3,1fr)}.opts.shp button{text-align:center;font-size:40px}
 </style>
 </head>
 <body>
@@ -145,6 +167,7 @@ async function codeLogin(code){
 async function loadMe(){ try{ const sp = await db.rpc("ns_my_support"); SUP = !sp.error && sp.data && typeof sp.data === "object" ? sp.data : {}; }catch(e){ SUP = {}; }
   try{ const [gr, gs] = await Promise.all([db.from("ns_grammar").select("topic, score, correct, total, created_at").eq("student_id", me.student_id).order("created_at"), db.from("ns_grammar_set").select("topic, set_at").eq("class_id", me.class_id)]);
     gRes = ((gr && gr.data) || []).filter(x => AQ_BY_ID[x.topic]); gSet = ((gs && gs.data) || []).filter(x => AQ_BY_ID[x.topic]); }catch(e){ gRes = []; gSet = []; }
+  await loadMyWriting();
   const r = await db.rpc("ns_ar_me"); AR = (!r.error && r.data) || { band: null, reads: [], baseline: null, retake_ok: false }; AR.reads = AR.reads || []; AR.checks = AR.checks || []; }
 const myGrade = () => arGradeOf(me && me.grade);
 const testReady = () => !!(AR_TEST[myGrade()] && AR_TEST[myGrade()].A);
@@ -164,7 +187,7 @@ const SCREENS = {
     <div class="card"><h2 class="center">مَا رَمْزُ الْقِرَاءَةِ الْخَاصُّ بِكَ؟</h2><p class="sub center">تَجِدُهُ عَلَى بِطَاقَةِ نيستوري.</p>
     <input class="code" id="cc" aria-label="Reading code" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TIGER-4782" onkeydown="if(event.key==='Enter')codeLogin(this.value)">
     <button class="btn" style="margin-top:14px" onclick="codeLogin($('#cc').value)">هَيَّا بِنَا ›</button><p class="msg" role="alert" aria-live="polite"></p></div></div>`,
-  home: homeView, tintro: testIntroView, test: testView, tdone: testDoneView, read: readView, cintro: checkIntroView, check: checkView, cdone: checkDoneView, gram: gramView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView
+  home: homeView, tintro: testIntroView, test: testView, tdone: testDoneView, read: readView, cintro: checkIntroView, check: checkView, cdone: checkDoneView, gram: gramView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, ws: wsView, write: writeView, mywriting: myWritingView, wpiece: pieceView, build: buildView
 };
 
 /* ---------- home ---------- */
@@ -185,6 +208,7 @@ function langBar(){ return `<div class="topbar"><div class="lang" role="group" a
 function nextStepBar(){
   const b = AR.band, ready = testReady(); let L = null;
   if((!AR.baseline && ready) || (AR.baseline && AR.retake_ok && ready)) L = ["اِخْتِبَارٌ قَصِيرٌ يَنْتَظِرُكَ؛ لِنَخْتَارَ لَكَ الْقِصَصَ الْمُنَاسِبَةَ.", "اِبْدَأْ", "startTest()"];
+  else if(wFresh().length) L = [`رِسَالَةٌ جَدِيدَةٌ مِنْ مُعَلِّمِكَ عَنْ: ${wFresh()[0].title}`, "اِقْرَأْ", `openPiece('${wFresh()[0].id}')`];
   else if(gTodo().length) L = [`اِخْتَارَ لَكَ مُعَلِّمُكَ اخْتِبَارَ قَوَاعِدَ: ${gTodo()[0].title}`, "اِبْدَأْ", `gStart('${gTodo()[0].id}')`];
   else if(checkReady()) L = ["أَنْتَ جَاهِزٌ لِاخْتِبَارِ الْمُسْتَوَى! إِذَا نَجَحْتَ، تَنْتَقِلُ إِلَى مُسْتَوًى جَدِيدٍ.", "اِبْدَأْ", "startCheck()"];
   else if(b){ const nx = nextText(b); if(nx && !nx.done) L = [`قِصَّتُكَ التَّالِيَةُ جَاهِزَةٌ: ${nx.t.title}`, "اِقْرَأْ", `openText('${nx.t.id}')`]; }
@@ -213,7 +237,7 @@ function homeView(){
       return `<button class="${d ? "done" : ""} ${n ? "next" : ""}" ${d || n ? `onclick="openText('${t.id}')"` : "disabled"} title="${esc(t.title)}" aria-label="${i + 1}">${d ? "✓" : i + 1}</button>`; }).join("")}</div>
       ${nx && nx.done ? `<p class="sub">🎉 أَحْسَنْتَ! قَرَأْتَ كُلَّ قِصَصِ هَذَا الْمُسْتَوَى. اِقْرَأْ هَذِهِ الْقِصَّةَ مَرَّةً أُخْرَى.</p>` : ""}
       ${nx ? `<button class="btn green" onclick="openText('${nx.t.id}')">${nx.t.pic || "📖"} ${esc(nx.t.title)}</button>` : ""}</div>`; }
-  h += grammarCard();
+  h += grammarCard() + workshopCard() + myWritingCard();
   const f = arFocus(myAnswers());
   h += `<div class="card focus"><h2>👣 خُطْوَتِي الْقَادِمَةُ</h2>${f ? `<p style="font-size:20px;font-weight:900;color:var(--navy);margin-top:6px">🎯 أَعْمَلُ عَلَى: ${f.ar}</p><p class="sub" style="margin:6px 0 0">${f.tip}</p>`
     : `<p class="sub" style="margin:6px 0 0">${AR.reads.length >= 5 ? "🌟 أَنْتَ تُجِيبُ جَيِّدًا! اِسْتَمِرَّ فِي الْقِرَاءَةِ كُلَّ يَوْمٍ." : "اِقْرَأْ خَمْسَ قِصَصٍ، وَسَيُخْبِرُكَ نيستوري بِمَا تَعْمَلُ عَلَيْهِ."}</p>`}</div>`;
@@ -366,7 +390,8 @@ function readView(){
   const n = t.questions.length, s = RD.comp, st = s === n ? 3 : s >= n - 1 ? 2 : 1;
   return head("أَحْسَنْتَ!", esc(t.title), "go('home')") + `<div class="body"><div class="card center"><div class="stars">${"⭐".repeat(st)}</div>
     <h2>أَجَبْتَ عَنْ ${s} مِنْ ${n}</h2><p class="sub">${RD.saved === false ? "لَمْ نَسْتَطِعْ حِفْظَ قِرَاءَتِكَ. أَخْبِرْ مُعَلِّمَكَ." : s === n ? "رَائِعٌ! فَهِمْتَ الْقِصَّةَ جَيِّدًا." : "عَمَلٌ جَيِّدٌ! اِقْرَأْ بِتَمَهُّلٍ، وَانْظُرْ إِلَى النَّصِّ."}</p>
-    <button class="btn green" onclick="go('home')">الْقِصَّةُ التَّالِيَةُ ›</button></div></div>`;
+    <button class="btn green" onclick="go('home')">الْقِصَّةُ التَّالِيَةُ ›</button></div>
+    <div class="card" style="background:#FFF8E6"><div class="feat"><div class="ic">✍️</div><div><h2>اُكْتُبْ مِثْلَ الْكَاتِبِ!</h2><p class="sub" style="margin:0">${esc(awAfter(t.id).prompt)}</p></div><button class="btn" style="background:#FBE3A6" onclick="openWrite(awAfter('${t.id}'))">اُكْتُبْ ›</button></div></div></div>`;
 }
 function rPick(k){ const q = RD.t.questions[RD.qi]; RD.picked = k; const ok = k === q[2]; if(ok) RD.comp++; RD.answers.push({ i: RD.qi, ok, code: q[3] }); draw(); }
 async function rNext(){ RD.picked = null; RD.ord = null; RD.qi++;
@@ -375,6 +400,161 @@ async function rNext(){ RD.picked = null; RD.ord = null; RD.qi++;
   const r = await db.rpc("ns_ar_save_read", { p_text: t.id, p_band: t.band, p_comp: RD.comp, p_total: t.questions.length, p_answers: RD.answers, p_seconds: Math.round((Date.now() - RD.start) / 1000) });
   RD.saved = !r.error && r.data && r.data.ok; if(RD.saved) AR.reads.push({ text_id: t.id, band: t.band, comp: RD.comp, total: t.questions.length, created_at: new Date().toISOString() });
   go("read"); }
+
+/* ---------- 🖋️ ورشة الكتابة and كتاباتي ---------- */
+let myW = [], W = null, WS = { sec: "genre", genre: null, tab: "how" }, WP = null, BQ = null, REC = null;
+const wWords = s => (String(s || "").trim().match(/\S+/g) || []).length;
+const wBand = () => (AR && AR.band) || 5;
+async function loadMyWriting(){ try{ const { data, error } = await db.rpc("ns_w_mine"); myW = !error && Array.isArray(data) ? data.filter(x => x.kind === "ar") : []; }catch(e){ myW = []; } }
+const wFresh = () => myW.filter(x => x.status === "marked" && !x.seen);
+function awTask(g, i){ const G = AW_GENRES[g], T = G && G.tasks[i]; if(!T) return null;
+  return { ref: `g:${g}:${i}`, title: T.t, prompt: T.p, pic: T.pic, panels: T.panels, form: !!G.form, plan: G.plan, check: [...(G.form ? [] : AW_CHECK), ...G.check], bank: G.bank, target: G.target, genre: g }; }
+function awScene(k){ const S = AW_SCENE_BY[k]; if(!S) return null;
+  return { ref: `pic:${k}`, title: S.t, prompt: "اُنْظُرْ إِلَى الصُّورَةِ جَيِّدًا، وَتَخَيَّلْ أَنَّكَ هُنَاكَ، ثُمَّ اكْتُبْ.", pic: S.pic, plan: AW_SCENE_PLAN, check: [...AW_CHECK, "اسْتَخْدَمْتُ كَلِمَاتٍ مِنْ بَنْكِ الْكَلِمَاتِ."], bank: S.bank, target: 15 }; }
+function awAfter(id){ const t = AR_TEXTS.find(x => x.id === id); if(!t) return null; const A = AW_AFTER[t.type] || AW_AFTER.story;
+  return { ref: `t:${id}`, title: `بَعْدَ قِرَاءَةِ: ${t.title}`, prompt: A.p(t.title), pic: t.pic || "📖", plan: A.plan, check: AW_CHECK.slice(), bank: Object.keys(t.vocab || {}).slice(0, 8), target: 12, band: t.band }; }
+function awFromRow(r){ let m = String(r.ref).match(/^g:(\w+):(\d+)$/); if(m && awTask(m[1], +m[2])) return awTask(m[1], +m[2]);
+  if((m = String(r.ref).match(/^pic:(\w+)$/)) && awScene(m[1])) return awScene(m[1]);
+  if((m = String(r.ref).match(/^t:(.+)$/)) && awAfter(m[1])) return awAfter(m[1]);
+  return { ref: r.ref, title: r.title, prompt: r.prompt, plan: (r.plan || []).map(p => p.q), check: (r.checklist || []).map(c => c.c), bank: [], target: 12 }; }
+function openWrite(task, seed){ if(!task) return;
+  const old = myW.find(x => x.ref === task.ref && x.status !== "marked");
+  const pa = old && Array.isArray(old.plan) ? old.plan : [], ck = old && Array.isArray(old.checklist) ? old.checklist : [];
+  W = { task, plan: task.plan.map(q => { const f = pa.find(p => p.q === q); return f ? f.a : ""; }), body: old ? old.body : seed || "", check: task.check.map(c => { const f = ck.find(x => x.c === c); return !!(f && f.ok); }),
+    step: task.form ? "plan" : (old && old.body) || seed ? "write" : "plan", ord: [], ordOk: !task.panels || !!(old && old.body), pShuf: task.panels ? shuffle(task.panels.map((p, i) => i)) : [] };
+  go("write"); }
+function wSync(){ document.querySelectorAll("[data-wp]").forEach(el => W.plan[+el.dataset.wp] = el.value); const b = $("#wb"); if(b) W.body = b.value;
+  if(W.task.form) W.body = W.task.plan.map((q, i) => `${q}: ${W.plan[i] || ""}`).join("\n"); }
+
+function workshopCard(){
+  return `<div class="card" style="background:#FFF8E6"><div class="feat"><div class="ic">🖋️</div><div><h2>وَرْشَةُ الْكِتَابَةِ</h2><p class="sub" style="margin:0">تَعَلَّمْ، تَدَرَّبْ، اُكْتُبْ!</p></div>
+    <button class="btn" style="background:#FBE3A6" onclick="WS.genre=null;go('ws')">اِفْتَحْ ›</button></div></div>`; }
+function myWritingCard(){ const f = wFresh().length, d = myW.filter(x => x.status === "draft").length, s = myW.filter(x => x.status !== "draft").length;
+  return `<div class="card"><div class="feat"><div class="ic">✍️</div><div><h2>كِتَابَاتِي</h2><p class="sub" style="margin:0">${f ? `<b style="color:var(--bad)">${f === 1 ? "رِسَالَةٌ جَدِيدَةٌ" : `${f} رَسَائِلَ جَدِيدَةٍ`} مِنْ مُعَلِّمِكَ!</b> ` : ""}سَلَّمْتُ: ${s}${d ? ` · مُسَوَّدَاتٌ: ${d}` : ""}</p></div>
+    <button class="btn" onclick="WP=null;go('mywriting')">اِفْتَحْ ›</button></div></div>`; }
+
+function wsView(){
+  let h = head("🖋️ وَرْشَةُ الْكِتَابَةِ", "تَعَلَّمْ، تَدَرَّبْ، اُكْتُبْ", WS.genre ? "WS.genre=null;draw()" : "go('home')") + `<div class="body">`;
+  if(!WS.genre) h += `<div class="tabs3">${[["genre", "📝 أَنْوَاعُ الْكِتَابَةِ"], ["pic", "🖼️ صُوَرٌ لِلْكِتَابَةِ"], ["build", "🧩 أَبْنِي الْكَلِمَاتِ"]].map(([k, l]) => `<button class="${WS.sec === k ? "on" : ""}" onclick="WS.sec='${k}';draw()">${l}</button>`).join("")}</div>`;
+  if(WS.sec === "pic" && !WS.genre) return h + `<p class="sub">اِخْتَرْ صُورَةً. اُنْظُرْ جَيِّدًا، وَتَخَيَّلْ أَنَّكَ هُنَاكَ، ثُمَّ اكْتُبْ!</p><div class="scgrid">${AW_SCENES.map(s => `<button class="scbtn" onclick="openWrite(awScene('${s.key}'))"><span>${s.pic}</span><b>${esc(s.t)}</b>${wDone("pic:" + s.key)}</button>`).join("")}</div></div>`;
+  if(WS.sec === "build" && !WS.genre) return h + `<p class="sub">تَدَرَّبْ عَلَى بِنَاءِ الْكَلِمَاتِ وَالْجُمَلِ قَبْلَ أَنْ تَكْتُبَ.</p>${Object.entries(AW_BUILD).map(([k, b]) => `<div class="card"><div class="feat"><div class="ic">${b.icon}</div><div><h2 style="font-size:21px">${b.name}</h2><p class="sub" style="margin:0">${b.tip}</p></div><button class="btn" onclick="bStart('${k}')">اِبْدَأْ ›</button></div></div>`).join("")}</div>`;
+  if(!WS.genre) return h + `<p class="sub">مَاذَا تُرِيدُ أَنْ تَكْتُبَ؟</p><div class="scgrid">${AW_ORDER.map(k => { const G = AW_GENRES[k]; return `<button class="scbtn" onclick="WS.genre='${k}';WS.tab='how';draw()"><span>${G.icon}</span><b>${G.name}</b></button>`; }).join("")}</div></div>`;
+  const G = AW_GENRES[WS.genre];
+  h += `<div class="card" style="background:#FFF8E6"><h2>${G.icon} ${G.name}</h2></div><div class="tabs3">${[["how", "١ · كَيْفَ أَكْتُبُ؟"], ["words", "٢ · بَنْكُ الْكَلِمَاتِ"], ["write", "٣ · أَكْتُبُ"]].map(([k, l]) => `<button class="${WS.tab === k ? "on" : ""}" onclick="WS.tab='${k}';draw()">${l}</button>`).join("")}</div>`;
+  if(WS.tab === "how") h += `<div class="card"><h2>💡 الْكَاتِبُ الْجَيِّدُ:</h2>${G.how.map(x => `<div class="wli">⭐ ${esc(x)}</div>`).join("")}</div>
+    <div class="card"><div class="lblx">📖 اِقْرَأْ مِثَالًا</div><div class="ttl" style="font-size:28px">${esc(G.model.title)}</div><div class="center" style="font-size:44px;margin:6px 0">${G.model.pic}</div>
+      <div class="reader wmodel">${G.model.text.map(p => `<p>${esc(p)}</p>`).join("")}</div><button class="say" onclick="speak(${esc(JSON.stringify(G.model.title + ". " + G.model.text.join(" ")))})">🔊 اِقْرَأْ لِي</button></div>
+    <div class="card" style="background:var(--goodbg)"><h2>🔍 مَاذَا فَعَلَ الْكَاتِبُ؟</h2>${G.model.notice.map(n => `<div class="wli">✓ ${esc(n)}</div>`).join("")}</div>
+    <button class="btn green" onclick="WS.tab='words';draw()">بَنْكُ الْكَلِمَاتِ ›</button>`;
+  if(WS.tab === "words") h += `<div class="card"><h2>💡 بَنْكُ الْكَلِمَاتِ</h2><p class="sub">اِضْغَطْ عَلَى الْكَلِمَةِ لِتَسْمَعَهَا. يُمْكِنُكَ أَنْ تَسْتَخْدِمَهَا فِي كِتَابَتِكَ.</p>
+    <div class="wbank">${G.bank.map(w => `<button onclick="speak(${esc(JSON.stringify(w))})">${esc(w)}</button>`).join("")}</div></div><button class="btn green" onclick="WS.tab='write';draw()">أَنَا جَاهِزٌ لِلْكِتَابَةِ ✍️</button>`;
+  if(WS.tab === "write") h += `<p class="sub">اِخْتَرْ مَوْضُوعًا:</p>${G.tasks.map((t, i) => `<div class="card"><div class="feat"><div class="ic">${t.pic}</div><div><h2 style="font-size:21px">${esc(t.t)} ${wDone(`g:${WS.genre}:${i}`)}</h2><p class="sub" style="margin:0">${esc(t.p)}</p></div><button class="btn green" onclick="openWrite(awTask('${WS.genre}',${i}))">اُكْتُبْ ›</button></div></div>`).join("")}`;
+  return h + `</div>`;
+}
+function wDone(ref){ const x = myW.find(r => r.ref === ref); return !x ? "" : `<small class="wst ${x.status}">${x.status === "marked" ? "✓ صُحِّحَتْ" : x.status === "submitted" ? "📮 سَلَّمْتُ" : "📝 مُسَوَّدَةٌ"}</small>`; }
+
+function writeView(){
+  const T = W.task, form = T.form, steps = form ? [["plan", "١ · أَمْلَأُ"], ["check", "٢ · أُرَاجِعُ"]] : [["plan", "١ · أُخَطِّطُ"], ["write", "٢ · أَكْتُبُ"], ["check", "٣ · أُرَاجِعُ"]];
+  let h = head(esc(T.title), "خَطِّطْ، اُكْتُبْ، رَاجِعْ", "wSave(false,true)") + `<div class="body"><div class="tabs3">${steps.map(([k, l]) => `<button class="${W.step === k ? "on" : ""}" onclick="wSync();W.step='${k}';draw()">${l}</button>`).join("")}</div>
+    <div class="card wtask">${T.pic ? `<div style="font-size:${T.panels ? 40 : 56}px;text-align:center">${T.pic}</div>` : ""}<b>✍️ مَهَمَّتِي</b><p data-say="${esc(T.prompt)}">${esc(T.prompt)}</p><button class="say" onclick="speak(${esc(JSON.stringify(T.prompt))})">🔊 اِسْتَمِعْ</button></div>`;
+  if(W.step === "plan"){
+    if(T.panels && !W.ordOk){
+      h += `<div class="card"><h2>🖼️ رَتِّبِ الصُّوَرَ</h2><p class="sub">مَاذَا حَدَثَ أَوَّلًا؟ اِضْغَطْ عَلَى الصُّوَرِ بِالتَّرْتِيبِ.</p>
+        <div class="panels">${W.pShuf.map(i => { const n = W.ord.indexOf(i); return `<button class="${n >= 0 ? "on" : ""}" onclick="wOrd(${i})"><span>${T.panels[i]}</span>${n >= 0 ? `<b>${n + 1}</b>` : ""}</button>`; }).join("")}</div>
+        ${W.ordMsg ? `<p class="fb no">${W.ordMsg}</p>` : ""}</div>`;
+      return h + `</div>`;
+    }
+    h += `<div class="card"><h2>${form ? "🪪 اِمْلَأْ بِطَاقَتَكَ" : "📝 خَطِّطْ لِأَفْكَارِكَ"}</h2><p class="sub">${form ? "اُكْتُبْ فِي كُلِّ سَطْرٍ." : "اُكْتُبْ كَلِمَاتٍ قَلِيلَةً فِي كُلِّ مُرَبَّعٍ."}</p>
+      ${T.plan.map((q, i) => `<label class="wlab">${T.panels ? `<span style="font-size:26px">${T.panels[i] || ""}</span> ` : ""}${esc(q)}</label><input class="winp" data-wp="${i}" value="${esc(W.plan[i] || "")}" oninput="W.plan[${i}]=this.value" dir="rtl">`).join("")}
+      ${T.bank && T.bank.length ? `<div class="wbank" style="margin-top:12px"><span>💡</span>${T.bank.map(w => `<button onclick="wInsertPlan(${esc(JSON.stringify(w))})">${esc(w)}</button>`).join("")}</div>` : ""}
+      <button class="btn green" style="margin-top:14px" onclick="wSync();W.step='${form ? "check" : "write"}';draw()">${form ? "رَاجِعْ بِطَاقَتِي" : "اِبْدَأِ الْكِتَابَةَ"} ›</button></div>`;
+  }
+  if(W.step === "write"){ const n = wWords(W.body);
+    h += `${W.plan.some(x => x) ? `<div class="card wplan"><b>خُطَّتِي</b>${T.plan.map((q, i) => W.plan[i] ? `<div><span>${esc(q)}:</span> ${esc(W.plan[i])}</div>` : "").join("")}</div>` : ""}
+      <div class="card"><textarea class="wbox" id="wb" rows="9" dir="rtl" placeholder="اُكْتُبْ هُنَا…" oninput="W.body=this.value;wCount()">${esc(W.body)}</textarea>${micHTML()}
+      <div class="wcount"><span id="wn">${n} كَلِمَةً</span><div class="bar"><i id="wpb" style="width:${Math.min(100, Math.round(n / T.target * 100))}%"></i></div><small>الْهَدَفُ: ${T.target} كَلِمَةً</small></div>
+      ${T.bank && T.bank.length ? `<div class="wbank"><span>💡 بَنْكُ الْكَلِمَاتِ:</span>${T.bank.map(w => `<button onclick="wInsert(${esc(JSON.stringify(w))})">${esc(w)}</button>`).join("")}</div>` : ""}
+      <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="wSave(false)">💾 أَحْفَظُ الْمُسَوَّدَةَ</button><button class="btn green" onclick="wSync();W.step='check';draw()">رَاجِعْ كِتَابَتِي ›</button></div></div>`;
+  }
+  if(W.step === "check") h += `<div class="card"><h2>✅ رَاجِعْ كِتَابَتَكَ</h2><p class="sub">اِقْرَأْ كِتَابَتَكَ مَرَّةً أُخْرَى، وَضَعْ عَلَامَةً عِنْدَمَا تَنْتَهِي.</p>
+      ${T.check.map((c, i) => `<button class="wck ${W.check[i] ? "on" : ""}" onclick="W.check[${i}]=!W.check[${i}];draw()"><span>${W.check[i] ? "✓" : ""}</span>${esc(c)}</button>`).join("")}
+      <details style="margin-top:12px"><summary style="font-weight:900;color:var(--navy);cursor:pointer">📄 اِقْرَأْ كِتَابَتِي</summary><div class="wread">${esc(W.body).replace(/\n/g, "<br>") || "…"}</div><button class="say" onclick="speak(${esc(JSON.stringify(W.body))})">🔊 اِقْرَأْ لِي كِتَابَتِي</button></details>
+      <div class="row" style="margin-top:14px"><button class="btn ghost" onclick="W.step='${form ? "plan" : "write"}';draw()">✏️ أُحَسِّنُ كِتَابَتِي</button><button class="btn green" onclick="wSave(true)">📮 أُسَلِّمُ لِمُعَلِّمِي</button></div></div>`;
+  return h + `</div>`;
+}
+function wOrd(i){ if(W.ord.includes(i)) W.ord = W.ord.filter(x => x !== i); else W.ord.push(i); W.ordMsg = "";
+  if(W.ord.length === W.task.panels.length){ if(W.ord.every((x, k) => x === k)){ W.ordOk = true; toastTip("👏 أَحْسَنْتَ! رَتَّبْتَ الصُّوَرَ."); } else { W.ordMsg = "لَيْسَ تَمَامًا. فَكِّرْ: مَاذَا حَدَثَ أَوَّلًا؟ جَرِّبْ مَرَّةً أُخْرَى."; W.ord = []; } }
+  draw(); }
+let PLAN_FOCUS = 0;
+document.addEventListener("focusin", e => { if(e.target && e.target.dataset && e.target.dataset.wp != null) PLAN_FOCUS = +e.target.dataset.wp; });
+function wInsertPlan(w){ const el = document.querySelector(`[data-wp="${PLAN_FOCUS}"]`) || document.querySelector("[data-wp]"); if(!el) return; el.value = (el.value && !/\s$/.test(el.value) ? el.value + " " : el.value) + w; W.plan[+el.dataset.wp] = el.value; el.focus(); }
+function wInsert(w){ const b = $("#wb"); if(!b) return; const s = b.selectionStart ?? b.value.length, e = b.selectionEnd ?? s, pre = b.value.slice(0, s), add = (pre && !/\s$/.test(pre) ? " " : "") + w + " ";
+  b.value = pre + add + b.value.slice(e); b.focus(); b.selectionStart = b.selectionEnd = s + add.length; W.body = b.value; wCount(); }
+function wCount(){ const n = wWords(W.body), a = $("#wn"), b = $("#wpb"); if(a) a.textContent = n + " كَلِمَةً"; if(b) b.style.width = Math.min(100, Math.round(n / W.task.target * 100)) + "%"; }
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function micHTML(){ if(!SR) return `<p class="sub" style="margin:8px 0 0;font-size:15px">🎤 لِتَكْتُبَ بِصَوْتِكَ: اِضْغَطْ عَلَى الْمَيْكْرُوفُونِ فِي لَوْحَةِ الْمَفَاتِيحِ.</p>`;
+  return `<button class="mic" style="margin-top:8px" onclick="micToggle()" aria-pressed="${!!REC}">${REC ? "⏹ تَوَقَّفْ" : "🎤 أَكْتُبُ بِصَوْتِي"}</button>`; }
+function micToggle(){ if(REC){ try{ REC.stop(); }catch(e){} REC = null; return draw(); }
+  try{ REC = new SR(); REC.lang = "ar-AE"; REC.interimResults = false; REC.onresult = ev => { const t = Array.from(ev.results).map(r => r[0].transcript).join(" "); wInsert(t); };
+    REC.onend = () => { REC = null; draw(); }; REC.onerror = () => { REC = null; draw(); }; REC.start(); draw(); }catch(e){ REC = null; toastTip("لَا يَعْمَلُ الْمَيْكْرُوفُونُ هُنَا."); } }
+async function wSave(submit, home){
+  wSync(); const T = W.task;
+  if(submit){ if(wWords(W.body) < (T.form ? 4 : 3)){ toastTip("اُكْتُبْ أَكْثَرَ قَلِيلًا ✏️"); W.step = T.form ? "plan" : "write"; return draw(); }
+    const left = W.check.filter(x => !x).length; if(left && !confirm(`لَمْ تَضَعْ عَلَامَةً عَلَى ${left} مِنْ قَائِمَةِ الْمُرَاجَعَةِ. هَلْ تُرِيدُ أَنْ تُسَلِّمَ؟`)) return; }
+  else if(home && !wWords(W.body) && !W.plan.some(x => x)) return go("ws");
+  const { data, error } = await db.rpc("ns_w_save", { p_kind: "ar", p_ref: T.ref, p_band: T.band || wBand(), p_title: T.title, p_prompt: T.prompt,
+    p_plan: T.plan.map((q, i) => ({ q, a: W.plan[i] || "" })), p_body: W.body, p_checklist: T.check.map((c, i) => ({ c, ok: !!W.check[i] })), p_submit: !!submit });
+  if(error || !data || data.error){ toastTip(data && data.error === "kind" ? "الْكِتَابَةُ الْعَرَبِيَّةُ غَيْرُ جَاهِزَةٍ بَعْدُ. أَخْبِرْ مُعَلِّمَكَ." : "لَمْ نَسْتَطِعِ الْحِفْظَ. حَاوِلْ مَرَّةً أُخْرَى."); return; }
+  await loadMyWriting();
+  if(submit){ WP = { done: true, title: T.title }; return go("mywriting"); }
+  toastTip("حُفِظَتْ ✓"); if(home) go("ws");
+}
+function myWritingView(){
+  const row = x => `<button class="wpiece" onclick="openPiece('${x.id}')"><span class="wst ${x.status}">${x.status === "marked" ? (x.seen ? "صُحِّحَتْ" : "🆕 رِسَالَةٌ") : x.status === "submitted" ? "سَلَّمْتُ" : "مُسَوَّدَةٌ"}</span><b>${esc(x.title || "كِتَابَتِي")}</b><small>${x.words} كَلِمَةً · ${new Date(x.updated_at).toLocaleDateString("ar-AE")}</small></button>`;
+  return head("✍️ كِتَابَاتِي", "كِتَابَاتِي، وَرَسَائِلُ مُعَلِّمِي", "go('home')") + `<div class="body">
+    ${WP && WP.done ? `<div class="card center" style="background:var(--goodbg)"><div style="font-size:50px">📮</div><h2>سَلَّمْتَ كِتَابَتَكَ!</h2><p class="sub" style="color:var(--good)">سَيَقْرَأُ مُعَلِّمُكَ «${esc(WP.title)}»، وَيُرْسِلُ لَكَ رِسَالَةً.</p></div>` : ""}
+    ${myW.length ? `<div class="card">${myW.map(row).join("")}</div>` : `<div class="card center"><p class="sub">لَمْ تَكْتُبْ شَيْئًا بَعْدُ. اِفْتَحْ <b>وَرْشَةَ الْكِتَابَةِ</b> وَابْدَأْ!</p></div>`}
+    <button class="btn" onclick="WS.genre=null;go('ws')">🖋️ وَرْشَةُ الْكِتَابَةِ</button></div>`; }
+async function openPiece(id){ const x = myW.find(r => r.id === id); if(!x) return; WP = { id }; if(x.status === "marked" && !x.seen){ db.rpc("ns_w_seen", { p_id: id }); x.seen = true; } go("wpiece"); }
+function pieceView(){
+  const x = myW.find(r => r.id === WP.id); if(!x) return myWritingView(); const L = AW_LEVELS[x.score];
+  return head(esc(x.title || "كِتَابَتِي"), "كِتَابَتِي", "go('mywriting')") + `<div class="body">
+    ${x.status === "marked" ? `<div class="card wfeed"><div class="wlvl">${["", "🌱", "🌿", "🌳", "🏆"][x.score] || "⭐"}</div><div><b>${L ? L[0] : ""}</b>${x.comment ? `<p dir="auto">💬 ${esc(x.comment)}</p>` : ""}${x.comment ? `<button class="say" onclick="speak(${esc(JSON.stringify(x.comment))})">🔊 اِسْتَمِعْ</button>` : ""}</div></div>`
+      : `<div class="card center"><p class="sub">${x.status === "submitted" ? "📮 سَلَّمْتَهَا. لَمْ يُصَحِّحْهَا مُعَلِّمُكَ بَعْدُ." : "📝 هَذِهِ مُسَوَّدَةٌ. أَكْمِلْهَا وَسَلِّمْهَا!"}</p></div>`}
+    <div class="card wtask"><b>الْمَهَمَّةُ</b><p>${esc(x.prompt || "")}</p></div>
+    <div class="card"><div class="wread">${esc(x.body).replace(/\n/g, "<br>")}</div></div>
+    ${x.status !== "marked" ? `<button class="btn green" onclick="openWrite(awFromRow(myW.find(r=>r.id==='${x.id}')))">✏️ أُكْمِلُ الْكِتَابَةَ</button>`
+      : `<button class="btn" onclick="(()=>{const r=myW.find(q=>q.id==='${x.id}');openWrite(awFromRow(r),r.body)})()">✨ أَكْتُبُ نُسْخَةً أَفْضَلَ</button>`}</div>`; }
+
+/* practice: build words, order sentences, letter shapes (not saved) */
+function bStart(k){ let items;
+  if(k === "words") items = shuffle(AW_BUILD_WORDS).slice(0, AW_BUILD_N).map(([w, p, pic]) => ({ k, w, pic, parts: p, shuf: shuffle(p.map((x, i) => i)) }));
+  if(k === "sent") items = shuffle(AW_BUILD_SENT).slice(0, AW_BUILD_N).map(([s, alt]) => { const ws = s.split(" "); return { k, s, ok: [s, ...alt], parts: ws, shuf: [0, ...shuffle(ws.map((x, i) => i).slice(1))] }; });
+  if(k === "shapes") items = shuffle(AW_SHAPES.flatMap(([l, ...ex]) => [0, 1, 2].map(p => ({ k, l, p, ex: ex[p] })))).slice(0, AW_BUILD_N).map(x => ({ ...x, opts: shuffle([0, 1, 2]) }));
+  BQ = { k, items, i: 0, right: 0, pick: k === "sent" ? [0] : [], done: null, tries: 0 }; go("build"); }
+function buildView(){ const B = AW_BUILD[BQ.k], it = BQ.items[BQ.i], n = BQ.items.length;
+  if(!it){ return head(B.name, "أَحْسَنْتَ!", "go('ws')") + `<div class="body"><div class="card center"><div style="font-size:54px">${BQ.right === n ? "🏆" : BQ.right >= n / 2 ? "🌟" : "💪"}</div><h2>${BQ.right} مِنْ ${n} مِنَ الْمُحَاوَلَةِ الْأُولَى</h2><p class="sub">${BQ.right === n ? "رَائِعٌ!" : "تَدَرَّبْ مَرَّةً أُخْرَى، وَسَتُصْبِحُ أَفْضَلَ!"}</p>
+    <div class="row"><button class="btn ghost" onclick="bStart('${BQ.k}')">مَرَّةً أُخْرَى</button><button class="btn green" onclick="WS.sec='build';go('ws')">الْوَرْشَةُ ›</button></div></div></div>`; }
+  let h = head(B.name, `${BQ.i + 1} مِنْ ${n}`, "go('ws')") + `<div class="body"><div class="prog">${BQ.items.map((x, k) => `<i class="${k < BQ.i ? "on" : ""}"></i>`).join("")}</div><div class="card">`;
+  if(BQ.k === "shapes"){ const q = `مَا شَكْلُ حَرْفِ (${it.l}) ${AW_POS[it.p]}؟`;
+    h += `<div class="q" data-say="${esc(q)}">${esc(q)}</div><p class="sub">مِثَالٌ: ${esc(it.ex)}</p><div class="opts shp">${it.opts.map(p => `<button class="${BQ.done == null ? "" : p === it.p ? "right" : p === BQ.done ? "wrong" : ""}" ${BQ.done == null ? `onclick="bShape(${p})"` : "disabled"}>${awShape(it.l, p)}</button>`).join("")}</div>`;
+  } else {
+    const built = BQ.pick.map(i => it.parts[i]).join(BQ.k === "sent" ? " " : "");
+    h += `${it.pic ? `<div class="center" style="font-size:60px">${it.pic}</div>` : ""}<p class="sub center">${B.tip}${BQ.k === "sent" ? " (الْكَلِمَةُ الْأُولَى مَوْجُودَةٌ)" : ""}</p>
+      <div class="built ${BQ.done === true ? "ok" : BQ.done === false ? "no" : ""}">${esc(built) || "…"}${BQ.k === "sent" && BQ.pick.length === it.parts.length ? "." : ""}</div>
+      <div class="tiles">${it.shuf.map(i => `<button class="${BQ.pick.includes(i) ? "used" : ""}" ${BQ.done != null || (BQ.k === "sent" && i === 0) ? "disabled" : `onclick="bTap(${i})"`}>${esc(it.parts[i])}</button>`).join("")}</div>
+      ${BQ.done == null ? `<button class="btn ghost" style="margin-top:10px" onclick="BQ.pick=BQ.k==='sent'?[0]:[];draw()">↺ اِمْسَحْ</button>` : ""}`;
+  }
+  if(BQ.done != null){ const ok = BQ.k === "shapes" ? BQ.done === it.p : BQ.done === true;
+    h += `<p class="fb ${ok ? "ok" : "no"}">${ok ? "✅ أَحْسَنْتَ!" : BQ.k === "shapes" ? "لَيْسَ تَمَامًا. الشَّكْلُ الصَّحِيحُ بِاللَّوْنِ الْأَخْضَرِ." : `لَيْسَ تَمَامًا. الصَّحِيحُ: ${esc(BQ.k === "sent" ? it.s + "." : it.w)}`}</p>
+      <button class="btn green" style="margin-top:12px" onclick="bNext()">${BQ.i === n - 1 ? "اِنْتَهَيْتُ ✓" : "التَّالِي ›"}</button>`; }
+  return h + `</div></div>`; }
+function bTap(i){ const it = BQ.items[BQ.i]; if(BQ.pick.includes(i)) BQ.pick = BQ.pick.filter(x => x !== i); else BQ.pick.push(i);
+  if(BQ.pick.length === it.parts.length){ const got = BQ.pick.map(j => it.parts[j]).join(BQ.k === "sent" ? " " : ""), ok = BQ.k === "sent" ? it.ok.includes(got) : got === it.w;
+    if(ok){ BQ.done = true; if(!BQ.tries) BQ.right++; speak(BQ.k === "sent" ? got : it.w); } else if(BQ.tries){ BQ.done = false; } else { BQ.tries = 1; BQ.pick = BQ.k === "sent" ? [0] : []; toastTip("حَاوِلْ مَرَّةً أُخْرَى 💪"); } }
+  draw(); }
+function bShape(p){ BQ.done = p; if(p === BQ.items[BQ.i].p) BQ.right++; draw(); }
+function bNext(){ BQ.i++; BQ.done = null; BQ.tries = 0; BQ.pick = BQ.k === "sent" ? [0] : []; draw(); window.scrollTo(0, 0); }
 
 start();
 </script>
