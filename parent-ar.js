@@ -166,4 +166,6 @@ function PAR_APPLY(){
     [/^Shown once (.+) has read a few stories\.$/, "يظهر بعد أن يقرأ $1 بضع قصص."], [/\bGrade (\d+)\b/, "الصف $1"], [/\bKG(\d)\b/, "الروضة $1"]);
   AR["The chart appears after the first reading test."] = "يظهر الرسم البياني بعد أول اختبار قراءة.";
   AR["Shown after the first check."] = "يظهر بعد أول اختبار.";
+  Object.assign(AR, { "Arabic A reading": "القراءة باللغة العربية (العربية أ)", "Arabic band": "مستوى العربية", "Arabic baseline": "الاختبار التشخيصي للعربية", "Arabic texts this term": "نصوص عربية هذا الفصل",
+    "Understanding": "الفهم", "Arabic baseline by area": "نتائج الاختبار التشخيصي حسب المجال" });
 }
