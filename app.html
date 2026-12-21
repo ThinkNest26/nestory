@@ -762,7 +762,7 @@ function exportObjCSV(y){
 async function loadWriting(force){
   if(!S.cls) return; if(!force && S.wr && S.wrCls === S.cls.id) return;
   S.wrCls = S.cls.id; S.wr = null; const { data, error } = await db.rpc("ns_w_class", { p_class: S.cls.id });
-  S.wr = error ? [] : (data || []).filter(x => x.kind !== "ar"); if(error) S.error = "Couldn't load the writing. Has nest-writing.sql been run?"; if(["writing", "objectives", "groups", "reports"].includes(S.tab) || S.kid) render();
+  S.wr = error ? [] : (data || []).filter(x => x.kind !== "ar" && !(x.kind === "paper" && /^arp/.test(x.ref))); if(error) S.error = "Couldn't load the writing. Has nest-writing.sql been run?"; if(["writing", "objectives", "groups", "reports"].includes(S.tab) || S.kid) render();
 }
 function wName(x){ return esc(x.first_name + (x.last_name ? " " + x.last_name : "")); }
 function writingView(){

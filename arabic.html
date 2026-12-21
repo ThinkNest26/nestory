@@ -15,6 +15,7 @@
 <script src="arabic-texts-3.js"></script>
 <script src="arabic-grammar.js"></script>
 <script src="arabic-writing.js"></script>
+<script src="arabic-papers.js"></script>
 <style>
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue2:#1670B5;--sky:#E6F2FC;--line:#D6E7F5;--muted:#5A6679;--good:#2D6248;--goodbg:#E2F1E8;--bad:#9A4022;--badbg:#FBE6DE}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -108,6 +109,13 @@
   .built{min-height:70px;border:2px dashed var(--line);border-radius:18px;padding:12px;text-align:center;font-family:"Noto Naskh Arabic",serif;font-size:34px;color:var(--navy);margin:8px 0}.built.ok{border-style:solid;border-color:#8FC9A8;background:var(--goodbg)}.built.no{border-style:solid;border-color:#E5A88F;background:var(--badbg)}
   .tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.tiles button{background:#fff;border:2px solid #8DB7E6;border-radius:16px;padding:10px 18px;font-family:"Noto Naskh Arabic",serif;font-size:28px;min-height:60px;min-width:64px;color:var(--ink)}.tiles button.used{opacity:.3}.tiles button:disabled{opacity:.45}
   .opts.shp{grid-template-columns:repeat(3,1fr)}.opts.shp button{text-align:center;font-size:40px}
+  .pptimer{position:sticky;top:8px;z-index:5;background:var(--navy);color:#fff;border-radius:999px;padding:8px 18px;font-weight:900;font-size:20px;width:max-content;margin:0 auto 12px}
+  .ppq{border-top:1.5px solid var(--line);padding:14px 0}.ppq:first-of-type{border-top:0}.ppqh{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}.ppqh b{flex:1;font-family:"Noto Naskh Arabic",serif;font-size:23px;line-height:1.8;color:var(--navy)}
+  .ppn{background:var(--navy);color:#fff;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-weight:900;flex-shrink:0}.ppm{background:var(--sky);color:var(--navy);border-radius:999px;padding:2px 10px;font-weight:800;font-size:14px;white-space:nowrap}
+  .pptf{width:100%;border-collapse:collapse}.pptf th{font-size:15px;color:var(--muted);padding:4px}.pptf td{padding:6px 4px;font-family:"Noto Naskh Arabic",serif;font-size:21px;border-top:1px solid var(--line)}.pptf td button{width:52px;height:52px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:24px;font-weight:900;color:var(--navy)}.pptf td button.on{border-color:var(--blue2);background:var(--sky)}.pptf tr.ok td{background:var(--goodbg)}.pptf tr.no td{background:var(--badbg)}
+  .ordl{display:grid;gap:8px}.ordi{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 14px;font-family:"Noto Naskh Arabic",serif;font-size:21px;text-align:right;min-height:56px;color:var(--ink)}.ordi.on{border-color:#8DB7E6;background:var(--sky)}.ordi.right{border-color:#8FC9A8;background:var(--goodbg)}.ordi.wrong{border-color:#E5A88F;background:var(--badbg)}
+  .ordn{width:34px;height:34px;border-radius:50%;border:2px solid #8DB7E6;display:flex;align-items:center;justify-content:center;font-weight:900;flex-shrink:0;font-family:Tajawal,sans-serif}
+  .ppfb{margin-top:8px;font-weight:800;font-size:18px;font-family:"Noto Naskh Arabic",serif}.ppfb.ok{color:var(--good)}.ppfb.part{color:#7A5A0A}.ppfb.no{color:var(--bad)}.ppfb.wr{color:var(--blue2)}
 </style>
 </head>
 <body>
@@ -167,7 +175,7 @@ async function codeLogin(code){
 async function loadMe(){ try{ const sp = await db.rpc("ns_my_support"); SUP = !sp.error && sp.data && typeof sp.data === "object" ? sp.data : {}; }catch(e){ SUP = {}; }
   try{ const [gr, gs] = await Promise.all([db.from("ns_grammar").select("topic, score, correct, total, created_at").eq("student_id", me.student_id).order("created_at"), db.from("ns_grammar_set").select("topic, set_at").eq("class_id", me.class_id)]);
     gRes = ((gr && gr.data) || []).filter(x => AQ_BY_ID[x.topic]); gSet = ((gs && gs.data) || []).filter(x => AQ_BY_ID[x.topic]); }catch(e){ gRes = []; gSet = []; }
-  await loadMyWriting();
+  await loadMyWriting(); await loadMyPapers();
   const r = await db.rpc("ns_ar_me"); AR = (!r.error && r.data) || { band: null, reads: [], baseline: null, retake_ok: false }; AR.reads = AR.reads || []; AR.checks = AR.checks || []; }
 const myGrade = () => arGradeOf(me && me.grade);
 const testReady = () => !!(AR_TEST[myGrade()] && AR_TEST[myGrade()].A);
@@ -187,7 +195,7 @@ const SCREENS = {
     <div class="card"><h2 class="center">مَا رَمْزُ الْقِرَاءَةِ الْخَاصُّ بِكَ؟</h2><p class="sub center">تَجِدُهُ عَلَى بِطَاقَةِ نيستوري.</p>
     <input class="code" id="cc" aria-label="Reading code" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TIGER-4782" onkeydown="if(event.key==='Enter')codeLogin(this.value)">
     <button class="btn" style="margin-top:14px" onclick="codeLogin($('#cc').value)">هَيَّا بِنَا ›</button><p class="msg" role="alert" aria-live="polite"></p></div></div>`,
-  home: homeView, tintro: testIntroView, test: testView, tdone: testDoneView, read: readView, cintro: checkIntroView, check: checkView, cdone: checkDoneView, gram: gramView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, ws: wsView, write: writeView, mywriting: myWritingView, wpiece: pieceView, build: buildView
+  home: homeView, tintro: testIntroView, test: testView, tdone: testDoneView, read: readView, cintro: checkIntroView, check: checkView, cdone: checkDoneView, gram: gramView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, ws: wsView, write: writeView, mywriting: myWritingView, wpiece: pieceView, build: buildView, papers: papersView, paper: paperView
 };
 
 /* ---------- home ---------- */
@@ -237,7 +245,7 @@ function homeView(){
       return `<button class="${d ? "done" : ""} ${n ? "next" : ""}" ${d || n ? `onclick="openText('${t.id}')"` : "disabled"} title="${esc(t.title)}" aria-label="${i + 1}">${d ? "✓" : i + 1}</button>`; }).join("")}</div>
       ${nx && nx.done ? `<p class="sub">🎉 أَحْسَنْتَ! قَرَأْتَ كُلَّ قِصَصِ هَذَا الْمُسْتَوَى. اِقْرَأْ هَذِهِ الْقِصَّةَ مَرَّةً أُخْرَى.</p>` : ""}
       ${nx ? `<button class="btn green" onclick="openText('${nx.t.id}')">${nx.t.pic || "📖"} ${esc(nx.t.title)}</button>` : ""}</div>`; }
-  h += grammarCard() + workshopCard() + myWritingCard();
+  h += grammarCard() + papersCard() + workshopCard() + myWritingCard();
   const f = arFocus(myAnswers());
   h += `<div class="card focus"><h2>👣 خُطْوَتِي الْقَادِمَةُ</h2>${f ? `<p style="font-size:20px;font-weight:900;color:var(--navy);margin-top:6px">🎯 أَعْمَلُ عَلَى: ${f.ar}</p><p class="sub" style="margin:6px 0 0">${f.tip}</p>`
     : `<p class="sub" style="margin:6px 0 0">${AR.reads.length >= 5 ? "🌟 أَنْتَ تُجِيبُ جَيِّدًا! اِسْتَمِرَّ فِي الْقِرَاءَةِ كُلَّ يَوْمٍ." : "اِقْرَأْ خَمْسَ قِصَصٍ، وَسَيُخْبِرُكَ نيستوري بِمَا تَعْمَلُ عَلَيْهِ."}</p>`}</div>`;
@@ -405,8 +413,9 @@ async function rNext(){ RD.picked = null; RD.ord = null; RD.qi++;
 let myW = [], W = null, WS = { sec: "genre", genre: null, tab: "how" }, WP = null, BQ = null, REC = null;
 const wWords = s => (String(s || "").trim().match(/\S+/g) || []).length;
 const wBand = () => (AR && AR.band) || 5;
-async function loadMyWriting(){ try{ const { data, error } = await db.rpc("ns_w_mine"); myW = !error && Array.isArray(data) ? data.filter(x => x.kind === "ar") : []; }catch(e){ myW = []; } }
+async function loadMyWriting(){ try{ const { data, error } = await db.rpc("ns_w_mine"); myW = !error && Array.isArray(data) ? data.filter(x => x.kind === "ar" || (x.kind === "paper" && /^arp/.test(x.ref))) : []; }catch(e){ myW = []; } }
 const wFresh = () => myW.filter(x => x.status === "marked" && !x.seen);
+const wComp = () => myW.filter(x => x.kind === "ar");
 function awTask(g, i){ const G = AW_GENRES[g], T = G && G.tasks[i]; if(!T) return null;
   return { ref: `g:${g}:${i}`, title: T.t, prompt: T.p, pic: T.pic, panels: T.panels, form: !!G.form, plan: G.plan, check: [...(G.form ? [] : AW_CHECK), ...G.check], bank: G.bank, target: G.target, genre: g }; }
 function awScene(k){ const S = AW_SCENE_BY[k]; if(!S) return null;
@@ -429,7 +438,7 @@ function wSync(){ document.querySelectorAll("[data-wp]").forEach(el => W.plan[+e
 function workshopCard(){
   return `<div class="card" style="background:#FFF8E6"><div class="feat"><div class="ic">🖋️</div><div><h2>وَرْشَةُ الْكِتَابَةِ</h2><p class="sub" style="margin:0">تَعَلَّمْ، تَدَرَّبْ، اُكْتُبْ!</p></div>
     <button class="btn" style="background:#FBE3A6" onclick="WS.genre=null;go('ws')">اِفْتَحْ ›</button></div></div>`; }
-function myWritingCard(){ const f = wFresh().length, d = myW.filter(x => x.status === "draft").length, s = myW.filter(x => x.status !== "draft").length;
+function myWritingCard(){ const f = wFresh().length, d = wComp().filter(x => x.status === "draft").length, s = wComp().filter(x => x.status !== "draft").length;
   return `<div class="card"><div class="feat"><div class="ic">✍️</div><div><h2>كِتَابَاتِي</h2><p class="sub" style="margin:0">${f ? `<b style="color:var(--bad)">${f === 1 ? "رِسَالَةٌ جَدِيدَةٌ" : `${f} رَسَائِلَ جَدِيدَةٍ`} مِنْ مُعَلِّمِكَ!</b> ` : ""}سَلَّمْتُ: ${s}${d ? ` · مُسَوَّدَاتٌ: ${d}` : ""}</p></div>
     <button class="btn" onclick="WP=null;go('mywriting')">اِفْتَحْ ›</button></div></div>`; }
 
@@ -509,15 +518,23 @@ async function wSave(submit, home){
   if(submit){ WP = { done: true, title: T.title }; return go("mywriting"); }
   toastTip("حُفِظَتْ ✓"); if(home) go("ws");
 }
+const isPA = x => x.kind === "paper";
+const paMax = x => +((String(x.prompt).match(/\((\d) marks?\)/) || [])[1] || 2);
+const paQ = x => String(x.prompt || "").replace(/\s*\(\d marks?\)$/, "");
 function myWritingView(){
+  const C = myW.filter(x => !isPA(x)), A = myW.filter(x => isPA(x) && x.status === "marked");
   const row = x => `<button class="wpiece" onclick="openPiece('${x.id}')"><span class="wst ${x.status}">${x.status === "marked" ? (x.seen ? "صُحِّحَتْ" : "🆕 رِسَالَةٌ") : x.status === "submitted" ? "سَلَّمْتُ" : "مُسَوَّدَةٌ"}</span><b>${esc(x.title || "كِتَابَتِي")}</b><small>${x.words} كَلِمَةً · ${new Date(x.updated_at).toLocaleDateString("ar-AE")}</small></button>`;
   return head("✍️ كِتَابَاتِي", "كِتَابَاتِي، وَرَسَائِلُ مُعَلِّمِي", "go('home')") + `<div class="body">
     ${WP && WP.done ? `<div class="card center" style="background:var(--goodbg)"><div style="font-size:50px">📮</div><h2>سَلَّمْتَ كِتَابَتَكَ!</h2><p class="sub" style="color:var(--good)">سَيَقْرَأُ مُعَلِّمُكَ «${esc(WP.title)}»، وَيُرْسِلُ لَكَ رِسَالَةً.</p></div>` : ""}
-    ${myW.length ? `<div class="card">${myW.map(row).join("")}</div>` : `<div class="card center"><p class="sub">لَمْ تَكْتُبْ شَيْئًا بَعْدُ. اِفْتَحْ <b>وَرْشَةَ الْكِتَابَةِ</b> وَابْدَأْ!</p></div>`}
+    ${A.length ? `<div class="card"><h2>💬 إِجَابَاتِي الْمَكْتُوبَةُ فِي أَوْرَاقِ الْقِرَاءَةِ</h2>${A.map(x => `<button class="wpiece" onclick="openPiece('${x.id}')"><span class="wst marked">⭐ ${x.score} مِنْ ${paMax(x)}</span><b>${esc(paQ(x))}</b><small>${esc(x.title || "")}</small></button>`).join("")}</div>` : ""}
+    ${C.length ? `<div class="card">${C.map(row).join("")}</div>` : `<div class="card center"><p class="sub">لَمْ تَكْتُبْ شَيْئًا بَعْدُ. اِفْتَحْ <b>وَرْشَةَ الْكِتَابَةِ</b> وَابْدَأْ!</p></div>`}
     <button class="btn" onclick="WS.genre=null;go('ws')">🖋️ وَرْشَةُ الْكِتَابَةِ</button></div>`; }
 async function openPiece(id){ const x = myW.find(r => r.id === id); if(!x) return; WP = { id }; if(x.status === "marked" && !x.seen){ db.rpc("ns_w_seen", { p_id: id }); x.seen = true; } go("wpiece"); }
 function pieceView(){
   const x = myW.find(r => r.id === WP.id); if(!x) return myWritingView(); const L = AW_LEVELS[x.score];
+  if(isPA(x)) return head(esc(x.title || ""), "إِجَابَتِي الْمَكْتُوبَةُ", "go('mywriting')") + `<div class="body">
+    ${x.status === "marked" ? `<div class="card wfeed"><div class="wlvl">⭐</div><div><b>${x.score} مِنْ ${paMax(x)}</b>${x.comment ? `<p dir="auto">💬 ${esc(x.comment)}</p><button class="say" onclick="speak(${esc(JSON.stringify(x.comment))})">🔊 اِسْتَمِعْ</button>` : ""}</div></div>` : `<div class="card center"><p class="sub">📮 لَمْ يُصَحِّحْهَا مُعَلِّمُكَ بَعْدُ.</p></div>`}
+    <div class="card wtask"><b>السُّؤَالُ</b><p>${esc(paQ(x))}</p></div><div class="card"><div class="wread">${esc(x.body)}</div></div></div>`;
   return head(esc(x.title || "كِتَابَتِي"), "كِتَابَتِي", "go('mywriting')") + `<div class="body">
     ${x.status === "marked" ? `<div class="card wfeed"><div class="wlvl">${["", "🌱", "🌿", "🌳", "🏆"][x.score] || "⭐"}</div><div><b>${L ? L[0] : ""}</b>${x.comment ? `<p dir="auto">💬 ${esc(x.comment)}</p>` : ""}${x.comment ? `<button class="say" onclick="speak(${esc(JSON.stringify(x.comment))})">🔊 اِسْتَمِعْ</button>` : ""}</div></div>`
       : `<div class="card center"><p class="sub">${x.status === "submitted" ? "📮 سَلَّمْتَهَا. لَمْ يُصَحِّحْهَا مُعَلِّمُكَ بَعْدُ." : "📝 هَذِهِ مُسَوَّدَةٌ. أَكْمِلْهَا وَسَلِّمْهَا!"}</p></div>`}
@@ -555,6 +572,85 @@ function bTap(i){ const it = BQ.items[BQ.i]; if(BQ.pick.includes(i)) BQ.pick = B
   draw(); }
 function bShape(p){ BQ.done = p; if(p === BQ.items[BQ.i].p) BQ.right++; draw(); }
 function bNext(){ BQ.i++; BQ.done = null; BQ.tries = 0; BQ.pick = BQ.k === "sent" ? [0] : []; draw(); window.scrollTo(0, 0); }
+
+/* ---------- 📄 أوراق القراءة (reading papers) ---------- */
+let myPapers = [], PP = null, PPT = null;
+async function loadMyPapers(){ try{ const { data, error } = await db.rpc("ns_paper_mine"); myPapers = !error && Array.isArray(data) ? data.filter(x => AR_PAPER_BY[x.paper]) : []; }catch(e){ myPapers = []; } }
+const myArPapers = () => { const g = myGrade(); const L = AR_PAPERS.filter(p => p.grade === g); return L.length ? L : []; };
+const ppBest = id => { const r = myPapers.filter(x => x.paper === id); return r.length ? r.reduce((a, b) => (b.score / b.max_auto > a.score / a.max_auto ? b : a)) : null; };
+function papersCard(){ if(!myArPapers().length) return "";
+  return `<div class="card" style="background:#EEF4FC"><div class="feat"><div class="ic">📄</div><div><h2>أَوْرَاقُ الْقِرَاءَةِ</h2><p class="sub" style="margin:0">نُصُوصٌ أَطْوَلُ وَأَسْئِلَةٌ مِثْلُ الِاخْتِبَارِ. تَدَرَّبْ، أَوْ جَرِّبِ الِاخْتِبَارَ بِوَقْتٍ!</p></div>
+    <button class="btn" onclick="go('papers')">اِفْتَحْ ›</button></div></div>`; }
+function papersView(){ const L = myArPapers();
+  return head("📄 أَوْرَاقُ الْقِرَاءَةِ", "اِقْرَأْ نُصُوصًا أَطْوَلَ، وَأَجِبْ عَنِ الْأَسْئِلَةِ", "go('home')") + `<div class="body">${L.length ? L.map(p => { const b = ppBest(p.id);
+    return `<div class="card"><h2>${esc(p.title)}</h2><p class="sub" style="margin:2px 0">${p.texts.map(t => `${t.pic} ${esc(t.title)} <small>(${esc(t.type)})</small>`).join(" · ")}</p>
+      <p class="sub" style="margin:2px 0 10px">${arPaperMax(p)} دَرَجَةً · ${ppMins(p)} دَقِيقَةً${b ? ` · <b>أَفْضَلُ نَتِيجَةٍ: ${b.score} مِنْ ${b.max_auto}</b>` : ""}</p>
+      <div class="row"><button class="btn ghost" onclick="startPaper('${p.id}','practice')">🌱 تَدْرِيبٌ (بِلَا وَقْتٍ)</button><button class="btn green" onclick="startPaper('${p.id}','test')">⏱️ اِخْتِبَارٌ · ${ppMins(p)} دَقِيقَةً</button></div></div>`; }).join("")
+    : `<div class="card center"><h2>قَرِيبًا!</h2><p class="sub">نُجَهِّزُ أَوْرَاقَ الْقِرَاءَةِ لِصَفِّكَ.</p></div>`}</div>`; }
+const ppMins = p => Math.round(p.mins * (1 + (Number(SUP.extra) || 0) / 100));
+const ppLeft = () => ppMins(PP.p) * 60 - Math.floor((Date.now() - PP.start) / 1000);
+const ppFmt = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+function startPaper(id, mode){ const p = AR_PAPER_BY[id]; if(!p) return;
+  if(mode === "test" && !confirm(`هَذَا اخْتِبَارٌ بِوَقْتٍ. لَدَيْكَ ${ppMins(p)} دَقِيقَةً. هَلْ أَنْتَ جَاهِزٌ؟`)) return;
+  PP = { p, mode, ti: 0, ans: {}, chk: {}, start: Date.now(), done: false, ord: {} };
+  p.texts.forEach((t, ti) => t.qs.forEach((q, qi) => { if(q.t === "mcq") PP.ord[ti + "-" + qi] = shuffle(q.o.map((o, k) => k)); if(q.t === "order") PP.ord[ti + "-" + qi] = shuffle(q.items.map((o, k) => k)); }));
+  clearInterval(PPT); if(mode === "test") PPT = setInterval(() => { const el = $("#pptime"), left = ppLeft(); if(el) el.textContent = ppFmt(left); if(left <= 0){ clearInterval(PPT); toastTip("⏰ اِنْتَهَى الْوَقْتُ!"); finishPaper(); } }, 1000);
+  go("paper"); }
+function ppMark(q, a){
+  if(q.t === "write") return null; if(a == null) return 0;
+  if(q.t === "mcq") return a === 0 ? q.m : 0;
+  if(q.t === "copy") return q.a.some(x => { const n = arNorm(a); return n === arNorm(x) || n === "ال" + arNorm(x) || "ال" + n === arNorm(x); }) ? q.m : 0;
+  if(q.t === "order") return a.length === q.items.length && a.every((k, i) => k === i) ? q.m : 0;
+  if(q.t === "tf"){ const right = q.s.filter((s, i) => a[i] === s[1]).length; return q.m >= 2 ? (right === q.s.length ? q.m : right >= q.s.length - 1 ? q.m - 1 : 0) : (right === q.s.length ? q.m : 0); }
+  return 0; }
+const mkW = m => m === 1 ? "دَرَجَةٌ" : m === 2 ? "دَرَجَتَانِ" : `${m} دَرَجَاتٍ`;
+function ppQ(ti, qi){
+  const q = PP.p.texts[ti].qs[qi], key = ti + "-" + qi, a = PP.ans[key], shown = PP.mode === "practice" ? PP.chk[key] : PP.done, lock = shown && q.t !== "write";
+  const n = PP.p.texts.slice(0, ti).reduce((s, t) => s + t.qs.length, 0) + qi + 1, mk = ppMark(q, a);
+  let inp = "";
+  if(q.t === "mcq") inp = `<div class="opts">${PP.ord[key].map(k => `<button class="${a === k ? "sel" : ""} ${shown ? (k === 0 ? "right" : a === k ? "wrong" : "") : ""}" ${lock ? "disabled" : ""} onclick="PP.ans['${key}']=${k};draw()">${esc(q.o[k])}</button>`).join("")}</div>`;
+  if(q.t === "tf") inp = `<table class="pptf"><tr><th></th><th>صَحِيحٌ ✓</th><th>خَطَأٌ ✗</th></tr>${q.s.map((s, i) => { const v = a && a[i]; return `<tr class="${shown ? (v === s[1] ? "ok" : "no") : ""}"><td>${esc(s[0])}</td>${[true, false].map(b => `<td><button class="${v === b ? "on" : ""}" ${lock ? "disabled" : ""} onclick="ppTF('${key}',${i},${b})" aria-label="${b ? "صحيح" : "خطأ"}">${v === b ? (b ? "✓" : "✗") : ""}</button></td>`).join("")}</tr>`; }).join("")}</table>`;
+  if(q.t === "order"){ const cur = a || []; inp = `<p class="sub" style="font-size:15px;margin:0 0 6px">اِضْغَطْ عَلَى الْأَحْدَاثِ بِالتَّرْتِيبِ: ١ ثُمَّ ٢ ثُمَّ ٣ …</p><div class="ordl">${PP.ord[key].map(k => { const pos = cur.indexOf(k); return `<button class="ordi ${pos >= 0 ? "on" : ""} ${shown ? (pos === k ? "right" : "wrong") : ""}" ${lock ? "disabled" : ""} onclick="ppOrd('${key}',${k})"><span class="ordn">${pos >= 0 ? pos + 1 : ""}</span>${esc(q.items[k])}</button>`; }).join("")}</div>`; }
+  if(q.t === "copy") inp = `<input class="winp" dir="rtl" ${lock ? "disabled" : ""} value="${esc(a || "")}" placeholder="اُكْتُبِ الْكَلِمَةَ مِنَ النَّصِّ" oninput="PP.ans['${key}']=this.value">`;
+  if(q.t === "write") inp = `<textarea class="wbox" dir="rtl" rows="3" style="font-size:22px" ${PP.done ? "disabled" : ""} placeholder="اُكْتُبْ إِجَابَتَكَ فِي جُمَلٍ كَامِلَةٍ. اِسْتَعِنْ بِالنَّصِّ." oninput="PP.ans['${key}']=this.value">${esc(a || "")}</textarea>`;
+  const ansTxt = q.t === "copy" ? `الْإِجَابَةُ: <b>${esc(q.a[0])}</b>` : q.t === "mcq" ? `الْإِجَابَةُ: <b>${esc(q.o[0])}</b>` : q.t === "order" ? `التَّرْتِيبُ الصَّحِيحُ: ${q.items.map((x, i) => `${i + 1}. ${esc(x)}`).join(" ")}` : "";
+  const fb = shown ? (q.t === "write" ? `<div class="ppfb wr">📮 ${PP.done ? "أُرْسِلَتْ إِلَى مُعَلِّمِكَ لِيُصَحِّحَهَا." : "سَيُصَحِّحُ مُعَلِّمُكَ هَذِهِ الْإِجَابَةَ."}</div>`
+    : `<div class="ppfb ${mk === q.m ? "ok" : mk ? "part" : "no"}">${mk === q.m ? "✅ أَحْسَنْتَ!" : mk ? `🟡 ${mk} مِنْ ${q.m}` : "❌ لَيْسَ تَمَامًا."} ${mk === q.m ? "" : ansTxt}</div>`) : "";
+  return `<div class="ppq"><div class="ppqh"><span class="ppn">${n}</span><b data-say="${esc(q.q)}">${esc(q.q)}</b><span class="ppm">${mkW(q.m)}</span></div>
+    ${PP.mode === "practice" ? `<button class="say" style="margin:0 0 8px" onclick="speak(${esc(JSON.stringify(q.q))})">🔊</button>` : ""}${inp}${fb}
+    ${PP.mode === "practice" && !PP.chk[key] && !PP.done ? `<button class="btn ghost" style="margin-top:8px;min-height:48px;font-size:17px" onclick="PP.chk['${key}']=1;draw()">${q.t === "write" ? "اِنْتَهَيْتُ ✓" : "تَحَقَّقْ ✓"}</button>` : ""}</div>`; }
+function ppTF(key, i, b){ const a = PP.ans[key] = PP.ans[key] || []; a[i] = b; draw(); }
+function ppOrd(key, k){ const a = PP.ans[key] = PP.ans[key] || []; const p = a.indexOf(k); if(p >= 0) a.splice(p, 1); else a.push(k); draw(); }
+function paperView(){
+  if(!PP) return papersView(); if(PP.done) return paperResultView();
+  const p = PP.p, t = p.texts[PP.ti], last = PP.ti === p.texts.length - 1;
+  return head(esc(p.title), `${PP.mode === "test" ? "⏱️ اِخْتِبَارٌ" : "🌱 تَدْرِيبٌ"} · النَّصُّ ${PP.ti + 1} مِنْ ${p.texts.length}`, "ppLeave()") + `<div class="body">
+    ${PP.mode === "test" ? `<div class="pptimer">⏱️ بَقِيَ <span id="pptime">${ppFmt(ppLeft())}</span></div>` : ""}
+    <div class="card"><div class="chip">${esc(t.type)}</div><div class="ttl" style="margin-top:6px">${esc(t.title)}</div><div class="center" style="font-size:44px">${t.pic || ""}</div>
+      <div class="reader" style="font-size:26px">${t.text.map(x => `<p>${esc(x)}</p>`).join("")}</div>
+      ${PP.mode === "practice" ? `<button class="say" onclick="speak(${esc(JSON.stringify(t.title + ". " + t.text.join(" ")))})">🔊 اِقْرَأْ لِي</button>` : ""}</div>
+    <div class="card"><h2>الْأَسْئِلَةُ</h2>${t.qs.map((q, qi) => ppQ(PP.ti, qi)).join("")}
+      <div class="row" style="margin-top:14px">${PP.ti ? `<button class="btn ghost" onclick="PP.ti--;go('paper')">‹ النَّصُّ السَّابِقُ</button>` : ""}${last ? `<button class="btn green" onclick="if(confirm('هَلْ تُرِيدُ أَنْ تُنْهِيَ الْوَرَقَةَ وَتَرَى نَتِيجَتَكَ؟'))finishPaper()">أَنْهَيْتُ ✓</button>` : `<button class="btn green" onclick="PP.ti++;go('paper')">النَّصُّ التَّالِي ›</button>`}</div></div></div>`; }
+function ppLeave(){ if(PP && !PP.done && !confirm("هَلْ تُرِيدُ الْخُرُوجَ؟ لَنْ تُحْفَظَ إِجَابَاتُكَ.")) return; clearInterval(PPT); PP = null; go("papers"); }
+async function finishPaper(){
+  if(!PP || PP.done) return; clearInterval(PPT); PP.done = true;
+  const p = PP.p; let score = 0, maxAuto = 0, maxW = 0, sent = 0; const answers = [];
+  for(const [ti, t] of p.texts.entries()) for(const [qi, q] of t.qs.entries()){
+    const key = ti + "-" + qi, a = PP.ans[key];
+    if(q.t === "write"){ maxW += q.m; const v = String(a || "").trim();
+      if(v){ sent++; await db.rpc("ns_w_save", { p_kind: "paper", p_ref: `${p.id}#${key}`, p_band: wBand(), p_title: `${p.title} · ${t.title}`, p_prompt: `${q.q} (${q.m} ${q.m === 1 ? "mark" : "marks"})`, p_plan: [], p_body: v, p_checklist: [], p_submit: true }); }
+      answers.push({ k: key, t: "write", answered: !!v, code: q.c }); continue; }
+    const m = ppMark(q, a); score += m; maxAuto += q.m; answers.push({ k: key, t: q.t, m, max: q.m, code: q.c });
+  }
+  PP.res = { score, maxAuto, maxW, sent, secs: Math.round((Date.now() - PP.start) / 1000) };
+  const { error } = await db.rpc("ns_paper_save", { p_paper: p.id, p_mode: PP.mode, p_score: score, p_max_auto: maxAuto, p_max_total: maxAuto + maxW, p_written: sent, p_seconds: PP.res.secs, p_answers: answers });
+  PP.saved = !error; await loadMyPapers(); await loadMyWriting(); PP.ti = 0; go("paper"); }
+function paperResultView(){
+  const R = PP.res, pct = R.maxAuto ? Math.round(R.score / R.maxAuto * 100) : 0;
+  return head("أَنْهَيْتَ الْوَرَقَةَ!", esc(PP.p.title), "PP=null;go('papers')") + `<div class="body"><div class="card center"><div style="font-size:54px">${pct >= 80 ? "🏆" : pct >= 50 ? "🌟" : "💪"}</div><h2>${R.score} مِنْ ${R.maxAuto}</h2><p class="sub">لِلْأَسْئِلَةِ الَّتِي صُحِّحَتْ مُبَاشَرَةً</p>
+    ${R.maxW ? `<p class="sub">📮 أُرْسِلَتْ ${R.sent} مِنْ إِجَابَاتِكَ الْمَكْتُوبَةِ إِلَى مُعَلِّمِكَ. لَهَا ${R.maxW} دَرَجَاتٍ أُخْرَى.</p>` : ""}${PP.mode === "test" ? `<p class="sub">⏱️ الْوَقْتُ: ${ppFmt(R.secs)}</p>` : ""}${PP.saved === false ? `<p class="sub" style="color:var(--bad)">لَمْ نَسْتَطِعْ حِفْظَ نَتِيجَتِكَ. أَخْبِرْ مُعَلِّمَكَ.</p>` : ""}
+    <div class="row"><button class="btn ghost" onclick="PP.review=!PP.review;draw()">${PP.review ? "أَخْفِ" : "👀 أَرِنِي"} إِجَابَاتِي</button><button class="btn green" onclick="PP=null;go('papers')">أَوْرَاقُ الْقِرَاءَةِ ›</button></div></div>
+    ${PP.review ? PP.p.texts.map((t, ti) => `<div class="card"><h2>${esc(t.title)}</h2>${t.qs.map((q, qi) => ppQ(ti, qi)).join("")}</div>`).join("") : ""}</div>`; }
 
 start();
 </script>

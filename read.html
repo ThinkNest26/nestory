@@ -947,7 +947,7 @@ function wsPick(i){ const Q = WS.gq, ok = Q.items[Q.i].opts[i][1] === 0; Q.picke
 
 /* ---------- ✍️ deeper questions, writing after reading, and My writing ---------- */
 let myW = [], W = null, WP = null;
-async function loadMyWriting(){ const { data, error } = await db.rpc("ns_w_mine"); myW = !error && Array.isArray(data) ? data.filter(x => x.kind !== "ar") : []; }
+async function loadMyWriting(){ const { data, error } = await db.rpc("ns_w_mine"); myW = !error && Array.isArray(data) ? data.filter(x => x.kind !== "ar" && !(x.kind === "paper" && /^arp/.test(x.ref))) : []; }
 function vocabPool(b){ return TEXTS.filter(x => x.band === b).flatMap(x => Object.entries(x.vocab || {})); }
 function deepView(){
   const t = RD.t, d = RD.deep[RD.di], n = RD.deep.length;
