@@ -68,7 +68,7 @@
 <div class="wrap" id="app"><div class="loading"><img src="bird.png" alt="…"></div></div>
 <script>
 const SB_URL = "https://zmncqutjtgwxlvrdgwiq.supabase.co", SB_KEY = "sb_publishable_blNQT3mGUzNadaRARkRpew_dq-tmD4J";
-const db = window.__mockDb || supabase.createClient(SB_URL, SB_KEY);
+const db = window.__mockDb || supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: "nestory-kids" } });
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
