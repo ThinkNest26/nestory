@@ -347,10 +347,14 @@ function homeView(){
     ${b && !needTest ? workshopCard() : ""}
     ${b && !needTest ? writingCard() : ""}
     ${b && !needTest ? grammarCard() : ""}
+    ${arabicCard()}
     ${b && !needTest ? nextStepCard() : ""}
     ${b && ns.ready_check ? `<div class="card center" style="background:var(--green)"><div style="font-size:44px">🌟</div><h2 class="big">You're ready for a band check!</h2><p class="sub" style="color:var(--gink)">Answer some questions from ${bandName(b + 1)} band. If you do well, you'll move up!</p><button class="btn green" onclick="startCheck()">Start my band check</button></div>` : ""}
   </div>`;
 }
+
+/* ---------- Arabic A reading (arabic.html) ---------- */
+function arabicCard(){ return `<div class="card wcard" style="background:#FFF8EC"><div style="font-size:46px">📖</div><div style="flex:1" dir="rtl" lang="ar"><h2 style="font-family:'Noto Naskh Arabic',serif">الْقِرَاءَةُ الْعَرَبِيَّةُ</h2><p class="sub" style="text-align:right;margin:2px 0 0">Arabic reading: stories and questions in Arabic.</p></div><a class="btn" style="width:auto;text-decoration:none" href="arabic.html">Open ➜</a></div>`; }
 
 /* ---------- tasks set by the teacher for my group ---------- */
 function myTaskDone(it, since){ return it.kind === "grammar" ? gRes.some(x => x.topic === it.id && x.created_at >= since) : reads.some(x => x.text_id === it.id && x.created_at >= since); }
