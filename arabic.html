@@ -150,9 +150,26 @@ function myrView(){ if(!MYR) return ""; const tint = supTint();
 let VOICE = null;
 function pickVoice(){ try{ const v = speechSynthesis.getVoices(); VOICE = v.find(x => /^ar/i.test(x.lang)) || null; }catch(e){} }
 try{ speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); }catch(e){}
-function speak(t){ try{ speechSynthesis.cancel(); if(!VOICE) pickVoice(); if(!VOICE){ toastTip("لَا يُوجَدُ صَوْتٌ عَرَبِيٌّ عَلَى هَذَا الْجِهَازِ. اُطْلُبِ الْمُسَاعَدَةَ مِنْ مُعَلِّمِكَ."); return; }
+function deviceSpeak(t){ try{ speechSynthesis.cancel(); if(!VOICE) pickVoice(); if(!VOICE){ toastTip("لَا يُوجَدُ صَوْتٌ عَرَبِيٌّ عَلَى هَذَا الْجِهَازِ. اُطْلُبِ الْمُسَاعَدَةَ مِنْ مُعَلِّمِكَ."); return; }
   const u = new SpeechSynthesisUtterance(t); u.voice = VOICE; u.lang = VOICE.lang; u.rate = supv("slow") ? .6 : .8; speechSynthesis.speak(u); }catch(e){} }
-function stopSpeak(){ try{ speechSynthesis.cancel(); }catch(e){} }
+/* Natural Arabic voice (Azure "Fatima", UAE) through the ThinkNest voice function. Each passage is made once and kept,
+   so the next child hears it straight away. If it cannot be reached, the device's Arabic voice reads instead. */
+const AR_TTS = "https://xpbkdnkfufkahaszfycd.supabase.co/functions/v1/ar-tts", AR_URLS = {};
+const AUD = new Audio(); let AUD_OPEN = false, AR_OFF = false, SAY_TOK = 0;
+["pointerdown", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, () => { if(AUD_OPEN) return; AUD_OPEN = true;
+  try{ AUD.src = "data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=="; const p = AUD.play(); if(p && p.catch) p.catch(() => { AUD_OPEN = false; }); }catch(e){ AUD_OPEN = false; } }, {capture: true, passive: true}));
+function arParts(t){ t = String(t || "").replace(/\s+/g, " ").trim(); if(t.length <= 650) return [t]; const out = []; let cur = "";
+  t.split(/(?<=[.!؟?…])\s+/).forEach(x => { if(cur && (cur + " " + x).length > 650){ out.push(cur); cur = x; } else cur = cur ? cur + " " + x : x; }); if(cur) out.push(cur); return out; }
+function arUrl(t, rate){ const k = rate + "|" + t; if(AR_URLS[k]) return Promise.resolve(AR_URLS[k]);
+  return fetch(AR_TTS, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: t, rate})})
+    .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { if(!j || !j.url) throw 0; AR_URLS[k] = j.url; return j.url; }); }
+function speak(t){ stopSpeak(); if(!t) return; if(AR_OFF || !window.fetch){ deviceSpeak(t); return; }
+  const my = ++SAY_TOK, rate = supv("slow") ? -25 : -8, parts = arParts(t); let i = 0, started = false;
+  (function next(){ if(my !== SAY_TOK || i >= parts.length) return; const part = parts[i++]; if(parts[i]) arUrl(parts[i], rate).catch(() => {});
+    arUrl(part, rate).then(u => { if(my !== SAY_TOK) return; started = true; AUD.src = u; AUD.onended = next; AUD.onerror = () => { if(my === SAY_TOK) next(); };
+      const p = AUD.play(); if(p && p.catch) p.catch(() => { if(my === SAY_TOK && i === 1) deviceSpeak(parts.slice(0).join(" ")); }); })
+    .catch(() => { if(my !== SAY_TOK) return; AR_OFF = true; deviceSpeak(parts.slice(i - 1).join(" ")); }); })(); }
+function stopSpeak(){ SAY_TOK++; try{ AUD.pause(); }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} }
 function toastTip(t){ document.querySelectorAll(".tip").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "tip"; d.setAttribute("role", "status"); d.textContent = t; d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 5000); }
 
 /* ---------- sign in (same code as English Nestory) ---------- */
