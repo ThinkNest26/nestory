@@ -13,6 +13,7 @@
 <script src="arabic-texts-1.js"></script>
 <script src="arabic-texts-2.js"></script>
 <script src="arabic-texts-3.js"></script>
+<script src="arabic-grammar.js"></script>
 <style>
   :root{--navy:#0B2A5B;--ink:#0A1F4D;--blue2:#1670B5;--sky:#E6F2FC;--line:#D6E7F5;--muted:#5A6679;--sun:#FBB800}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -71,7 +72,9 @@ async function init(){
 }
 async function openClass(id){
   S.cls = S.classes.find(c => c.id === id); localStorage.setItem("ns_class", id); S.kid = null; S.flu = null;
-  const [k, d] = await Promise.all([db.from("students").select("id, first_name, last_name").eq("class_id", id).order("first_name"), db.rpc("ns_ar_class", { p_class: id })]);
+  const [k, d, gq, gs] = await Promise.all([db.from("students").select("id, first_name, last_name").eq("class_id", id).order("first_name"), db.rpc("ns_ar_class", { p_class: id }),
+    db.from("ns_grammar").select("student_id, topic, score, correct, total, created_at").eq("class_id", id).order("created_at"), db.from("ns_grammar_set").select("topic, set_at").eq("class_id", id)]);
+  S.gram = ((gq && gq.data) || []).filter(x => AQ_BY_ID[x.topic]); S.gset = ((gs && gs.data) || []).filter(x => AQ_BY_ID[x.topic]);
   S.kids = (k && k.data) || []; S.data = (d && !d.error && d.data) || { tests: [], reads: [], state: [], leader: false };
   if(d && d.error) toast("Couldn't load Arabic results. Has nest-arabic.sql been run?");
   render();
@@ -95,11 +98,11 @@ const name = k => esc(k.first_name + (k.last_name ? " " + k.last_name : ""));
 function render(){
   const grade = S.cls ? arGradeOf(S.cls.grade) : null;
   $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="app.html"><img src="bird.png" alt="">Nestory</a><b style="color:var(--navy)">Arabic A</b>
-    <div class="tabs">${[["tracker", "Tracker"], ["overview", "Class overview"], ["guide", "How it works"]].map(([t, l]) => `<button class="${S.tab === t && !S.kid ? "on" : ""}" onclick="S.kid=null;S.flu=null;S.tab='${t}';render()">${l}</button>`).join("")}</div>
+    <div class="tabs">${[["tracker", "Tracker"], ["grammar", "Grammar (القواعد)"], ["overview", "Class overview"], ["guide", "How it works"]].map(([t, l]) => `<button class="${S.tab === t && !S.kid ? "on" : ""}" onclick="S.kid=null;S.flu=null;S.tab='${t}';render()">${l}</button>`).join("")}</div>
     <span class="sp"></span><a class="btn ghost" href="arabic.html" target="_blank" rel="noopener">Children's Arabic page ↗</a>
     ${S.classes.length ? `<select onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}</div></div>
     <div class="main">${!S.cls ? `<div class="card"><h1>Arabic A tracker</h1><p class="hint">You don't have a class yet. Add one on the teacher page.</p></div>` :
-      S.flu ? fluencyView() : S.kid ? kidView() : S.tab === "overview" ? overviewView() : S.tab === "guide" ? guideView(grade) : trackerView(grade)}</div>`;
+      S.flu ? fluencyView() : S.kid ? kidView() : S.tab === "overview" ? overviewView() : S.tab === "grammar" ? grammarView(grade) : S.tab === "guide" ? guideView(grade) : trackerView(grade)}</div>`;
 }
 function trackerView(grade){
   const ready = AR_READY_GRADES.includes(grade);
@@ -174,6 +177,22 @@ async function allowRetake(id){ if(!confirm("Allow this child to take the Arabic
   const { data } = await db.rpc("ns_ar_allow_retake", { p_student: id }); if(!data || !data.ok) return toast(data && data.error === "leader_only" ? "Only a school leader can allow a retake" : "Couldn't allow a retake");
   toast("Retake allowed ✓"); await openClass(S.cls.id); S.kid = id; render(); }
 
+/* ---------- grammar (قواعد اللغة) ---------- */
+const gBestOf = (sid, topic) => { const r = (S.gram || []).filter(x => x.student_id === sid && x.topic === topic); return r.length ? Math.max(...r.map(x => x.score)) : null; };
+function grammarView(grade){
+  const T = AQ_TOPICS.filter(x => x.grade === grade), isSet = id => (S.gset || []).some(x => x.topic === id);
+  if(!T.length) return `<div class="card"><h1>Arabic grammar quizzes</h1><p class="hint">Grammar quizzes for this grade are coming soon. Grade 1 is ready now.</p></div>`;
+  const cell = v => v == null ? `<span class="lv l0">–</span>` : `<span class="lv ${v >= 80 ? "l4" : v >= 60 ? "l3" : v >= 40 ? "l2" : "l1"}">${v}</span>`;
+  return `<div class="card"><h1>Arabic grammar quizzes (قواعد اللغة)</h1><p class="hint">${T.length} quizzes for Grade ${grade}, each linked to an MOE outcome. Each quiz is ${AQ_N} questions drawn from 15. <b>Set</b> a quiz to put it at the top of every child's Arabic page; children can also practise any quiz.</p></div>
+    <div class="card" style="overflow-x:auto"><table><thead><tr><th>Quiz</th><th>MOE</th><th>Set for the class</th><th>Done</th><th>Class average</th></tr></thead><tbody>${T.map(x => { const done = S.kids.filter(k => gBestOf(k.id, x.id) != null), avg = done.length ? Math.round(done.reduce((a, k) => a + gBestOf(k.id, x.id), 0) / done.length) : null;
+      return `<tr><td class="ar" style="font-size:16px">${esc(x.title)}<div class="hint" style="direction:ltr;text-align:left">${esc(x.en)}</div></td><td><code>${x.code}</code></td>
+        <td><button class="btn ${isSet(x.id) ? "green" : "ghost"}" onclick="gSetTopic('${x.id}', ${!isSet(x.id)})">${isSet(x.id) ? "✓ Set" : "Set"}</button></td><td>${done.length}/${S.kids.length}</td><td>${cell(avg)}</td></tr>`; }).join("")}</tbody></table></div>
+    <div class="card" style="overflow-x:auto"><h2>Best score by child</h2><table><thead><tr><th>Child</th>${T.map((x, i) => `<th title="${esc(x.en)}">${i + 1}</th>`).join("")}</tr></thead><tbody>${S.kids.map(k => `<tr><td><b>${name(k)}</b></td>${T.map(x => `<td>${cell(gBestOf(k.id, x.id))}</td>`).join("")}</tr>`).join("")}</tbody></table>
+    <p class="hint" style="margin-top:8px">${T.map((x, i) => `${i + 1}. ${esc(x.en)}`).join(" · ")}</p></div>`;
+}
+async function gSetTopic(id, on){ const { error } = await db.rpc("ns_set_grammar", { p_class: S.cls.id, p_topic: id, p_on: on });
+  if(error) return toast("Couldn't update the quiz"); S.gset = on ? (S.gset || []).concat([{ topic: id, set_at: new Date().toISOString() }]) : (S.gset || []).filter(x => x.topic !== id); toast(on ? "Set for the class ✓" : "Removed"); render(); }
+
 /* ---------- fluency check (Section B) ---------- */
 function startFlu(id){ const b = baseOf(id), F = AR_TEST[arGradeOf(S.cls.grade)].A;
   S.flu = { id, test: b, F, words: F.fluency.text.split(/\s+/), err: new Set(), last: null, t0: null, secs: 0, timer: null, mode: "err" }; render(); }
@@ -203,7 +222,8 @@ function guideView(grade){
   <h3>1. Baseline test</h3><p>Each child takes the Arabic baseline once, on their Arabic page (about 25 minutes, can be split). It gives a level from 1 to 4 for each section, using the MOE performance levels: reading foundations, literary text, informational text and language. The result is locked as the child's starting point.</p>
   <h3>2. Fluency check</h3><p>You listen to each child read the fluency passage for one minute and mark it here (Section B). 20 words correct per minute is the MOE Grade 1 benchmark.</p>
   <h3>3. Reading journey</h3><p>The baseline places each child in an Arabic band. Children read the 30 texts of their band in order and answer questions linked to MOE outcomes. When a child has read the band's texts with good understanding, a band check (اختبار المستوى) appears on their page: two unseen texts from the next band with 10 questions. 80% or more moves them up automatically, just like English Nestory. You can always move a child yourself.</p>
-  <h3>4. Progress</h3><p>The tracker shows the band each child started in and the band they are in now, the texts read and their recent scores. Later end-of-term tests (Forms B, C and D) will appear next to the baseline.</p>
+  <h3>4. Grammar quizzes (القواعد)</h3><p>Each MOE grammar outcome has a quiz with a remember card. Set quizzes for the class in the Grammar tab; results are kept with your class like English grammar.</p>
+  <h3>5. Progress</h3><p>The tracker shows the band each child started in and the band they are in now, the texts read and their recent scores. Later end-of-term tests (Forms B, C and D) will appear next to the baseline.</p>
   <h3>Arabic bands</h3><table><thead><tr><th>Band</th><th>Arabic</th><th>Grade</th><th>Texts</th></tr></thead><tbody>${AR_BANDS.slice(1).map(x => `<tr><td><span class="bdot" style="background:${x[3]}"></span>${x[0]}. ${x[2]}</td><td class="ar">${x[1]}</td><td>${x[4]}</td><td>${AR_TEXTS.filter(t => t.band === x[0]).length || "coming"}</td></tr>`).join("")}</tbody></table></div>`;
 }
 init();

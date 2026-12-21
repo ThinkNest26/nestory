@@ -202,3 +202,5 @@ function arFocus(answers){ // answers: [{code, ok}] most recent last
   AR_SKILLS.forEach(s => { const L = last.filter(a => s.codes.includes(a.code)); if(L.length < 3) return; const p = L.filter(a => a.ok).length / L.length; if(p < .75 && (!worst || p < worst.p)) worst = { s, p }; });
   return worst ? worst.s : null;
 }
+// Spelling and punctuation outcome used by the grammar quizzes
+AR_OBJ["5.1.3.6.G1"] = "يَسْتَخْدِمُ الْمُتَعَلِّمُ عَلَامَاتِ التَّرْقِيمِ (النُّقْطَةَ، إِشَارَةَ الِاسْتِفْهَامِ).";
