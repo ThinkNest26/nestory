@@ -10,12 +10,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>if(location.hash === "#selftest" && (location.protocol === "file:" || location.hostname === "localhost")) document.write('<script src="selftest-arabic.js"><\/script>');</script>
 <script src="arabic-content.js"></script>
-<script src="arabic-texts-1.js"></script>
-<script src="arabic-texts-2.js"></script>
-<script src="arabic-texts-3.js"></script>
 <script src="arabic-grammar.js"></script>
 <script src="arabic-writing.js"></script>
 <script src="arabic-papers.js"></script>
+<script src="arabic-g2.js"></script>
 <style>
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue2:#1670B5;--sky:#E6F2FC;--line:#D6E7F5;--muted:#5A6679;--good:#2D6248;--goodbg:#E2F1E8;--bad:#9A4022;--badbg:#FBE6DE}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -193,7 +191,8 @@ async function loadMe(){ try{ const sp = await db.rpc("ns_my_support"); SUP = !s
   try{ const [gr, gs] = await Promise.all([db.from("ns_grammar").select("topic, score, correct, total, created_at").eq("student_id", me.student_id).order("created_at"), db.from("ns_grammar_set").select("topic, set_at").eq("class_id", me.class_id)]);
     gRes = ((gr && gr.data) || []).filter(x => AQ_BY_ID[x.topic]); gSet = ((gs && gs.data) || []).filter(x => AQ_BY_ID[x.topic]); }catch(e){ gRes = []; gSet = []; }
   await loadMyWriting(); await loadMyPapers();
-  const r = await db.rpc("ns_ar_me"); AR = (!r.error && r.data) || { band: null, reads: [], baseline: null, retake_ok: false }; AR.reads = AR.reads || []; AR.checks = AR.checks || []; }
+  const r = await db.rpc("ns_ar_me"); AR = (!r.error && r.data) || { band: null, reads: [], baseline: null, retake_ok: false }; AR.reads = AR.reads || []; AR.checks = AR.checks || [];
+  const gb = AR_GRADE_BANDS[myGrade()] || [5, 7], b0 = AR.band || gb[0]; await arLoadBands(arRange(Math.min(gb[0], b0), Math.max(gb[1], b0) + 1)); }
 const myGrade = () => arGradeOf(me && me.grade);
 const testReady = () => !!(AR_TEST[myGrade()] && AR_TEST[myGrade()].A);
 
@@ -464,7 +463,7 @@ function wsView(){
   if(!WS.genre) h += `<div class="tabs3">${[["genre", "📝 أَنْوَاعُ الْكِتَابَةِ"], ["pic", "🖼️ صُوَرٌ لِلْكِتَابَةِ"], ["build", "🧩 أَبْنِي الْكَلِمَاتِ"]].map(([k, l]) => `<button class="${WS.sec === k ? "on" : ""}" onclick="WS.sec='${k}';draw()">${l}</button>`).join("")}</div>`;
   if(WS.sec === "pic" && !WS.genre) return h + `<p class="sub">اِخْتَرْ صُورَةً. اُنْظُرْ جَيِّدًا، وَتَخَيَّلْ أَنَّكَ هُنَاكَ، ثُمَّ اكْتُبْ!</p><div class="scgrid">${AW_SCENES.map(s => `<button class="scbtn" onclick="openWrite(awScene('${s.key}'))"><span>${s.pic}</span><b>${esc(s.t)}</b>${wDone("pic:" + s.key)}</button>`).join("")}</div></div>`;
   if(WS.sec === "build" && !WS.genre) return h + `<p class="sub">تَدَرَّبْ عَلَى بِنَاءِ الْكَلِمَاتِ وَالْجُمَلِ قَبْلَ أَنْ تَكْتُبَ.</p>${Object.entries(AW_BUILD).map(([k, b]) => `<div class="card"><div class="feat"><div class="ic">${b.icon}</div><div><h2 style="font-size:21px">${b.name}</h2><p class="sub" style="margin:0">${b.tip}</p></div><button class="btn" onclick="bStart('${k}')">اِبْدَأْ ›</button></div></div>`).join("")}</div>`;
-  if(!WS.genre) return h + `<p class="sub">مَاذَا تُرِيدُ أَنْ تَكْتُبَ؟</p><div class="scgrid">${AW_ORDER.map(k => { const G = AW_GENRES[k]; return `<button class="scbtn" onclick="WS.genre='${k}';WS.tab='how';draw()"><span>${G.icon}</span><b>${G.name}</b></button>`; }).join("")}</div></div>`;
+  if(!WS.genre) return h + `<p class="sub">مَاذَا تُرِيدُ أَنْ تَكْتُبَ؟</p><div class="scgrid">${(AW_ORDER_BY[myGrade()] || AW_ORDER).map(k => { const G = AW_GENRES[k]; return `<button class="scbtn" onclick="WS.genre='${k}';WS.tab='how';draw()"><span>${G.icon}</span><b>${G.name}</b></button>`; }).join("")}</div></div>`;
   const G = AW_GENRES[WS.genre];
   h += `<div class="card" style="background:#FFF8E6"><h2>${G.icon} ${G.name}</h2></div><div class="tabs3">${[["how", "١ · كَيْفَ أَكْتُبُ؟"], ["words", "٢ · بَنْكُ الْكَلِمَاتِ"], ["write", "٣ · أَكْتُبُ"]].map(([k, l]) => `<button class="${WS.tab === k ? "on" : ""}" onclick="WS.tab='${k}';draw()">${l}</button>`).join("")}</div>`;
   if(WS.tab === "how") h += `<div class="card"><h2>💡 الْكَاتِبُ الْجَيِّدُ:</h2>${G.how.map(x => `<div class="wli">⭐ ${esc(x)}</div>`).join("")}</div>

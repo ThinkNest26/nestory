@@ -112,6 +112,7 @@ const AW_GENRES = {
     tasks: [{ t: "بِطَاقَتِي الشَّخْصِيَّةُ", pic: "🪪", p: "اِمْلَأْ بِطَاقَتَكَ الشَّخْصِيَّةَ." }] }
 };
 const AW_ORDER = ["jumal", "qissa", "wasf", "kayfa", "risala", "bitaqa"];
+const AW_ORDER_BY = { 1: AW_ORDER }; // writing kinds shown for each grade (other grades add theirs)
 
 // Picture prompts (1.2.2.4: sentences that express pictures)
 const AW_SCENES = [

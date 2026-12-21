@@ -160,6 +160,16 @@ const arItemTotal = (T, s) => T.items.filter(i => i.sec === s).length;
    { id, band, title, type, text: [paragraphs], vocab: {word: meaning}, questions: [[q, [options], answer, code]], focus }
    Texts are added by arabic-texts-*.js */
 const AR_TEXTS = [];
+// Texts are loaded band by band, so a page only downloads the bands it needs.
+const AR_TEXT_FILES = { 5: "arabic-texts-1.js", 6: "arabic-texts-2.js", 7: "arabic-texts-3.js", 8: "arabic-texts-g2-8.js", 9: "arabic-texts-g2-9.js", 10: "arabic-texts-g2-10.js" };
+const arHasTexts = b => !!AR_TEXT_FILES[b];
+const AR_LOADED = {};
+function arLoadBands(bands){
+  const files = [...new Set(bands.map(b => AR_TEXT_FILES[b]).filter(Boolean))].filter(f => !AR_LOADED[f]);
+  files.forEach(f => AR_LOADED[f] = new Promise(res => { const s = document.createElement("script"); s.src = f; s.onload = res; s.onerror = res; document.head.appendChild(s); }));
+  return Promise.all(bands.map(b => AR_LOADED[AR_TEXT_FILES[b]]).filter(Boolean));
+}
+const arRange = (a, b) => { const L = []; for(let i = Math.max(1, a); i <= Math.min(20, b); i++) L.push(i); return L; };
 const AR_TYPES = { story: "قِصَّةٌ", nasheed: "أُنْشُودَةٌ", info: "نَصٌّ مَعْلُومَاتِيٌّ", how: "نَصٌّ إِرْشَادِيٌّ", riddle: "لُغْزٌ", letter: "رِسَالَةٌ" };
 
 /* ---------------- Band checks (move up) ----------------
