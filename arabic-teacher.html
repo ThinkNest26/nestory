@@ -14,6 +14,7 @@
 <script src="arabic-writing.js"></script>
 <script src="arabic-papers.js"></script>
 <script src="arabic-g2.js"></script>
+<script src="arabic-g3.js"></script>
 <style>
   :root{--navy:#0B2A5B;--ink:#0A1F4D;--blue2:#1670B5;--sky:#E6F2FC;--line:#D6E7F5;--muted:#5A6679;--sun:#FBB800}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -110,7 +111,7 @@ function render(){
 }
 function trackerView(grade){
   const ready = AR_READY_GRADES.includes(grade);
-  let h = `<div class="card"><h1>${esc(S.cls.name)}: Arabic A</h1><p class="hint">${ready ? "Baseline levels (1 Well below · 2 Below · 3 At the expected level · 4 Advanced) and each child's Arabic reading journey. Click a child for details, gaps and the fluency check." : "The baseline test and texts for this grade are coming soon. Grades 1 and 2 are ready now. You can still move children to an Arabic band."}</p></div>`;
+  let h = `<div class="card"><h1>${esc(S.cls.name)}: Arabic A</h1><p class="hint">${ready ? "Baseline levels (1 Well below · 2 Below · 3 At the expected level · 4 Advanced) and each child's Arabic reading journey. Click a child for details, gaps and the fluency check." : "The baseline test and texts for this grade are coming soon. Grades 1 to 3 are ready now. You can still move children to an Arabic band."}</p></div>`;
   const F = AR_TEST[grade] && AR_TEST[grade].A;
   h += `<div class="card" style="overflow-x:auto"><table><thead><tr><th>Child</th><th>Baseline</th>${F ? ["A", "B", "C", "D", "E"].map(s => `<th title="${F.namesEn[s]}">${s}. ${F.namesEn[s].split(" ")[0]}</th>`).join("") : ""}<th>Overall</th><th>Started</th><th>Now</th><th>Texts</th><th>Recent score</th><th></th></tr></thead><tbody>`;
   S.kids.forEach(k => { const b = baseOf(k.id), bi = bandInfo(k.id), lv = (b && b.levels) || {};
@@ -185,7 +186,7 @@ async function allowRetake(id){ if(!confirm("Allow this child to take the Arabic
 const gBestOf = (sid, topic) => { const r = (S.gram || []).filter(x => x.student_id === sid && x.topic === topic); return r.length ? Math.max(...r.map(x => x.score)) : null; };
 function grammarView(grade){
   const T = AQ_TOPICS.filter(x => x.grade === grade), isSet = id => (S.gset || []).some(x => x.topic === id);
-  if(!T.length) return `<div class="card"><h1>Arabic grammar quizzes</h1><p class="hint">Grammar quizzes for this grade are coming soon. Grades 1 and 2 are ready now.</p></div>`;
+  if(!T.length) return `<div class="card"><h1>Arabic grammar quizzes</h1><p class="hint">Grammar quizzes for this grade are coming soon. Grades 1 to 3 are ready now.</p></div>`;
   const cell = v => v == null ? `<span class="lv l0">–</span>` : `<span class="lv ${v >= 80 ? "l4" : v >= 60 ? "l3" : v >= 40 ? "l2" : "l1"}">${v}</span>`;
   return `<div class="card"><h1>Arabic grammar quizzes (قواعد اللغة)</h1><p class="hint">${T.length} quizzes for Grade ${grade}, each linked to an MOE outcome. Each quiz is ${AQ_N} questions drawn from 15. <b>Set</b> a quiz to put it at the top of every child's Arabic page; children can also practise any quiz.</p></div>
     <div class="card" style="overflow-x:auto"><table><thead><tr><th>Quiz</th><th>MOE</th><th>Set for the class</th><th>Done</th><th>Class average</th></tr></thead><tbody>${T.map(x => { const done = S.kids.filter(k => gBestOf(k.id, x.id) != null), avg = done.length ? Math.round(done.reduce((a, k) => a + gBestOf(k.id, x.id), 0) / done.length) : null;
@@ -224,7 +225,7 @@ async function saveFlu(wcpm){ const f = S.flu, b = f.test, r = arScore(f.F, b.an
 function guideView(grade){
   return `<div class="card"><h1>How Arabic A works</h1>
   <h3>1. Baseline test</h3><p>Each child takes the Arabic baseline once, on their Arabic page (about 25 minutes, can be split). It gives a level from 1 to 4 for each section, using the MOE performance levels: reading foundations, literary text, informational text and language. The result is locked as the child's starting point.</p>
-  <h3>2. Fluency check</h3><p>You listen to each child read the fluency passage for one minute and mark it here (Section B). The MOE benchmark is 20 words correct per minute in Grade 1 and 50 in Grade 2.</p>
+  <h3>2. Fluency check</h3><p>You listen to each child read the fluency passage for one minute and mark it here (Section B). The MOE benchmark is about 20 words correct per minute in Grade 1, 50 in Grade 2 and 45 (longer texts) in Grade 3.</p>
   <h3>3. Reading journey</h3><p>The baseline places each child in an Arabic band. Children read the 30 texts of their band in order and answer questions linked to MOE outcomes. When a child has read the band's texts with good understanding, a band check (اختبار المستوى) appears on their page: two unseen texts from the next band with 10 questions. 80% or more moves them up automatically, just like English Nestory. You can always move a child yourself.</p>
   <h3>4. Grammar quizzes (القواعد)</h3><p>Each MOE grammar outcome has a quiz with a remember card. Set quizzes for the class in the Grammar tab; results are kept with your class like English grammar.</p>
   <h3>5. Writing (الكتابة)</h3><p>Children use the Arabic writing workshop: six kinds of writing for each grade (in Grade 2: paragraphs, stories, writing about an experience, cards and invitations, instructions, and finding out and writing), each with how to write it, a model, a word bank, a plan and a checklist; picture prompts; writing after reading; and word-building practice (syllables, sentence order, letter shapes). Handed-in writing appears in the Writing tab. Mark it with the four MOE performance levels and a short comment in Arabic.</p>
@@ -282,7 +283,7 @@ function papersTView(grade){
   if(!S.arp || S.arpCls !== S.cls.id){ loadArP(); return `<div class="card"><p class="hint">Loading the Arabic reading papers…</p></div>`; }
   if(!S.arw || S.arwCls !== S.cls.id){ loadArW(); return `<div class="card"><p class="hint">Loading…</p></div>`; }
   const P = AR_PAPERS.filter(p => p.grade === grade);
-  if(!P.length) return `<div class="card"><h1>Arabic reading papers</h1><p class="hint">Papers for this grade are coming soon. Grades 1 and 2 are ready now.</p></div>`;
+  if(!P.length) return `<div class="card"><h1>Arabic reading papers</h1><p class="hint">Papers for this grade are coming soon. Grades 1 to 3 are ready now.</p></div>`;
   const W = S.arw.filter(x => x.kind === "paper"), toMark = W.filter(x => x.status === "submitted");
   const wm = (sid, pid) => W.filter(x => x.student_id === sid && String(x.ref).startsWith(pid + "#") && x.status === "marked").reduce((s, x) => s + (x.score || 0), 0);
   let h = `<div class="card"><h1>Arabic reading papers (أوراق القراءة)</h1><p class="hint">Longer texts with test-style questions, linked to MOE reading outcomes. Children find them on their Arabic page and can practise (no timer, answers checked one by one) or take a timed test. Most questions are marked straight away; written answers come to you below. Children with extra time as a support get it automatically.</p></div>`;
