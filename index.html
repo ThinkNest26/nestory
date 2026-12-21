@@ -105,7 +105,7 @@
   .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
 
   /* audiences */
-  .aud{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .aud{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
   .aud .card{box-shadow:none}
   .aud h3{font-size:24px;margin:8px 0 10px}
   .aud .em{font-size:34px}
@@ -162,18 +162,19 @@
   .fmsg{margin-top:12px;font-weight:800;display:none}.fmsg.ok{display:block;color:#2F7D57}.fmsg.bad{display:block;color:#B4483B}
   @media (max-width:960px){ .pgrid,.contact{grid-template-columns:1fr} .pcard.best{transform:none} .contact .row2{grid-template-columns:1fr} }
   @media (max-width:960px){
+    #parents .ptext{order:-1}
     .hero .wrap,.split{grid-template-columns:1fr}
     .hero h1{font-size:42px}
     .hero .logo{max-width:300px;order:-1}
     .steps{grid-template-columns:1fr 1fr}
     .bands{grid-template-columns:repeat(5,1fr)}
-    .aud,.trust{grid-template-columns:1fr}
+    .aud{grid-template-columns:1fr 1fr}.trust{grid-template-columns:1fr}
     .cta{grid-template-columns:1fr;text-align:center;justify-items:center}
     .links{display:none}
     .mobile-signin{display:inline-flex}
     .sec-h{font-size:32px}
   }
-  @media (max-width:520px){ .steps{grid-template-columns:1fr} .bands{grid-template-columns:repeat(4,1fr)} body{font-size:16px} }
+  @media (max-width:520px){ .aud{grid-template-columns:1fr} .steps{grid-template-columns:1fr} .bands{grid-template-columns:repeat(4,1fr)} body{font-size:16px} }
   .menu-btn{display:none;border:1px solid var(--line);background:#fff;border-radius:12px;width:46px;height:46px;align-items:center;justify-content:center;cursor:pointer;color:var(--navy)}
   .menu-btn svg{width:22px;height:22px}
   a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue2);outline-offset:3px}
@@ -238,6 +239,7 @@
       <a class="btn soft" href="read.html">I'm a reader</a>
     </div>
     <p class="small" style="margin-top:14px;font-weight:700">Reading at home? <a href="signup.html?plan=family" style="color:var(--blue2);font-weight:800">Start a free 7-day family trial →</a></p>
+<p class="small" style="margin-top:6px;font-weight:700">Have a parent code? <a href="parent.html" style="color:var(--blue2);font-weight:800">Open the parent page →</a></p>
     <div class="facts"><div><b>20</b>book bands</div><div><b>1,140</b>English and Arabic texts</div><div><b>Year 1–6</b>grammar built in</div><div><b>15+</b>reading age ceiling</div></div>
   </div>
   <img class="logo" src="logo.png" alt="Nestory logo: a blue bird singing and reading a book">
@@ -286,6 +288,7 @@
   <p class="sec-p">Familiar UK book band colours from FS1 to Year 6, plus four stretch bands for children reading well above their age. Early bands work alongside Read Write Inc.</p>
   <div class="bands" id="bandGrid"></div>
   <div class="bandkey"><span>⚪ FS1 to Year 6 bands</span><span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px var(--sun);vertical-align:middle;margin-right:6px"></span>Stretch bands (reading age 11½ to 15½+)</span></div>
+<p class="small" style="margin-top:12px;font-weight:700">Arabic A uses the same colours, with 18 bands: KG1 to Grade 5, plus two stretch bands.</p>
 </div></section>
 
 <section class="alt" id="grammar"><div class="wrap split">
@@ -361,13 +364,14 @@
 
 <section id="parents"><div class="wrap split">
 <div class="card">
+<span class="tag">Example parent letter</span>
 <p style="font-weight:800;color:var(--navy);margin-bottom:10px">Follow Amina's reading at home</p>
 <div style="display:flex;gap:14px;align-items:center;border:2px dashed #9FB3CC;border-radius:14px;padding:14px">
-<svg viewBox="0 0 21 21" width="84" height="84" aria-hidden="true" shape-rendering="crispEdges"><rect width="21" height="21" fill="#fff"/><path fill="#0B2A5B" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zM15 1v5h5V1zM16 2h3v3h-3zM0 14h7v7H0zM1 15v5h5v-5zM2 16h3v3H2zM9 1h1v2H9zM11 2h2v1h-2zM8 4h2v2H8zM12 5h1v3h-1zM9 8h2v1H9zM0 9h2v1H0zM3 8h2v2H3zM6 9h2v2H6zM14 8h2v1h-2zM17 9h3v1h-3zM10 10h3v2h-3zM15 11h2v2h-2zM19 12h2v1h-2zM8 13h1v3H8zM11 14h3v1h-3zM16 15h2v2h-2zM10 17h2v2h-2zM13 18h3v2h-3zM19 17h1v3h-1zM9 20h2v1H9z"/></svg>
-<div><small style="color:var(--muted);font-weight:700">Scan with your phone, or type the parent code</small><div style="font:600 24px Fredoka,sans-serif;letter-spacing:3px;color:var(--navy)">P-KQMT-4826</div></div></div>
+<span id="pqr" style="flex:none;width:84px;height:84px;display:inline-block" role="img" aria-label="QR code that opens the Nestory parent page"></span>
+<div><small style="color:var(--muted);font-weight:700">Scan with your phone, or type the parent code</small><div style="font:600 clamp(18px,5vw,24px) Fredoka,sans-serif;letter-spacing:2px;color:var(--navy);white-space:nowrap">P-KQMT-4826</div></div></div>
 <div class="note" style="margin-top:14px">Band, reading age, progress, tasks from the teacher, home reading ticks, a printable report and Arabic A progress. In English or Arabic.</div>
 </div>
-<div>
+<div class="ptext">
 <span class="eyebrow">For parents</span>
 <h2 class="sec-h">Parents see the same picture as the teacher</h2>
 <p style="color:var(--muted);font-size:18px">Each family gets a parent letter in English and Arabic, with its own parent code and QR code. One scan opens their child's reading.</p>
@@ -383,12 +387,13 @@
 
 <section class="alt"><div class="wrap center">
   <span class="eyebrow">For everyone in the school</span>
-  <h2 class="sec-h">Made for readers, teachers and leaders</h2>
+  <h2 class="sec-h">Made for readers, parents, teachers and leaders</h2>
   <p class="sec-p">Calm, clear screens for children, and the information teachers and leaders need, without the extra work.</p>
   <div class="aud" style="text-align:left">
     <div class="card"><h3>Children</h3><ul><li>A bookshelf in their band colour</li><li>Audio and a tap-a-word helper</li><li>Their reading journey, band by band</li><li>Calm two-colour design and a dyslexia-friendly font</li></ul></div>
     <div class="card"><h3>Teachers</h3><ul><li>The whole class at a glance</li><li>Alerts for who is ready to move</li><li>RWI groups linked to early bands</li><li>Skills profile for every child</li><li>Printable parent and class reports</li><li>Report card comments in English and Arabic</li></ul></div>
-    <div class="card"><h3>Leaders</h3><ul><li>Reading ages by year group and class</li><li>Progress each term and each year</li><li>Optional groups: EAL, SEND, more able</li><li>Arabic A baselines and bands by class</li><li>Word, PDF and Excel reports</li></ul></div>
+    <div class="card"><h3>Parents</h3><ul><li>Their own parent code and QR letter</li><li>Band, reading age, progress and tasks</li><li>Home reading ticks and a printable report</li><li>English or Arabic, with Arabic A progress</li></ul></div>
+<div class="card"><h3>Leaders</h3><ul><li>Reading ages by year group and class</li><li>Progress each term and each year</li><li>Optional groups: EAL, SEND, more able</li><li>Arabic A baselines and bands by class</li><li>Word, PDF and Excel reports</li></ul></div>
   </div>
   <div class="trust" style="text-align:left;margin-top:18px">
     <div><b>National Curriculum for England</b><p>Reading and grammar follow the Year 1 to Year 6 programmes of study and Early Years goals.</p></div>
@@ -402,7 +407,7 @@
   <span class="eyebrow">Plans</span>
   <h2 class="sec-h">Choose your plan</h2>
   <p class="sec-p">FS1 to Year 6. Every family plan starts with a free 7-day trial and includes:</p>
-  <ul class="nsp-inc"><li>The reading-age test and all 20 book bands</li><li>Levelled texts with audio and a tap-a-word helper</li><li>Grammar quizzes for Years 1 to 6</li><li>Writing tasks after reading</li><li>Progress you can follow as a parent</li></ul>
+  <ul class="nsp-inc"><li>The reading-age test and all 20 book bands</li><li>Levelled texts with audio and a tap-a-word helper</li><li>Grammar quizzes for Years 1 to 6</li><li>Writing tasks after reading</li><li>Arabic A reading for native speakers, KG1 to Grade 5</li><li>Progress you can follow as a parent, with a parent code and reading reports</li></ul>
   <div class="nsp-cur"><label for="nscur">Show prices in</label><select id="nscur" aria-label="Currency"></select></div>
   <div class="nsp-grid">
     <div class="nsp-card"><span class="nsp-tag">1 child</span><div class="nsp-title">One Child Monthly</div><div class="nsp-price" data-k="im"></div><div class="nsp-per">Cancel any time</div><p class="nsp-extra">For one child reading at home</p><a class="btn soft nsp-btn" href="signup.html?plan=single&amp;bill=month" data-nssub="single" data-nsbill="month">Subscribe</a></div>
@@ -483,6 +488,8 @@ function openSoon(who){
   document.getElementById("soon").classList.add("on"); return false;
 }
 </script>
+<script src="qr.js"></script>
+<script>try{ document.getElementById("pqr").innerHTML = qrSVG(location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "") + "parent.html", 84); }catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* local currency prices (rounded by ThinkNest; final amount confirmed at checkout) */
