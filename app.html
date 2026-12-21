@@ -1554,6 +1554,35 @@ async function bmSave(){
   toast(bad ? `Saved ${ch.length - bad}, ${bad} failed` : `Saved ${ch.length} birth ${ch.length === 1 ? "month" : "months"} ✓`);
   await openClass(S.cls.id); S.tab = "children"; render();
 }
+/* ---------- Leaders: Arabic A across the school ---------- */
+const ARS_BANDS = [null, ["Lilac", "#E6DDF3"], ["Pink", "#F8DCE6"], ["Red", "#F4D0CC"], ["Yellow", "#FBF0C4"], ["Blue", "#D6E4F5"], ["Green", "#D9EEDC"], ["Orange", "#FBE0C7"], ["Turquoise", "#CFEDEA"], ["Purple", "#E2D8F0"], ["Gold", "#F3E6BF"],
+  ["White", "#F4F4F4"], ["Lime", "#E6F3C9"], ["Brown", "#E8DCCF"], ["Grey", "#E3E5E8"], ["Dark Blue", "#C9D5EA"], ["Dark Red", "#E8CACA"], ["Sapphire", "#CCDAF2"], ["Emerald", "#CDEBDC"], ["Ruby", "#F0CDD6"], ["Diamond", "#EEF2F6"]];
+const ARS_GB = { "-1": [1, 2], 0: [3, 4], 1: [5, 7], 2: [8, 10], 3: [11, 12], 4: [13, 14], 5: [15, 16], 6: [17, 18] };
+const arsGrade = g => { const s = String(g || ""); if(/KG ?1/i.test(s)) return -1; if(/KG ?2/i.test(s)) return 0; const m = s.match(/(\d+)/); return m ? +m[1] : null; };
+async function loadSchoolArabic(){
+  const term = S.lterm || rptTermNow(); if(S.sar && S.sarTerm === term) return; S.sarTerm = term; S.sar = null;
+  const { data, error } = await db.rpc("ns_school_arabic", { p_term: term });
+  S.sar = error ? { error: true, pupils: [], reports: [] } : (data || { pupils: [], reports: [] }); if(S.tab === "school") render();
+}
+function arabicSchoolCard(){
+  if(S.schoolRole !== "admin") return "";
+  const term = S.lterm || rptTermNow(); if(!S.sar || S.sarTerm !== term){ loadSchoolArabic(); return `<div class="card empty">Loading Arabic A…</div>`; }
+  if(S.sar.error) return `<div class="card"><div class="lbl">Arabic A</div><p class="hint">Run <b>nest-arabic4.sql</b> in Supabase to see Arabic A across the school here.</p></div>`;
+  const P = S.sar.pupils || [], classes = (S.sch.classes || []).filter(c => P.some(p => p.class_id === c.id));
+  if(!P.length) return `<div class="card"><div class="lbl">Arabic A</div><p class="hint">No class has started Arabic A yet. Teachers open it from the Arabic A switch at the top of the teacher page.</p></div>`;
+  const pc = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
+  const row = (label, sub, L, grade, saved) => { const gb = ARS_GB[arsGrade(grade)], bl = L.filter(p => p.overall), at = bl.filter(p => p.overall >= 3).length, wb = L.filter(p => p.band), inb = gb ? wb.filter(p => p.band >= gb[0]).length : 0;
+    const bands = {}; wb.forEach(p => bands[p.band] = (bands[p.band] || 0) + 1);
+    return `<tr><td><b>${esc(label)}</b>${sub ? `<br><span class="hint">${esc(sub)}</span>` : ""}</td><td>${L.length}</td><td>${bl.length}</td><td>${pc(at, bl.length)}</td><td>${gb ? pc(inb, wb.length) : "–"}</td>
+      <td>${Object.keys(bands).sort((a, b) => a - b).map(b => `<span title="${ARS_BANDS[b][0]}: ${bands[b]}" style="display:inline-block;padding:1px 6px;border-radius:6px;margin:1px;font-size:12px;font-weight:800;background:${ARS_BANDS[b][1]}">${bands[b]}</span>`).join("")}</td>
+      <td>${L.reduce((a, p) => a + (p.reads || 0), 0)}</td><td>${saved == null ? "" : saved + "/" + L.length}</td></tr>`; };
+  const sv = id => { const r = (S.sar.reports || []).find(x => x.class_id === id); return r ? r.saved : 0; };
+  return `<div class="card tablecard"><div class="tablehead"><div class="lbl" style="margin:0">Arabic A · العربية أ</div><a class="link" href="arabic-teacher.html">Open the Arabic A tracker ↗</a></div>
+    <p class="hint" style="margin:0 0 10px">Pupils who have started Arabic A. Baseline at or above expected: overall level 3 or 4. In the class's bands: Arabic band at or above the first band for their grade. Comments: Arabic report comments saved for ${esc(rptTermName(term))}.</p>
+    <div class="tablewrap"><table class="trk"><tr><th>Class</th><th>Pupils</th><th>Baseline taken</th><th>Baseline at or above expected</th><th>In their grade's bands or above</th><th>Arabic bands</th><th>Texts read</th><th>Comments</th></tr>
+    ${classes.map(c => row(c.name, c.grade, P.filter(p => p.class_id === c.id), c.grade, sv(c.id))).join("")}
+    <tr style="border-top:2px solid var(--line)"><td><b>Whole school</b></td><td>${P.length}</td><td>${P.filter(p => p.overall).length}</td><td>${pc(P.filter(p => p.overall >= 3).length, P.filter(p => p.overall).length)}</td><td></td><td></td><td>${P.reduce((a, p) => a + (p.reads || 0), 0)}</td><td></td></tr></table></div></div>`;
+}
 /* ---------- whole-school view (school admins) ---------- */
 async function loadSchoolOverview(){
   const { data, error } = await db.rpc("ns_school_overview");
@@ -1602,6 +1631,7 @@ function schoolView(){
     ${ws.length ? "" : datesNote(ws, true)}
     ${baselineSchoolCard(K)}
     ${leadersCards(K)}
+    ${arabicSchoolCard()}
     <div class="card tablecard"><div class="tablehead"><div class="lbl" style="margin:0">Whole-school tracker: year group, class and pupil</div></div><div class="tablewrap"><table class="trk dt">${trackerHead(ws, "Group", "Expected band")}${body}${groupTrackRow("Whole school", "", K, ws)}</table></div>
     ${schoolGroupsCard(K, ws)}
     ${schoolPlansCard(K)}

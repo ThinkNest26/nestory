@@ -167,5 +167,5 @@ function PAR_APPLY(){
   AR["The chart appears after the first reading test."] = "يظهر الرسم البياني بعد أول اختبار قراءة.";
   AR["Shown after the first check."] = "يظهر بعد أول اختبار.";
   Object.assign(AR, { "Arabic A reading": "القراءة باللغة العربية (العربية أ)", "Arabic band": "مستوى العربية", "Arabic baseline": "الاختبار التشخيصي للعربية", "Arabic texts this term": "نصوص عربية هذا الفصل",
-    "Understanding": "الفهم", "Arabic baseline by area": "نتائج الاختبار التشخيصي حسب المجال" });
+    "Understanding": "الفهم", "Arabic baseline by area": "نتائج الاختبار التشخيصي حسب المجال", "More Arabic work": "أعمال أخرى بالعربية" });
 }

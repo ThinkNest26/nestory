@@ -19,6 +19,7 @@
 <script src="arabic-g5.js"></script>
 <script src="arabic-kg.js"></script>
 <script src="arabic-stretch.js"></script>
+<script src="qr.js"></script>
 <style>
   :root{--navy:#0B2A5B;--ink:#0A1F4D;--blue2:#1670B5;--sky:#E6F2FC;--line:#D6E7F5;--muted:#5A6679;--sun:#FBB800}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -31,7 +32,7 @@
   .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:20px;color:var(--navy);text-decoration:none}.brand img{width:34px}
   .sp{flex:1}
   select{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:700;color:var(--navy);background:#fff}
-  .tabs{display:flex;gap:6px}.top .in.tabrow{padding-top:0;padding-bottom:0;gap:22px;border-top:1px solid #EEF2F7}.tabrow button{border:0;background:none;padding:10px 2px 8px;font-weight:800;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}.tabrow button.on{color:var(--navy);border-bottom-color:var(--sun)}
+  .tabs{display:flex;gap:6px}.top .in.tabrow{padding-top:0;padding-bottom:0;gap:16px;border-top:1px solid #EEF2F7}.tabrow button{border:0;background:none;padding:10px 2px 8px;font-weight:800;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}.tabrow button.on{color:var(--navy);border-bottom-color:var(--sun)}
   @media (max-width:560px){ .top .in.tabrow{column-gap:14px;row-gap:0} }.tabs button{border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:800;color:var(--muted);cursor:pointer}.tabs button.on{background:var(--sky);color:var(--navy)}
   .main{max-width:1180px;margin:0 auto;padding:18px}
   .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
@@ -88,6 +89,7 @@ async function openClass(id){
   S.gram = ((gq && gq.data) || []).filter(x => AQ_BY_ID[x.topic]); S.gset = ((gs && gs.data) || []).filter(x => AQ_BY_ID[x.topic]);
   S.kids = (k && k.data) || []; S.data = (d && !d.error && d.data) || { tests: [], reads: [], state: [], leader: false };
   if(d && d.error) toast("Couldn't load Arabic results. Has nest-arabic.sql been run?");
+  S.rpt = null; S.rptKey = null; try{ const pc = await db.rpc("ns_class_parent_codes", { p_class: id }); S.pcodes = pc.error ? null : {}; if(S.pcodes) (pc.data || []).forEach(x => S.pcodes[x.student_id] = x.code); }catch(e){ S.pcodes = null; }
   const gb = AR_GRADE_BANDS[arGradeOf(S.cls.grade)] || [5, 7]; await arLoadBands([...arRange(gb[0], gb[1] + 1), ...S.data.state.map(x => x.band).filter(Boolean), ...S.data.reads.map(r => r.band).filter(Boolean)]);
   render();
 }
@@ -112,13 +114,13 @@ function render(){
   $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="app.html"><img src="bird.png" alt="">Nestory</a>
     <span class="sp"></span><div class="lang" role="group" aria-label="Subject"><a href="app.html" title="English reading">English</a><span class="on">Arabic A</span></div><a class="kidlink" href="arabic.html" target="_blank" rel="noopener" title="Opens the children's Arabic page in a new tab">Children's Arabic page ↗</a>
     ${S.classes.length ? `<select onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}</div>
-    <div class="in tabrow">${[["tracker", "Tracker (المتابعة)"], ["grammar", "Grammar (القواعد)"], ["writing", "Writing (الكتابة)"], ["papers", "Reading papers (أوراق القراءة)"], ["overview", "Class overview (نظرة على الصف)"], ["guide", "How it works (طريقة العمل)"]].map(([t, l]) => `<button class="${S.tab === t && !S.kid ? "on" : ""}" onclick="S.kid=null;S.flu=null;S.wo=null;S.tab='${t}';render()">${l}</button>`).join("")}</div></div>
+    <div class="in tabrow">${[["tracker", "Tracker (المتابعة)"], ["grammar", "Grammar (القواعد)"], ["writing", "Writing (الكتابة)"], ["papers", "Reading papers (أوراق القراءة)"], ["overview", "Class overview (نظرة على الصف)"], ["reports", "Report comments (تعليقات التقارير)"], ["guide", "How it works (طريقة العمل)"]].map(([t, l]) => `<button class="${S.tab === t && !S.kid ? "on" : ""}" onclick="S.kid=null;S.flu=null;S.wo=null;S.tab='${t}';render()">${l}</button>`).join("")}</div></div>
     <div class="main">${!S.cls ? `<div class="card"><h1>Arabic A tracker</h1><p class="hint">You don't have a class yet. Add one on the teacher page.</p></div>` :
-      S.flu ? fluencyView() : S.kid ? kidView() : S.tab === "overview" ? overviewView() : S.tab === "grammar" ? grammarView(grade) : S.tab === "writing" ? writingView() : S.tab === "papers" ? papersTView(grade) : S.tab === "guide" ? guideView(grade) : trackerView(grade)}</div>`;
+      S.flu ? fluencyView() : S.kid ? kidView() : S.tab === "overview" ? overviewView() : S.tab === "reports" ? reportsView() : S.tab === "grammar" ? grammarView(grade) : S.tab === "writing" ? writingView() : S.tab === "papers" ? papersTView(grade) : S.tab === "guide" ? guideView(grade) : trackerView(grade)}</div>`;
 }
 function trackerView(grade){
   const ready = AR_READY_GRADES.includes(grade);
-  let h = `<div class="card"><h1>${esc(S.cls.name)}: Arabic A</h1><p class="hint">${ready ? "Baseline levels (1 Well below · 2 Below · 3 At the expected level · 4 Advanced) and each child's Arabic reading journey. Click a child for details, gaps and the fluency check." : "The baseline test and texts for this grade are coming soon. KG1 to Grade 5 are ready now. You can still move children to an Arabic band."}</p></div>`;
+  let h = `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h1>${esc(S.cls.name)}: Arabic A</h1>${S.kids.length ? `<button class="btn" onclick="arClassReport()">Class report</button>` : ""}</div><p class="hint">${ready ? "Baseline levels (1 Well below · 2 Below · 3 At the expected level · 4 Advanced) and each child's Arabic reading journey. Click a child for details, gaps and the fluency check." : "The baseline test and texts for this grade are coming soon. KG1 to Grade 5 are ready now. You can still move children to an Arabic band."}</p></div>`;
   const F = AR_TEST[grade] && AR_TEST[grade].A;
   h += `<div class="card" style="overflow-x:auto"><table><thead><tr><th>Child</th><th>Baseline</th>${F ? ["A", "B", "C", "D", "E"].map(s => `<th title="${F.namesEn[s]}">${s}. ${F.namesEn[s].split(" ")[0]}</th>`).join("") : ""}<th>Overall</th><th>Started</th><th>Now</th><th>Texts</th><th>Recent score</th><th></th></tr></thead><tbody>`;
   S.kids.forEach(k => { const b = baseOf(k.id), bi = bandInfo(k.id), lv = (b && b.levels) || {};
@@ -151,10 +153,119 @@ function overviewView(){
   h += `<div class="card"><h2>Arabic bands now</h2>${Object.keys(now).length ? Object.entries(now).sort((a, b) => a[0] - b[0]).map(([b, x]) => `<p style="margin:4px 0"><span class="bdot" style="background:${arBandColour(+b)}"></span><b>${arBandEn(+b)}</b> <span class="ar" style="display:inline">${arBandName(+b)}</span> · ${AR_BANDS[b][4]}: ${x}</p>`).join("") : `<p class="hint">No child has an Arabic band yet.</p>`}</div>`;
   return h;
 }
+/* ---------- Arabic reports: parent report, class report, report comments ---------- */
+const AR_LV_AR = [null, "دون المستوى بكثير", "دون المستوى", "ضمن المستوى", "مستوى متقدّم"];
+const AR_SEC_TIP = { A: "تدرّبوا مع طفلكم على أصوات الحروف والمقاطع، واقرؤوا معه كلمات قصيرة كل يوم.", B: "استمعوا إلى طفلكم يقرأ بصوت عالٍ خمس دقائق يوميًا، وأعيدوا قراءة النص نفسه حتى تصبح القراءة سلسة.",
+  C: "اقرؤوا قصة قصيرة معًا، واسألوا: من الشخصيات؟ ماذا حدث؟ وبماذا شعرت الشخصية؟ ولماذا؟", D: "اقرؤوا معًا نصوصًا معلوماتية قصيرة، كمجلات الأطفال واللافتات والوصفات، واطلبوا منه أن يذكر معلومة جديدة تعلّمها.",
+  E: "تحدّثوا مع طفلكم بالعربية الفصحى المبسّطة، وشجّعوه على استخدام الكلمات الجديدة في جمل من إنشائه." };
+const AR_SEC_AR = { A: "أساسيات القراءة", B: "الطلاقة", C: "النص الأدبي", D: "النص المعلوماتي", E: "اللغة" };
+const AR_SEC_EN = { A: "Reading foundations", B: "Fluency", C: "Literary text", D: "Informational text", E: "Language" };
+const arTermNow = () => { const d = new Date(), m = d.getMonth() + 1, y = m >= 8 ? d.getFullYear() : d.getFullYear() - 1, t = m >= 8 ? 1 : m <= 3 ? 2 : 3; return `${y}-${String(y + 1).slice(2)} T${t}`; };
+const arTermStart = term => { const [ys, t] = term.split(" T"), y = +ys.slice(0, 4); return t === "1" ? `${y}-08-01` : t === "2" ? `${y + 1}-01-01` : `${y + 1}-04-01`; };
+const arTermName = term => `Term ${term.split(" T")[1]} · ${term.split(" T")[0].replace("-", "–")}`;
+const AR_7 = [null, "Well below", "Below", "Approaching", "Meeting", "Secure", "Exceeding", "Greater depth"];
+function arAvg(id, n){ const L = readsOf(id).slice(-n); const t = L.reduce((a, r) => a + (r.total || 0), 0), c = L.reduce((a, r) => a + (r.comp || 0), 0); return t ? Math.round(c / t * 100) : null; }
+function arPos(id){ const st = stateOf(id), b = st && st.band, gb = AR_GRADE_BANDS[arGradeOf(S.cls.grade)]; if(!b || !gb) return null; return b < gb[0] - 1 ? -2 : b < gb[0] ? -1 : b <= gb[1] ? 0 : b === gb[1] + 1 ? 1 : 2; }
+function arSuggest(id, term){
+  const k = S.kids.find(x => x.id === id), st = stateOf(id), b = st && st.band, base = baseOf(id); if(!b && !base) return { level: null, comment: "" };
+  const gb = AR_GRADE_BANDS[arGradeOf(S.cls.grade)] || [b, b], avg = arAvg(id, 10), since = arTermStart(term), n = readsOf(id).filter(r => String(r.created_at) >= since).length;
+  let lv = !b ? [0, 2, 3, 4, 5][base.overall || 0] || 3 : b <= gb[0] - 3 ? 1 : b === gb[0] - 2 ? 2 : b === gb[0] - 1 ? 3 : b < gb[1] || gb[1] === gb[0] ? 4 : b === gb[1] ? 5 : b === gb[1] + 1 ? 6 : 7;
+  if(avg != null && avg < 50) lv--; if(avg != null && avg >= 90 && lv < 7) lv++; lv = Math.max(1, Math.min(7, lv));
+  const lvs = (base && base.levels) || {}, strong = Object.keys(AR_SEC_AR).filter(s => lvs[s] >= 3).map(s => AR_SEC_AR[s]), weak = Object.keys(AR_SEC_AR).filter(s => lvs[s] && lvs[s] <= 2);
+  const pos = arPos(id), posAr = pos == null ? "" : pos < 0 ? "دون المستوى المتوقّع للصف" : pos === 0 ? "ضمن المستوى المتوقّع للصف" : "أعلى من المستوى المتوقّع للصف";
+  const nm = k.first_name, parts = [];
+  if(b) parts.push(`يقرأ ${nm} حاليًا في المستوى ${arBandName(b).replace(/[\u064B-\u0652]/g, "")} في القراءة العربية، وهو ${posAr}.`);
+  if(n) parts.push(`قرأ هذا الفصل ${n} ${n === 1 ? "نصًّا" : n === 2 ? "نصّين" : n <= 10 ? "نصوص" : "نصًّا"}${avg != null ? ` بمتوسط فهم ${avg}٪` : ""}.`);
+  if(strong.length) parts.push(`من نقاط القوة: ${strong.join("، ")}.`);
+  if(weak.length) parts.push(`الخطوة التالية: تقوية ${weak.map(s => AR_SEC_AR[s]).join(" و")} بالقراءة اليومية والتدريب المستمر.`);
+  else if(avg != null && avg < 70) parts.push("الخطوة التالية: التركيز على فهم النص والإجابة عن الأسئلة بدقّة.");
+  else parts.push("الخطوة التالية: الاستمرار في القراءة اليومية ومحاولة نصوص أطول وأكثر تنوّعًا.");
+  return { level: lv, comment: parts.join(" ") };
+}
+async function arLoadRpt(force){ const term = S.rterm || arTermNow(), key = S.cls.id + "|" + term; if(!force && S.rptKey === key) return; S.rptKey = key; S.rpt = null;
+  const { data, error } = await db.rpc("ns_report_class", { p_class: S.cls.id, p_term: "AR|" + term }); S.rpt = error ? [] : (data || []); S.rptErr = error ? "Couldn't load saved comments." : ""; S.rptEdit = {}; render(); }
+const arRptSaved = id => (S.rpt || []).find(r => r.student_id === id) || null;
+function arRptRow(id){ const e = (S.rptEdit || {})[id], sv = arRptSaved(id), sg = arSuggest(id, S.rterm || arTermNow());
+  return e || { level: sv ? sv.level : sg.level, comment: sv ? (sv.comment || "") : sg.comment, saved: !!sv }; }
+function arRptSet(id, f, v){ S.rptEdit = S.rptEdit || {}; const r = Object.assign({}, arRptRow(id)); r[f] = f === "level" ? (v ? +v : null) : v; S.rptEdit[id] = r; }
+async function arRptSaveAll(){ const term = S.rterm || arTermNow(); let n = 0;
+  for(const k of S.kids){ const r = arRptRow(k.id); if(!r.comment.trim() && !r.level) continue;
+    const { data, error } = await db.rpc("ns_report_save", { p_student: k.id, p_term: "AR|" + term, p_level: r.level, p_comment: r.comment });
+    if(error || (data && data.error)){ toast("Couldn't save " + k.first_name); continue; } n++; }
+  toast(`Saved ${n} ✓`); await arLoadRpt(true); }
+function arRptCopy(){ const txt = S.kids.map(k => { const r = arRptRow(k.id); return r.comment.trim() ? `${k.first_name}${k.last_name ? " " + k.last_name : ""}${r.level ? ` (${r.level} ${AR_7[r.level]})` : ""}\n${r.comment.trim()}` : ""; }).filter(Boolean).join("\n\n");
+  navigator.clipboard.writeText(txt).then(() => toast("Copied all comments ✓"), () => toast("Couldn't copy. Use Export CSV instead.")); }
+function arRptCSV(){ const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`, term = S.rterm || arTermNow();
+  const rows = [["Pupil", "Arabic band", "Baseline (1-4)", "Arabic level (1-7)", "Level name", "Arabic comment"]].concat(S.kids.map(k => { const r = arRptRow(k.id), st = stateOf(k.id), b = baseOf(k.id);
+    return [k.first_name + (k.last_name ? " " + k.last_name : ""), st && st.band ? arBandEn(st.band) : "", b ? b.overall : "", r.level || "", r.level ? AR_7[r.level] : "", r.comment.trim()]; }));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" })); a.download = `Arabic A report comments ${S.cls.name} ${term}.csv`; a.click(); }
+function reportsView(){
+  const term = S.rterm || arTermNow(); if(S.rptKey !== S.cls.id + "|" + term || !S.rpt){ arLoadRpt(); return `<div class="card"><p class="hint">Loading report comments…</p></div>`; }
+  const y0 = +term.slice(0, 4), terms = [y0 - 1, y0].filter(y => y >= 2026).flatMap(y => [1, 2, 3].map(t => `${y}-${String(y + 1).slice(2)} T${t}`)), saved = S.kids.filter(k => arRptSaved(k.id)).length;
+  return `<div class="card"><div class="row" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h1>Report comments · Arabic A <span class="ar" style="display:inline">(تعليقات التقارير)</span></h1>
+      <p class="hint">${esc(S.cls.name)} · a suggested Arabic reading level (1–7) and a draft comment in Arabic for each child, from their baseline, band and texts. Edit them, then save. ${saved}/${S.kids.length} saved for ${arTermName(term)}.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><select onchange="S.rterm=this.value;render()">${terms.map(t => `<option value="${t}" ${t === term ? "selected" : ""}>${arTermName(t)}</option>`).join("")}</select><button class="btn ghost" onclick="arRptCopy()">Copy all</button><button class="btn ghost" onclick="arRptCSV()">Export CSV</button><button class="btn green" onclick="arRptSaveAll()">Save all</button></div></div>
+    ${S.rptErr ? `<p class="hint" style="color:#9A4022">${esc(S.rptErr)}</p>` : ""}</div>
+    ${S.kids.map(k => { const r = arRptRow(k.id), st = stateOf(k.id), b = baseOf(k.id);
+      return `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><b>${name(k)}</b><span class="hint">${st && st.band ? `<span class="bdot" style="background:${arBandColour(st.band)}"></span>${arBandEn(st.band)}` : "No Arabic band"} · Baseline ${b ? lvTag(b.overall) : "–"} ${arRptSaved(k.id) ? `<span class="pill go">Saved</span>` : ""}</span></div>
+        <div style="display:flex;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap"><label class="hint">Level</label><select onchange="arRptSet('${k.id}','level',this.value)"><option value="">–</option>${[1, 2, 3, 4, 5, 6, 7].map(l => `<option value="${l}" ${r.level === l ? "selected" : ""}>${l} · ${AR_7[l]}</option>`).join("")}</select></div>
+        <textarea class="ar" dir="rtl" rows="3" style="width:100%;font-size:17px;border:1.5px solid var(--line);border-radius:10px;padding:8px" oninput="arRptSet('${k.id}','comment',this.value)">${esc(r.comment)}</textarea></div>`; }).join("")}
+    <div class="card"><p class="hint">The level compares each child's Arabic band with the bands for ${esc(S.cls.grade)}, adjusted by their understanding in recent texts. Levels follow the school's 7 attainment levels. Always read and personalise each comment before it goes on a report.</p></div>`;
+}
+function arReportStyle(dir){ return `<base href="${location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "")}"><style>@page{size:A4 ${dir === "land" ? "landscape" : ""};margin:12mm}body{font-family:Arial,"Noto Naskh Arabic",sans-serif;color:#0A1F4D;margin:0 auto;max-width:${dir === "land" ? 1060 : 760}px;font-size:13px}
+  h1{font-size:22px;margin:0;color:#0B2A5B}h2{font-size:15px;color:#0B2A5B;margin:14px 0 6px;border-bottom:2px solid #D6E7F5;padding-bottom:3px}.top{display:flex;align-items:center;gap:14px;border-bottom:3px solid #5FB3F2;padding-bottom:10px}.top img{height:50px}.muted{color:#6B7689}
+  .boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.b{border:1px solid #D6E7F5;border-radius:12px;padding:10px;text-align:center}.b small{display:block;color:#6B7689;font-weight:bold;font-size:11px}.b b{display:block;font-size:16px;margin:4px 0}.b em{display:block;color:#6B7689;font-style:normal;font-size:11px}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 5px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}.bars div{display:grid;grid-template-columns:150px 1fr 110px;gap:8px;align-items:center;margin:4px 0}.bars .t{background:#EEF2F7;border-radius:5px;height:9px}.bars i{display:block;height:9px;border-radius:5px}
+  table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #E3EAF2;padding:5px 6px;text-align:start}th{font-size:10px;color:#6B7689}ul{margin:4px 0;padding-inline-start:18px}li{margin:3px 0}.lines div{border-bottom:1px solid #C9D2DE;height:24px}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .lv{display:inline-block;min-width:22px;text-align:center;border-radius:6px;padding:1px 5px;font-weight:bold}.l1{background:#F2B8A6}.l2{background:#F5DB8E}.l3{background:#9FD3B4}.l4{background:#9DC1EE}@media print{button{display:none}}</style>`; }
+function arParentReport(id){
+  const k = S.kids.find(x => x.id === id), st = stateOf(id), b = st && st.band, base = baseOf(id); if(!b && !base) return toast(`${k.first_name} hasn't started Arabic A yet`);
+  const term = arTermNow(), since = arTermStart(term), R = readsOf(id), n = R.filter(r => String(r.created_at) >= since).length, avg = arAvg(id, 10), lvs = (base && base.levels) || {};
+  const checks = testsOf(id).filter(t => t.kind === "check" && t.scores && t.scores.up).length, g = (S.gram || []).filter(x => x.student_id === id), gAvg = g.length ? Math.round(g.reduce((a, x) => a + (x.score || 0), 0) / g.length) : null;
+  const weak = Object.keys(AR_SEC_AR).filter(s => lvs[s] && lvs[s] <= 2), strong = Object.keys(AR_SEC_AR).filter(s => lvs[s] >= 3);
+  const tips = (weak.length ? weak : ["C", "E"]).map(s => AR_SEC_TIP[s]).concat(["اجعلوا القراءة بالعربية عادة يومية ممتعة: قصة قبل النوم، أو مقال قصير من مجلة للأطفال."]).slice(0, 4);
+  const pc = S.pcodes && S.pcodes[id], purl = location.origin + location.pathname.replace(/arabic-teacher\.html$/, "") + "parent.html";
+  const w = window.open("", "_blank"); if(!w) return toast("Please allow pop-ups to open the report");
+  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير القراءة العربية · ${esc(k.first_name)}</title>${arReportStyle()}</head><body>
+    <button onclick="print()" style="padding:8px 16px;font-size:14px;margin:10px 0">🖨️ اطبع أو احفظ بصيغة PDF</button>
+    <div class="top"><img src="logo.png" alt="Nestory"><div><h1>تقرير القراءة العربية: ${esc(k.first_name)}</h1><div class="muted">${esc(S.cls.name)} · ${esc(S.cls.grade)} · ${new Date().toLocaleDateString("ar-u-nu-latn", { day: "numeric", month: "long", year: "numeric" })}</div></div></div>
+    <h2>رحلة القراءة العربية</h2><div class="boxes">
+      <div class="b"><small>مستوى القراءة الآن</small><b>${b ? `<span class="dot" style="background:${arBandColour(b)}"></span>${arBandName(b)}` : "—"}</b><em>${b ? `المستوى ${b} من 18` : ""}</em></div>
+      <div class="b"><small>الاختبار التشخيصي</small><b>${base && base.overall ? AR_LV_AR[base.overall] : "—"}</b><em>${base ? new Date(base.created_at).toLocaleDateString("ar-u-nu-latn", { day: "numeric", month: "short", year: "numeric" }) : ""}</em></div>
+      <div class="b"><small>نصوص هذا الفصل</small><b>${n}</b><em>${R.length} إجمالًا</em></div>
+      <div class="b"><small>الفهم</small><b>${avg != null ? avg + "٪" : "—"}</b><em>في آخر النصوص المقروءة</em></div></div>
+    <div class="two"><div><h2>نتائج الاختبار التشخيصي حسب المجال</h2>${Object.keys(lvs).length ? `<div class="bars">${Object.keys(AR_SEC_AR).filter(s => lvs[s]).map(s => `<div><span>${AR_SEC_AR[s]}</span><span class="t"><i style="width:${[0, 25, 50, 75, 100][lvs[s]]}%;background:${lvs[s] >= 3 ? "#8FC9A8" : lvs[s] === 2 ? "#F1C27D" : "#E6A595"}"></i></span><span>${AR_LV_AR[lvs[s]]}</span></div>`).join("")}</div>` : `<p class="muted">لم يُجرَ الاختبار التشخيصي بعد.</p>`}
+        <h2>في المدرسة</h2><ul>${checks ? `<li>انتقل إلى مستوى أعلى ${checks === 1 ? "مرة واحدة" : checks + " مرات"} بعد اختبار المستوى.</li>` : ""}${g.length ? `<li>أنجز ${g.length} ${g.length <= 10 ? "اختبارات" : "اختبارًا"} في القواعد بمتوسط ${gAvg}٪.</li>` : ""}<li>يقرأ النصوص العربية في مستواه على صفحة العربية في Nestory، ويجيب عن أسئلة الفهم.</li></ul>
+        ${strong.length ? `<h2>نقاط القوة</h2><p>${strong.map(s => AR_SEC_AR[s]).join("، ")}.</p>` : ""}</div>
+      <div><h2>كيف تساعدون في البيت</h2><ul>${tips.map(x => `<li>${x}</li>`).join("")}</ul><h2>ملاحظات المعلّم</h2><div class="lines"><div></div><div></div><div></div><div></div></div></div></div>
+    ${pc ? `<div style="margin-top:12px;padding:10px 14px;border:1px solid #D6E7F5;border-radius:10px;font-size:12px;display:flex;gap:12px;align-items:center">${typeof qrSVG === "function" ? qrSVG(purl + "#p=" + pc, 70) : ""}<div><b>تابعوا قراءة ${esc(k.first_name)} في أي وقت:</b> امسحوا رمز QR أو ادخلوا إلى <b dir="ltr">${esc(purl.replace(/^https?:\/\//, ""))}</b> واكتبوا رمز وليّ الأمر <b dir="ltr" style="letter-spacing:2px">${esc(pc)}</b>. هذا الرمز لأولياء الأمور فقط، ويرجى الحفاظ على سرّيته.</div></div>` : ""}
+    <p class="muted" style="margin-top:12px;font-size:11px">تُظهر المستويات مستوى النصوص العربية التي يقرؤها طفلكم وفق إطار معايير اللغة العربية لوزارة التربية والتعليم.</p></body></html>`);
+  w.document.close();
+}
+function arClassReport(){
+  if(!S.kids.length) return toast("No children in this class yet");
+  const grade = arGradeOf(S.cls.grade), gb = AR_GRADE_BANDS[grade], B = S.kids.map(k => baseOf(k.id)).filter(Boolean), withBand = S.kids.filter(k => (stateOf(k.id) || {}).band);
+  const atExp = gb ? withBand.filter(k => stateOf(k.id).band >= gb[0]).length : 0, lvC = [1, 2, 3, 4].map(l => B.filter(b => b.overall === l).length);
+  const w = window.open("", "_blank"); if(!w) return toast("Please allow pop-ups to open the report");
+  w.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Arabic A class report · ${esc(S.cls.name)}</title>${arReportStyle("land")}</head><body>
+    <button onclick="print()" style="padding:8px 16px;font-size:14px;margin:10px 0">🖨️ Print or save as PDF</button>
+    <div class="top"><img src="logo.png" alt="Nestory"><div><h1>Arabic A class report: ${esc(S.cls.name)} <span style="font-family:'Noto Naskh Arabic',serif">· تقرير الصف للقراءة العربية</span></h1><div class="muted">${esc(S.cls.grade)} · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</div></div></div>
+    <div class="boxes" style="grid-template-columns:repeat(5,1fr);margin-top:10px"><div class="b"><small>Pupils</small><b>${S.kids.length}</b></div><div class="b"><small>Baseline taken</small><b>${B.length}/${S.kids.length}</b></div>
+      <div class="b"><small>Baseline at or above expected</small><b>${B.length ? Math.round((lvC[2] + lvC[3]) / B.length * 100) : 0}%</b><em>${lvC[2] + lvC[3]} of ${B.length}</em></div>
+      <div class="b"><small>In the bands for ${esc(S.cls.grade)} or above</small><b>${withBand.length ? Math.round(atExp / withBand.length * 100) : 0}%</b><em>${atExp} of ${withBand.length}</em></div>
+      <div class="b"><small>Arabic texts read</small><b>${S.data.reads.length}</b></div></div>
+    <h2>Pupils</h2><table><tr><th>Pupil</th><th>Baseline</th>${["A", "B", "C", "D", "E"].map(s => `<th>${s}. ${AR_SEC_EN[s]}</th>`).join("")}<th>Overall</th><th>Started</th><th>Now</th><th>Texts</th><th>Recent understanding</th></tr>
+      ${S.kids.map(k => { const b = baseOf(k.id), bi = bandInfo(k.id), lv = (b && b.levels) || {}, av = arAvg(k.id, 10);
+        return `<tr><td><b>${name(k)}</b></td><td>${b ? fmtD(b.created_at) : `<span class="muted">Not taken</span>`}</td>${["A", "B", "C", "D", "E"].map(s => `<td>${lv[s] ? `<span class="lv l${lv[s]}">${lv[s]}</span>` : "–"}</td>`).join("")}<td>${b && b.overall ? `<span class="lv l${b.overall}">${b.overall}</span>` : "–"}</td>
+          <td>${bi ? `<span class="dot" style="background:${arBandColour(bi.start)}"></span>${arBandEn(bi.start)}` : "–"}</td><td>${bi ? `<span class="dot" style="background:${arBandColour(bi.b)}"></span><b>${arBandEn(bi.b)}</b>` : "–"}</td><td>${readsOf(k.id).length}</td><td>${av != null ? av + "%" : "–"}</td></tr>`; }).join("")}</table>
+    <p class="muted" style="margin-top:10px;font-size:11px">Baseline levels: <span class="lv l1">1</span> Well below · <span class="lv l2">2</span> Below · <span class="lv l3">3</span> At the expected level · <span class="lv l4">4</span> Advanced. ${gb ? `Bands for ${esc(S.cls.grade)}: ${arBandEn(gb[0])} to ${arBandEn(gb[1])}.` : ""}</p>
+    <h2>Notes</h2><div class="lines"><div></div><div></div><div></div></div></body></html>`);
+  w.document.close();
+}
 function kidView(){
   const k = S.kids.find(x => x.id === S.kid); if(!k) return "";
   const b = baseOf(k.id), bi = bandInfo(k.id), grade = arGradeOf(S.cls.grade), F = AR_TEST[grade] && AR_TEST[grade].A, st = stateOf(k.id);
-  let h = `<button class="btn ghost back" onclick="S.kid=null;render()">‹ Back to the class</button><div class="card"><h1>${name(k)}</h1>`;
+  let h = `<button class="btn ghost back" onclick="S.kid=null;render()">‹ Back to the class</button><div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h1>${name(k)}</h1><button class="btn" onclick="arParentReport('${k.id}')">Parent report (تقرير وليّ الأمر)</button></div>`;
   if(!b) h += `<p class="hint">${F ? "Hasn't taken the Arabic baseline yet. It appears on the child's Arabic page." : "The baseline for this grade is coming soon."}</p>`;
   else { const lv = b.levels || {}, sc = b.scores || {};
     h += `<p class="hint">Baseline (Form ${esc(b.form)}) taken ${fmtD(b.created_at)}. This is the locked starting point.</p><table style="margin-top:10px"><thead><tr><th>Section</th><th>Score</th><th>Level</th></tr></thead><tbody>

@@ -40,6 +40,7 @@
 .lang{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;color:var(--navy);margin-right:10px}
 [dir=rtl] body,[dir=rtl] .main,[dir=rtl] .card{text-align:right}[dir=rtl] .list{padding-right:20px;padding-left:0}.task:first-of-type{border-top:0}
   .pos{color:#2D7A55;font-weight:800}.mut{color:#6B7280}
+.ar-t{font-family:"Noto Naskh Arabic",serif}.artasks .task:first-child{border-top:0}
 .arbars .b{grid-template-columns:150px 1fr 96px}.arbars .b span:last-child{font-size:12px;line-height:1.2}
 .phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.btn.soft{background:var(--sky);color:var(--navy)}
 .nextstep{display:flex;gap:12px;align-items:center;background:#FFF6D6;border:1px solid #F5DB8B;border-left:6px solid #FBB800;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#0A1F4D}.nextstep .nsx{flex:1;min-width:0}.nextstep small{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7A5A00}.nextstep b{font-size:16px;line-height:1.35}.nextstep .nshide{background:none;border:0;font-size:20px;line-height:1;color:#5A6679;cursor:pointer;min-width:44px;min-height:44px}.nextstep .nshide:focus-visible{outline:3px solid #1670B5;border-radius:8px}@media(max-width:560px){.nextstep{flex-wrap:wrap}.nextstep .nsx{flex-basis:calc(100% - 60px)}}
@@ -60,7 +61,7 @@ const HOME_TIPS = b => b <= 4 ? ["Share picture books every day and talk about t
   : b <= 10 ? ["Listen to your child read for 10 minutes every day, and praise their effort.", "Ask questions as you read: who, what, where, when and why?", "Keep reading aloud to them too. Stories above their level build vocabulary."]
   : b <= 16 ? ["Make time for reading for pleasure every day, including comics, magazines and non-fiction.", "Talk about books: favourite characters, predictions and new words.", "Visit the library together and let them choose."]
   : ["Offer challenging and varied reading: novels, non-fiction, poetry and news.", "Discuss the writer's choices: why this word, why this ending?", "Encourage them to share their opinions about what they read and back them up."];
-let arab = null, plan = null, me = null, ns = null, reads = [], tests = [], groups = [], gram = [], home = [], homeOk = true, err = "";
+let arW = [], arP = [], arab = null, plan = null, me = null, ns = null, reads = [], tests = [], groups = [], gram = [], home = [], homeOk = true, err = "";
 let LANG = (() => { try{ return localStorage.getItem("ns-parent-lang") || "en"; }catch(e){ return "en"; } })();
 function setLang(l){ LANG = l; try{ localStorage.setItem("ns-parent-lang", l); }catch(e){} draw(); }
 /* Arabic for the parent page: headings, labels, buttons and home tips (exact phrases), plus a few sentences with the child's name */
@@ -125,6 +126,9 @@ async function load(){
     db.from("ns_grammar").select("topic, score, created_at").eq("student_id", me.student_id).order("created_at")]);
   try{ const pp = await db.rpc("ns_my_plan"); plan = !pp.error && pp.data && typeof pp.data === "object" ? pp.data : null; }catch(e){ plan = null; }
   try{ const a = await db.rpc("ns_ar_me"); arab = !a.error && a.data && typeof a.data === "object" ? a.data : null; }catch(e){ arab = null; }
+  if(arab){ try{ const [w, pp] = await Promise.all([db.rpc("ns_w_mine"), db.rpc("ns_paper_mine")]);
+    arW = !w.error && Array.isArray(w.data) ? w.data.filter(x => x.kind === "ar" && x.status !== "draft") : [];
+    arP = !pp.error && Array.isArray(pp.data) ? pp.data.filter(x => /^arp/.test(x.paper || "")) : []; }catch(e){ arW = []; arP = []; } }
   try{ const h = await db.rpc("ns_home_mine"); homeOk = !h.error; home = !h.error && Array.isArray(h.data) ? h.data : []; }catch(e){ homeOk = false; home = []; }
   ns = a.data || { band: 0 }; reads = b.data || []; tests = c.data || []; groups = !g.error && Array.isArray(g.data) ? g.data : []; gram = q.data || [];
 }
@@ -167,11 +171,16 @@ const ARB = [null, ["اللَّيْلَكِيُّ", "Lilac", "#E6DDF3"], ["ال�
   ["الْأَزْرَقُ الدَّاكِنُ", "Dark Blue", "#C9D5EA"], ["الْأَحْمَرُ الدَّاكِنُ", "Dark Red", "#E8CACA"], ["الْيَاقُوتُ الْأَزْرَقُ", "Sapphire", "#CCDAF2"], ["الزُّمُرُّدُ", "Emerald", "#CDEBDC"], ["الْيَاقُوتُ الْأَحْمَرُ", "Ruby", "#F0CDD6"], ["الْأَلْمَاسُ", "Diamond", "#EEF2F6"]];
 const AR_LV = [null, ["Well below the expected level", "دون المستوى بكثير"], ["Below the expected level", "دون المستوى"], ["At the expected level", "ضمن المستوى"], ["Advanced", "مستوى متقدّم"]];
 const AR_SEC = { A: ["Reading foundations", "أساسيات القراءة"], B: ["Fluency", "الطلاقة"], C: ["Literary text", "النص الأدبي"], D: ["Informational text", "النص المعلوماتي"], E: ["Language", "اللغة"] };
+const arN = (n, f) => n === 1 ? f[0] : n === 2 ? f[1] : n <= 10 ? `${n} ${f[2]}` : `${n} ${f[3]}`;
+const arLastN = n => n === 1 ? "في آخر نصّ" : n === 2 ? "في آخر نصّين" : n <= 10 ? `في آخر ${n} نصوص` : `في آخر ${n} نصًّا`;
 const arHas = () => !!(arab && (arab.baseline || (arab.reads || []).length || arab.band));
 function arStats(){
   const R = (arab && arab.reads) || [], last5 = R.slice(-5), tot = last5.reduce((a, r) => a + (r.total || 0), 0), ok = last5.reduce((a, r) => a + (r.comp || 0), 0);
   const m = new Date().getMonth() + 1, y = m >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1, st = m >= 8 ? `${y}-08-01` : m <= 3 ? `${y + 1}-01-01` : `${y + 1}-04-01`;
-  return { R, term: R.filter(r => String(r.created_at) >= st).length, avg: tot ? Math.round(ok / tot * 100) : null, n5: last5.length, bl: arab.baseline, b: arab.band };
+  const G = gram.filter(g => /^a[rk]\d-/.test(g.topic || "")), gAvg = G.length ? Math.round(G.reduce((a, g) => a + (g.score || 0), 0) / G.length) : null;
+  const wm = arW.filter(x => x.status === "marked" && x.score).sort((a, c) => String(c.marked_at || c.updated_at || "").localeCompare(String(a.marked_at || a.updated_at || "")));
+  const pb = arP.length ? Math.max(...arP.map(x => x.max_auto ? Math.round(x.score / x.max_auto * 100) : 0)) : null;
+  return { R, term: R.filter(r => String(r.created_at) >= st).length, avg: tot ? Math.round(ok / tot * 100) : null, n5: last5.length, bl: arab.baseline, b: arab.band, G, gAvg, W: arW, wm, P: arP, pb };
 }
 function arBandHTML(b){ const x = ARB[b]; return x ? `<span class="sw" style="background:${x[2]}"></span>${LANG === "ar" ? x[0] : `${x[1]} <span class="hint" style="font-weight:700">${x[0]}</span>`}` : "—"; }
 function arabCard(name){
@@ -183,8 +192,12 @@ function arabCard(name){
       <div class="kpi"><small>Arabic band</small><b>${s.b ? arBandHTML(s.b) : "—"}</b><span>${s.b ? (A ? `المستوى ${s.b} من 18` : `Band ${s.b} of 18`) : ""}</span></div>
       <div class="kpi"><small>Arabic baseline</small><b style="font-size:18px">${lv ? (A ? lv[1] : lv[0]) : "—"}</b><span>${bl ? (A ? "في " : "Taken ") + fmtDate(bl.created_at) : ""}</span></div>
       <div class="kpi"><small>Arabic texts this term</small><b>${s.term}</b><span>${s.R.length} in total</span></div>
-      <div class="kpi"><small>Understanding</small><b>${s.avg != null ? s.avg + "%" : "—"}</b><span>${s.n5 ? (A ? `في آخر ${s.n5} نصوص` : `In the last ${s.n5} texts`) : ""}</span></div></div>
+      <div class="kpi"><small>Understanding</small><b>${s.avg != null ? s.avg + "%" : "—"}</b><span>${s.n5 ? (A ? arLastN(s.n5) : `In the last ${s.n5} texts`) : ""}</span></div></div>
     ${secs.length ? `<div class="lbl" style="margin-top:6px">Arabic baseline by area</div><div class="bars arbars">${secs.map(k => { const l = (bl.levels || {})[k] || 0, w = [0, 25, 50, 75, 100][l] || 0; return `<div class="b"><span>${A ? AR_SEC[k][1] : AR_SEC[k][0]}</span><div class="t"><i style="width:${w}%;background:${l >= 3 ? "#8FC9A8" : l === 2 ? "#F1C27D" : "#E6A595"}"></i></div><span style="font-size:12px">${l ? (A ? AR_LV[l][1] : ["", "Well below", "Below", "At level", "Advanced"][l]) : ""}</span></div>`; }).join("")}</div>` : ""}
+    ${s.G.length || s.W.length || s.P.length ? `<div class="lbl" style="margin-top:12px">More Arabic work</div><div class="artasks">
+      <div class="task"><span><b>${A ? "القواعد" : "Grammar quizzes"}</b><br><span class="hint">${s.G.length ? (A ? `${arN(s.G.length, ["اختبار واحد", "اختباران", "اختبارات", "اختبارًا"])} · متوسط ${s.gAvg}٪` : `${s.G.length} done · average ${s.gAvg}%`) : (A ? "لم يبدأ بعد" : "None yet")}</span></span></div>
+      <div class="task"><span><b>${A ? "الكتابة" : "Writing"}</b><br><span class="hint">${s.W.length ? (A ? arN(s.W.length, ["قطعة كتابة واحدة", "قطعتا كتابة", "قطع كتابة", "قطعة كتابة"]) : `${s.W.length} ${s.W.length === 1 ? "piece" : "pieces"} of writing`) : (A ? "لم يبدأ بعد" : "None yet")}${s.wm[0] ? ` · ${A ? "آخر تقييم" : "Last marked"}: <span class="ar-t">${esc(s.wm[0].title || "")}</span> (${A ? AR_LV[s.wm[0].score][1] : AR_LV[s.wm[0].score][0]})` : ""}</span></span></div>
+      <div class="task"><span><b>${A ? "أوراق القراءة" : "Reading papers"}</b><br><span class="hint">${s.P.length ? (A ? `${arN(s.P.length, ["ورقة واحدة", "ورقتان", "أوراق", "ورقة"])} · أفضل نتيجة ${s.pb}٪` : `${s.P.length} done · best score ${s.pb}%`) : (A ? "لم يبدأ بعد" : "None yet")}</span></span></div></div>` : ""}
     <p class="hint" style="margin-top:8px">${A ? `يقرأ ${esc(name)} النصوص العربية في مستواه على صفحة العربية في Nestory، ببطاقة القراءة نفسها.` : `${esc(name)} reads Arabic texts at their band on the Nestory Arabic page, with the same reading card.`}</p></div>`;
 }
 function arabReportHTML(){
@@ -194,7 +207,8 @@ function arabReportHTML(){
     <div class="b"><small>Arabic band</small><b>${s.b ? arBandHTML(s.b) : "—"}</b><em></em></div>
     <div class="b"><small>Arabic baseline</small><b>${lv ? (A ? lv[1] : lv[0]) : "—"}</b><em>${bl ? fmtDate(bl.created_at) : ""}</em></div>
     <div class="b"><small>Arabic texts this term</small><b>${s.term}</b><em>${s.R.length} in total</em></div>
-    <div class="b"><small>Understanding</small><b>${s.avg != null ? s.avg + "%" : "—"}</b><em>${s.n5 ? (A ? `في آخر ${s.n5} نصوص` : `In the last ${s.n5} texts`) : ""}</em></div></div>`;
+    <div class="b"><small>Understanding</small><b>${s.avg != null ? s.avg + "%" : "—"}</b><em>${s.n5 ? (A ? arLastN(s.n5) : `In the last ${s.n5} texts`) : ""}</em></div></div>
+    ${s.G.length || s.W.length || s.P.length ? `<p style="margin-top:8px">${[s.G.length ? (A ? `القواعد: ${arN(s.G.length, ["اختبار واحد", "اختباران", "اختبارات", "اختبارًا"])}، بمتوسط ${s.gAvg}٪` : `Grammar quizzes: ${s.G.length}, average ${s.gAvg}%`) : "", s.W.length ? (A ? `الكتابة: ${arN(s.W.length, ["قطعة واحدة", "قطعتان", "قطع", "قطعة"])}` : `Writing: ${s.W.length} ${s.W.length === 1 ? "piece" : "pieces"}`) : "", s.P.length ? (A ? `أوراق القراءة: ${arN(s.P.length, ["ورقة واحدة", "ورقتان", "أوراق", "ورقة"])}، أفضل نتيجة ${s.pb}٪` : `Reading papers: ${s.P.length}, best ${s.pb}%`) : ""].filter(Boolean).join(" · ")}</p>` : ""}`;
 }
 async function signOut(){ try{ await db.rpc("student_logout"); }catch(e){} me = null; draw(); }
 
