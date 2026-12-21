@@ -107,7 +107,7 @@ function trackerView(grade){
   const F = AR_TEST[grade] && AR_TEST[grade].A;
   h += `<div class="card" style="overflow-x:auto"><table><thead><tr><th>Child</th><th>Baseline</th>${F ? ["A", "B", "C", "D", "E"].map(s => `<th title="${F.namesEn[s]}">${s}. ${F.namesEn[s].split(" ")[0]}</th>`).join("") : ""}<th>Overall</th><th>Started</th><th>Now</th><th>Texts</th><th>Recent score</th><th></th></tr></thead><tbody>`;
   S.kids.forEach(k => { const b = baseOf(k.id), bi = bandInfo(k.id), lv = (b && b.levels) || {};
-    const flag = !b ? "" : bi && bi.ready ? `<span class="pill go">Ready to move up</span>` : bi && bi.struggling ? `<span class="pill help">Finding it hard</span>` : arNeedsHelp(lv) ? `<span class="pill help">Needs support</span>` : "";
+    const lastCk = testsOf(k.id).filter(t => t.kind === 'check').pop(); const flag = lastCk && lastCk.scores && lastCk.scores.up && (Date.now() - Date.parse(lastCk.created_at)) < 14 * 864e5 ? `<span class="pill go">Moved up by band check</span>` : !b ? "" : bi && bi.ready ? `<span class="pill go">Ready to move up</span>` : bi && bi.struggling ? `<span class="pill help">Finding it hard</span>` : arNeedsHelp(lv) ? `<span class="pill help">Needs support</span>` : "";
     h += `<tr class="click" onclick="S.kid='${k.id}';render()"><td><b>${name(k)}</b></td><td>${b ? fmtD(b.created_at) : `<span class="hint">Not taken</span>`}</td>
       ${F ? ["A", "B", "C", "D", "E"].map(s => `<td>${s === "B" && b && lv.B == null ? `<button class="btn warn" onclick="event.stopPropagation();startFlu('${k.id}')">Check</button>` : lvTag(lv[s])}${s === "B" && b && b.wcpm != null ? ` <span class="hint">${b.wcpm}</span>` : ""}</td>`).join("") : ""}
       <td>${b ? lvTag(b.overall) : lvTag(0)}</td>
@@ -150,10 +150,13 @@ function kidView(){
     const gaps = (b.answers || []).filter(a => !a.ok);
     h += `<h3>Gaps and next steps</h3>${gaps.length ? `<ul class="gaps">${[...new Set(gaps.map(g => g.code))].map(c => `<li><code>${c}</code> <span class="hint">${AR_DOMAIN(c)}</span><div class="ar">${esc(AR_OBJ[c] || "")}</div></li>`).join("")}</ul>
       <p class="hint" style="margin-top:6px">Next step: teach these outcomes in small groups. The Arabic texts practise them on the reading journey.</p>` : `<p class="hint">No gaps in the on-screen sections. 🌟</p>`}`;
-    const old = testsOf(k.id).filter(t => !t.is_baseline);
+    const old = testsOf(k.id).filter(t => t.kind === 'baseline' && !t.is_baseline);
     if(old.length) h += `<p class="hint" style="margin-top:10px">Earlier baseline records kept: ${old.map(t => fmtD(t.created_at) + " (overall " + (t.overall || "–") + ")").join(", ")}</p>`;
     if(S.data.leader) h += `<p style="margin-top:12px">${st && st.retake_ok ? `<span class="pill go">Retake allowed. It shows on the child's page.</span>` : `<button class="btn ghost" onclick="allowRetake('${k.id}')">Allow a retake (school leader)</button>`}</p>`;
   }
+  const CKS = testsOf(k.id).filter(t => t.kind === 'check');
+  if(CKS.length) h += `<h3>Band checks</h3><table><thead><tr><th>Date</th><th>Check</th><th>Score</th><th>Result</th></tr></thead><tbody>${CKS.slice().reverse().map(c => { const sc = c.scores || {};
+    return `<tr><td>${fmtD(c.created_at)}</td><td>${arBandEn(sc.from)} → ${arBandEn(sc.to)}</td><td>${sc.score != null ? sc.score + "%" : "–"}</td><td>${sc.up ? `<span class="pill go">Moved up</span>` : `<span class="pill">Stayed</span>`}</td></tr>`; }).join("")}</tbody></table>`;
   h += `</div><div class="card"><h2>Arabic reading journey</h2>`;
   if(bi){ h += `<p><span class="bdot" style="background:${arBandColour(bi.b)}"></span><b>${arBandEn(bi.b)}</b> <span class="ar" style="display:inline">${arBandName(bi.b)}</span> · ${AR_BANDS[bi.b][4]} · started at ${arBandEn(bi.start)}</p>
       <p class="hint" style="margin-top:6px">${bi.total ? `Texts read in this band: ${bi.done} of ${bi.total}. Average score on the last 10: ${bi.avg != null ? bi.avg + "%" : "–"}.` : "Texts for this band are coming soon."}</p>
@@ -199,7 +202,7 @@ function guideView(grade){
   return `<div class="card"><h1>How Arabic A works</h1>
   <h3>1. Baseline test</h3><p>Each child takes the Arabic baseline once, on their Arabic page (about 25 minutes, can be split). It gives a level from 1 to 4 for each section, using the MOE performance levels: reading foundations, literary text, informational text and language. The result is locked as the child's starting point.</p>
   <h3>2. Fluency check</h3><p>You listen to each child read the fluency passage for one minute and mark it here (Section B). 20 words correct per minute is the MOE Grade 1 benchmark.</p>
-  <h3>3. Reading journey</h3><p>The baseline places each child in an Arabic band. Children read the 30 texts of their band in order and answer questions linked to MOE outcomes. When a child has finished the band with good understanding, the tracker shows <span class="pill go">Ready to move up</span>. You decide when to move them.</p>
+  <h3>3. Reading journey</h3><p>The baseline places each child in an Arabic band. Children read the 30 texts of their band in order and answer questions linked to MOE outcomes. When a child has read the band's texts with good understanding, a band check (اختبار المستوى) appears on their page: two unseen texts from the next band with 10 questions. 80% or more moves them up automatically, just like English Nestory. You can always move a child yourself.</p>
   <h3>4. Progress</h3><p>The tracker shows the band each child started in and the band they are in now, the texts read and their recent scores. Later end-of-term tests (Forms B, C and D) will appear next to the baseline.</p>
   <h3>Arabic bands</h3><table><thead><tr><th>Band</th><th>Arabic</th><th>Grade</th><th>Texts</th></tr></thead><tbody>${AR_BANDS.slice(1).map(x => `<tr><td><span class="bdot" style="background:${x[3]}"></span>${x[0]}. ${x[2]}</td><td class="ar">${x[1]}</td><td>${x[4]}</td><td>${AR_TEXTS.filter(t => t.band === x[0]).length || "coming"}</td></tr>`).join("")}</tbody></table></div>`;
 }

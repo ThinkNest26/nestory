@@ -82,6 +82,9 @@
   .partnav button{background:var(--sky);color:var(--navy);border-radius:999px;padding:10px 18px;font-weight:800;font-size:16px;min-height:44px}.partnav button:disabled{opacity:.4}
   .kw{display:grid;gap:10px;margin:10px 0 16px}.kw div{display:flex;gap:12px;align-items:center;background:var(--sky2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
   .kw b{font-size:22px;color:var(--navy);min-width:120px}.kw span{flex:1;font-weight:700;color:var(--ink)}
+  .lang{display:inline-flex;background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+  .lang a,.lang b{border-radius:999px;padding:9px 20px;font-weight:900;font-size:18px;text-decoration:none;color:var(--navy);min-height:44px;display:inline-flex;align-items:center}
+  .lang b{background:var(--navy);color:#fff}.lang a{font-family:"Noto Naskh Arabic","Geeza Pro",serif}
   .mic{display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:var(--sky);color:var(--navy);border-radius:999px;padding:10px 16px;font-weight:800;min-height:44px}.mic.on{background:#9A4022;color:#fff}
   .myr{position:fixed;inset:0;background:rgba(10,31,77,.4);display:flex;align-items:flex-end;justify-content:center;z-index:50}
   .myr .sheet{background:#fff;border-radius:24px 24px 0 0;width:min(620px,100%);padding:22px;max-height:88vh;overflow:auto}
@@ -275,7 +278,8 @@ async function start(){
     const k = new URLSearchParams(location.hash.slice(1)).get("k");
     if(k){ history.replaceState(null, "", location.pathname); return codeLogin(k); }
     const { data } = await db.rpc("me_student");
-    if(data){ me = data; await loadMe(); return go("home"); }
+    if(data){ let L = ""; try{ L = localStorage.getItem("ns_lang") || ""; }catch(e){} if(L === "ar"){ location.replace("arabic.html"); return; }
+      me = data; await loadMe(); return go("home"); }
     go("code");
   }catch(e){ $("#app").innerHTML = `<div class="body center"><h2 class="big">Oops!</h2><p class="sub">Nestory can't connect right now. Please ask your teacher.</p></div>`; }
 }
@@ -335,7 +339,7 @@ function kidNext(b){
 }
 function homeView(){
   const b = ns.band, needTest = ns.retest || !b, here = TEXTS.filter(t => t.band === b), doneIds = reads.filter(r => r.band === b).map(r => r.text_id);
-  return `<div class="head"><img src="bird.png" alt=""><div><div class="hi">Hello,</div><h1>${esc(me.first_name)}'s reading nest</h1></div><button class="back" onclick="bye()">👋 Bye</button></div><div class="body"><div style="display:flex;justify-content:flex-end;margin:-4px 0 10px"><button class="mic" style="margin:0" onclick="myReading(true)">Aa My reading</button></div>
+  return `<div class="head"><img src="bird.png" alt=""><div><div class="hi">Hello,</div><h1>${esc(me.first_name)}'s reading nest</h1></div><button class="back" onclick="bye()">👋 Bye</button></div><div class="body"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 10px"><div class="lang" role="group" aria-label="Language"><b aria-current="true">English</b><a href="arabic.html" lang="ar" dir="rtl" onclick="setLang('ar')">الْعَرَبِيَّةُ</a></div><button class="mic" style="margin:0" onclick="myReading(true)">Aa My reading</button></div>
     ${kidNext(b)}
     ${myWin && myWin.kind === "band" && b ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:54px">📝</div><h2 class="big">It's reading check time!</h2><p class="sub">${esc(myWin.title || "Your reading check")} is open. Read a new text and answer the questions.</p><button class="btn green" onclick="startAssess()">Start my reading check ➜</button></div>` : ""}
     ${(needTest || ageWin()) ? `<div class="card center"><div style="font-size:54px">🗺️</div><h2 class="big">${ageWin() ? esc(ageWin().title || "Reading quest time!") : b ? "Time for a new reading quest!" : "Your reading quest"}</h2><p class="sub">Read some sentences and short stories. Nestory will find the books that are just right for you. Take your time; there's no rush.</p><button class="btn green" onclick="EX={a:null,b:null};go('intro')">Start my reading quest ➜</button></div>` : ""}
@@ -347,13 +351,13 @@ function homeView(){
     ${b && !needTest ? workshopCard() : ""}
     ${b && !needTest ? writingCard() : ""}
     ${b && !needTest ? grammarCard() : ""}
-    ${arabicCard()}
     ${b && !needTest ? nextStepCard() : ""}
     ${b && ns.ready_check ? `<div class="card center" style="background:var(--green)"><div style="font-size:44px">🌟</div><h2 class="big">You're ready for a band check!</h2><p class="sub" style="color:var(--gink)">Answer some questions from ${bandName(b + 1)} band. If you do well, you'll move up!</p><button class="btn green" onclick="startCheck()">Start my band check</button></div>` : ""}
   </div>`;
 }
 
-/* ---------- Arabic A reading (arabic.html) ---------- */
+/* ---------- English | Arabic switch (arabic.html is the Arabic side) ---------- */
+function setLang(l){ try{ localStorage.setItem("ns_lang", l); }catch(e){} }
 function arabicCard(){ return `<div class="card wcard" style="background:#FFF8EC"><div style="font-size:46px">📖</div><div style="flex:1" dir="rtl" lang="ar"><h2 style="font-family:'Noto Naskh Arabic',serif">الْقِرَاءَةُ الْعَرَبِيَّةُ</h2><p class="sub" style="text-align:right;margin:2px 0 0">Arabic reading: stories and questions in Arabic.</p></div><a class="btn" style="width:auto;text-decoration:none" href="arabic.html">Open ➜</a></div>`; }
 
 /* ---------- tasks set by the teacher for my group ---------- */

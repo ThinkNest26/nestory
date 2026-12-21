@@ -62,6 +62,29 @@
   .camel{width:100%;max-width:420px;display:block;margin:0 auto}.camel .part{cursor:pointer}.camel .part:hover,.camel .part.sel{filter:brightness(.85)}
   .loading{display:flex;justify-content:center;padding-top:30vh}.loading img{width:90px;animation:b 1s infinite alternate}@keyframes b{to{transform:translateY(-12px)}}
   .ltr{direction:ltr;display:inline-block}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 12px;flex-wrap:wrap}
+  .lang{display:inline-flex;background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+  .lang a,.lang b{border-radius:999px;padding:9px 20px;font-weight:900;font-size:18px;text-decoration:none;color:var(--navy);min-height:44px;display:inline-flex;align-items:center}
+  .lang b{background:var(--navy);color:#fff}.lang a{font-family:Nunito,Tajawal,sans-serif}
+  .mic{display:inline-flex;align-items:center;gap:8px;background:var(--sky);color:var(--navy);border-radius:999px;padding:10px 16px;font-weight:900;min-height:44px;font-size:16px}
+  .nextstep{display:flex;align-items:center;gap:10px;background:#FFF6D6;border:2px solid #F6DF8F;border-radius:20px;padding:12px 14px;margin-bottom:14px}
+  .nextstep .nsx{flex:1}.nextstep small{display:block;font-weight:800;color:#7A5A0A}.nextstep b{font-size:19px;color:var(--navy)}
+  .nextstep .btn{width:auto;padding:10px 16px;min-height:48px;font-size:17px}
+  .speak{background:#fff;border-radius:50%;width:44px;height:44px;font-size:20px;flex-shrink:0}
+  .path{display:flex;gap:4px;flex-wrap:wrap;margin-top:14px}
+  .path span{width:calc((100% - 76px)/20);min-width:12px;aspect-ratio:1;border-radius:50%;opacity:.35;box-shadow:0 0 0 1px var(--line)}
+  .path span.done{opacity:.8}.path span.on{opacity:1;box-shadow:0 0 0 3px var(--sun);transform:scale(1.25)}
+  .feat{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.feat .ic{font-size:46px}.feat>div{flex:1;min-width:200px}.feat .btn{width:auto;flex:none;padding:12px 20px}
+  .focus{background:#EEF6F1}.focus h2{font-size:20px}
+  .myr{position:fixed;inset:0;background:rgba(11,42,91,.35);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+  .myr .sheet{background:#fff;border-radius:26px 26px 0 0;padding:20px;width:100%;max-width:760px;max-height:88vh;overflow:auto}
+  .myr .opt{display:flex;justify-content:space-between;align-items:center;width:100%;border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px;text-align:right;font-weight:900;font-size:18px;min-height:56px}
+  .myr .opt small{display:block;font-weight:700;color:var(--muted);font-size:14px}.myr .opt.on{border-color:#8FC9A8;background:var(--goodbg)}
+  .sw{display:flex;gap:10px;margin-top:8px}.sw button{width:48px;height:48px;border-radius:50%;border:2px solid var(--line)}.sw button.on{box-shadow:0 0 0 3px var(--blue2)}
+  body.tint-cream{background:#FBF3DF}body.tint-blue{background:#E3EFFB}body.tint-yellow{background:#FDF6C8}body.tint-green{background:#E4F3E6}
+  body.tint-cream .reader,body.tint-blue .reader,body.tint-yellow .reader,body.tint-green .reader{background:transparent}
+  body.sup-spacing .reader{line-height:2.8;word-spacing:.25em}body.sup-spacing .q{line-height:2.3}
+  body.sup-big .reader{font-size:36px}body.sup-big .q{font-size:31px}
 </style>
 </head>
 <body>
@@ -72,14 +95,32 @@ const db = window.__mockDb || supabase.createClient(SB_URL, SB_KEY, { auth: { st
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-let me = null, AR = null, screen = "load", T = null, RD = null;
+let me = null, AR = null, screen = "load", T = null, RD = null, CK = null, SUP = {}, MYR = false;
+let prefs = {}; try{ prefs = JSON.parse(localStorage.getItem("ns_prefs") || "{}") || {}; }catch(e){ prefs = {}; }
+try{ localStorage.setItem("ns_lang", "ar"); }catch(e){}
+const supv = k => !!(SUP[k] || prefs["s_" + k]);
+const supTint = () => SUP.tint || prefs.s_tint || "";
+function applySup(){ const b = document.body; ["sup-spacing", "sup-big", "tint-cream", "tint-blue", "tint-yellow", "tint-green"].forEach(c => b.classList.remove(c));
+  if(supv("spacing")) b.classList.add("sup-spacing"); if(supv("arbig")) b.classList.add("sup-big"); const t = supTint(); if(t) b.classList.add("tint-" + t); }
+const MYR_OPTS = [["arbig", "🔠 خَطٌّ أَكْبَرُ", "كَلِمَاتٌ أَكْبَرُ فِي الْقِصَصِ وَالْأَسْئِلَةِ"], ["spacing", "↔️ مَسَافَاتٌ أَكْبَرُ", "مَسَافَاتٌ أَكْبَرُ بَيْنَ السُّطُورِ وَالْكَلِمَاتِ"], ["slow", "🐢 صَوْتٌ أَبْطَأُ", "نيستوري تَقْرَأُ بِبُطْءٍ"], ["readq", "🔊 اِقْرَأْ لِي الْأَسْئِلَةَ", "تُقْرَأُ الْأَسْئِلَةُ بِصَوْتٍ عَالٍ وَحْدَهَا"]];
+const MYR_TINTS = [["", "#FFFFFF"], ["cream", "#FBF3DF"], ["blue", "#E3EFFB"], ["yellow", "#FDF6C8"], ["green", "#E4F3E6"]];
+function myReading(open){ MYR = open; draw(); }
+function myrToggle(k){ if(SUP[k]) return; prefs["s_" + k] = !prefs["s_" + k]; try{ localStorage.setItem("ns_prefs", JSON.stringify(prefs)); }catch(e){} draw(); }
+function myrTint(v){ if(SUP.tint) return; prefs.s_tint = v; try{ localStorage.setItem("ns_prefs", JSON.stringify(prefs)); }catch(e){} draw(); }
+function myrView(){ if(!MYR) return ""; const tint = supTint();
+  return `<div class="myr" onclick="if(event.target===this)myReading(false)" role="dialog" aria-modal="true" aria-label="قِرَاءَتِي"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Aa قِرَاءَتِي</h2><button class="btn ghost" style="width:auto;padding:8px 18px;min-height:44px" onclick="myReading(false)">تَمَّ</button></div>
+    <p class="sub" style="margin:0">اِخْتَرْ مَا يُسَاعِدُكَ عَلَى الْقِرَاءَةِ.${Object.keys(SUP).length ? " اِخْتَارَ مُعَلِّمُكَ بَعْضَهَا لَكَ." : ""}</p>
+    <div style="margin-top:14px;font-weight:900;color:var(--navy)">لَوْنُ الْخَلْفِيَّةِ${SUP.tint ? " · اِخْتَارَهُ مُعَلِّمُكَ" : ""}</div>
+    <div class="sw" role="group" aria-label="لون الخلفية">${MYR_TINTS.map(([v, c]) => `<button class="${tint === v ? "on" : ""}" style="background:${c}" aria-pressed="${tint === v}" ${SUP.tint ? "disabled" : ""} onclick="myrTint('${v}')"></button>`).join("")}</div>
+    ${MYR_OPTS.map(([k, l, d]) => `<button class="opt ${supv(k) ? "on" : ""}" aria-pressed="${supv(k)}" onclick="myrToggle('${k}')"><span>${l}<small>${SUP[k] ? "اِخْتَارَهُ مُعَلِّمُكَ" : d}</small></span><span>${supv(k) ? "✅" : "⬜"}</span></button>`).join("")}
+  </div></div>`; }
 
 /* ---------- voice (Read to me) ---------- */
 let VOICE = null;
 function pickVoice(){ try{ const v = speechSynthesis.getVoices(); VOICE = v.find(x => /^ar/i.test(x.lang)) || null; }catch(e){} }
 try{ speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); }catch(e){}
 function speak(t){ try{ speechSynthesis.cancel(); if(!VOICE) pickVoice(); if(!VOICE){ toastTip("لَا يُوجَدُ صَوْتٌ عَرَبِيٌّ عَلَى هَذَا الْجِهَازِ. اُطْلُبِ الْمُسَاعَدَةَ مِنْ مُعَلِّمِكَ."); return; }
-  const u = new SpeechSynthesisUtterance(t); u.voice = VOICE; u.lang = VOICE.lang; u.rate = .8; speechSynthesis.speak(u); }catch(e){} }
+  const u = new SpeechSynthesisUtterance(t); u.voice = VOICE; u.lang = VOICE.lang; u.rate = supv("slow") ? .6 : .8; speechSynthesis.speak(u); }catch(e){} }
 function stopSpeak(){ try{ speechSynthesis.cancel(); }catch(e){} }
 function toastTip(t){ document.querySelectorAll(".tip").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "tip"; d.setAttribute("role", "status"); d.textContent = t; d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 5000); }
 
@@ -100,22 +141,27 @@ async function codeLogin(code){
   const why = (data && data.reason) || "";
   $(".msg").textContent = why === "locked" ? "مُحَاوَلَاتٌ كَثِيرَةٌ. اُطْلُبِ الْمُسَاعَدَةَ مِنْ مُعَلِّمِكَ." : why === "busy" ? "اِنْتَظِرْ دَقِيقَةً، ثُمَّ حَاوِلْ مَرَّةً أُخْرَى." : "لَمْ نَجِدْ هَذَا الرَّمْزَ. اُنْظُرْ إِلَى بِطَاقَتِكَ.";
 }
-async function loadMe(){ const r = await db.rpc("ns_ar_me"); AR = (!r.error && r.data) || { band: null, reads: [], baseline: null, retake_ok: false }; AR.reads = AR.reads || []; }
+async function loadMe(){ try{ const sp = await db.rpc("ns_my_support"); SUP = !sp.error && sp.data && typeof sp.data === "object" ? sp.data : {}; }catch(e){ SUP = {}; }
+  const r = await db.rpc("ns_ar_me"); AR = (!r.error && r.data) || { band: null, reads: [], baseline: null, retake_ok: false }; AR.reads = AR.reads || []; AR.checks = AR.checks || []; }
 const myGrade = () => arGradeOf(me && me.grade);
 const testReady = () => !!(AR_TEST[myGrade()] && AR_TEST[myGrade()].A);
 
 /* ---------- screens ---------- */
 function go(s){ stopSpeak(); document.querySelectorAll(".tip").forEach(x => x.remove()); screen = s; draw(); window.scrollTo(0, 0);
   const h = document.querySelector("#app h1, #app h2"); if(h){ h.setAttribute("tabindex", "-1"); try{ h.focus({ preventScroll: true }); }catch(e){} } }
-function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)(); }
-const head = (title, hi, back) => `<div class="head"><img src="bird.png" alt=""><div><div class="hi">${hi || ""}</div><h1>${title}</h1></div><span class="sp"></span>${back ? `<button class="back" onclick="${back}">رُجُوعٌ ›</button>` : `<a href="read.html">🏠 الصَّفْحَةُ الرَّئِيسَةُ</a>`}</div>`;
+let LAST_SAY = "";
+function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)() + myrView(); applySup();
+  const a = document.querySelector("#app [data-say]"); if(supv("readq") && a && a.dataset.say !== LAST_SAY){ LAST_SAY = a.dataset.say; setTimeout(() => speak(a.dataset.say), 350); } }
+function setLang(l){ try{ localStorage.setItem("ns_lang", l); }catch(e){} }
+async function bye(){ if(!confirm("هَلْ تُرِيدُ الْخُرُوجَ مِنْ نيستوري؟")) return; await db.rpc("student_logout"); me = null; go("code"); }
+const head = (title, hi, back) => `<div class="head"><img src="bird.png" alt=""><div><div class="hi">${hi || ""}</div><h1>${title}</h1></div><span class="sp"></span>${back ? `<button class="back" onclick="${back}">رُجُوعٌ ›</button>` : `<button class="back" onclick="bye()">👋 مَعَ السَّلَامَةِ</button>`}</div>`;
 const SCREENS = {
   load: () => `<div class="loading"><img src="bird.png" alt="…"></div>`,
   code: () => `<div class="body" style="padding-top:40px"><div class="center"><img src="logo.png" alt="Nestory" style="width:200px"></div>
     <div class="card"><h2 class="center">مَا رَمْزُ الْقِرَاءَةِ الْخَاصُّ بِكَ؟</h2><p class="sub center">تَجِدُهُ عَلَى بِطَاقَةِ نيستوري.</p>
     <input class="code" id="cc" aria-label="Reading code" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TIGER-4782" onkeydown="if(event.key==='Enter')codeLogin(this.value)">
     <button class="btn" style="margin-top:14px" onclick="codeLogin($('#cc').value)">هَيَّا بِنَا ›</button><p class="msg" role="alert" aria-live="polite"></p></div></div>`,
-  home: homeView, tintro: testIntroView, test: testView, tdone: testDoneView, read: readView
+  home: homeView, tintro: testIntroView, test: testView, tdone: testDoneView, read: readView, cintro: checkIntroView, check: checkView, cdone: checkDoneView
 };
 
 /* ---------- home ---------- */
@@ -123,29 +169,76 @@ const bandTexts = b => AR_TEXTS.filter(t => t.band === b);
 function bestFor(id){ const L = AR.reads.filter(r => r.text_id === id); return L.length ? Math.max(...L.map(r => r.total ? r.comp / r.total : 0)) : null; }
 function nextText(b){ const L = bandTexts(b); const un = L.find(t => bestFor(t.id) === null); if(un) return { t: un, done: false };
   if(!L.length) return null; const w = L.slice().sort((x, y) => bestFor(x.id) - bestFor(y.id))[0]; return { t: w, done: true }; }
+const myAnswers = () => AR.reads.flatMap(r => (r.answers || []).map(a => ({ code: a.code, ok: a.ok })));
+function lastCheck(){ return AR.checks.length ? AR.checks[AR.checks.length - 1] : null; }
+function checkReady(){
+  const b = AR.band; if(!b || !AR_CHECKS[b + 1]) return false;
+  const R = AR.reads.filter(r => r.band === b), L = bandTexts(b), done = new Set(R.map(r => r.text_id)).size;
+  const last = R.slice(-10), avg = last.length ? last.reduce((a, r) => a + (r.total ? r.comp / r.total : 0), 0) / last.length * 100 : 0;
+  const lc = lastCheck(); if(lc && lc.scores && lc.scores.from === b){ const since = AR.reads.filter(r => r.created_at > lc.created_at).length; if(since < 5) return false; }
+  return (L.length && done >= L.length && avg >= 70) || (done >= 20 && last.length >= 10 && avg >= 80);
+}
+function langBar(){ return `<div class="topbar"><div class="lang" role="group" aria-label="Language"><b aria-current="true">الْعَرَبِيَّةُ</b><a href="read.html" lang="en" dir="ltr" onclick="setLang('en')">English</a></div><button class="mic" onclick="myReading(true)">Aa قِرَاءَتِي</button></div>`; }
+function nextStepBar(){
+  const b = AR.band, ready = testReady(); let L = null;
+  if((!AR.baseline && ready) || (AR.baseline && AR.retake_ok && ready)) L = ["اِخْتِبَارٌ قَصِيرٌ يَنْتَظِرُكَ؛ لِنَخْتَارَ لَكَ الْقِصَصَ الْمُنَاسِبَةَ.", "اِبْدَأْ", "startTest()"];
+  else if(checkReady()) L = ["أَنْتَ جَاهِزٌ لِاخْتِبَارِ الْمُسْتَوَى! إِذَا نَجَحْتَ، تَنْتَقِلُ إِلَى مُسْتَوًى جَدِيدٍ.", "اِبْدَأْ", "startCheck()"];
+  else if(b){ const nx = nextText(b); if(nx && !nx.done) L = [`قِصَّتُكَ التَّالِيَةُ جَاهِزَةٌ: ${nx.t.title}`, "اِقْرَأْ", `openText('${nx.t.id}')`]; }
+  if(!L) return "";
+  return `<div class="nextstep"><div class="nsx"><small>👉 خُطْوَتِي التَّالِيَةُ</small><b>${esc(L[0])}</b></div><button class="speak" onclick="speak(${esc(JSON.stringify(L[0]))})" aria-label="اقرأ لي">🔊</button><button class="btn green" onclick="${L[2]}">${L[1]} ›</button></div>`;
+}
+function arPath(b){ return `<div class="path" aria-label="رحلتي في القراءة">${AR_BANDS.slice(1).map(x => `<span class="${x[0] === b ? "on" : x[0] < b ? "done" : ""}" style="background:${x[3]}" title="${x[2]}"></span>`).join("")}</div>`; }
 function homeView(){
   const name = esc(me.first_name || ""), b = AR.band, base = AR.baseline, ready = testReady();
-  let h = head(`مَرْحَبًا يَا ${name}!`, "الْقِرَاءَةُ الْعَرَبِيَّةُ") + `<div class="body">`;
+  let h = head(`عُشُّ الْقِرَاءَةِ الْخَاصُّ بِـ${name}`, "مَرْحَبًا،") + `<div class="body">` + langBar() + nextStepBar();
   if((!base && ready) || (base && AR.retake_ok && ready)){
-    h += `<div class="card"><div class="center" style="font-size:56px">🌟</div><h2 class="center">${base ? "اِخْتِبَارٌ جَدِيدٌ" : "قَبْلَ أَنْ نَبْدَأَ"}</h2>
-      <p class="sub center">نُرِيدُ أَنْ نَعْرِفَ كَيْفَ تَقْرَأُ؛ لِنَخْتَارَ لَكَ الْقِصَصَ الْمُنَاسِبَةَ. خُذْ وَقْتَكَ، وَاعْمَلْ وَحْدَكَ.</p>
-      <button class="btn green" onclick="startTest()">اِبْدَأْ ›</button></div>`;
+    h += `<div class="card center"><div style="font-size:56px">🗺️</div><h2>${base ? "اِخْتِبَارٌ جَدِيدٌ" : "رِحْلَتِي فِي الْقِرَاءَةِ"}</h2>
+      <p class="sub">سَتَقْرَأُ كَلِمَاتٍ وَجُمَلًا وَقِصَصًا قَصِيرَةً، وَسَيَجِدُ نيستوري الْقِصَصَ الْمُنَاسِبَةَ لَكَ. خُذْ وَقْتَكَ؛ لَا دَاعِيَ لِلْعَجَلَةِ.</p>
+      <button class="btn green" onclick="startTest()">اِبْدَأْ رِحْلَتِي ›</button></div>`;
   }
   if(!b){
     if(!ready) h += `<div class="card center"><div style="font-size:56px">📚</div><h2>قَرِيبًا!</h2><p class="sub">نُجَهِّزُ قِصَصًا عَرَبِيَّةً لِصَفِّكَ. عُدْ قَرِيبًا.</p></div>`;
     return h + `</div>`;
   }
-  const L = bandTexts(b);
-  h += `<div class="card"><div class="bandcard"><div class="dot" style="background:${arBandColour(b)}"></div><div><small>مُسْتَوَايَ</small><b>${arBandName(b)}</b></div></div>`;
-  if(!L.length){ h += `<p class="sub" style="margin-top:12px">قِصَصُ هَذَا الْمُسْتَوَى قَرِيبًا. شُكْرًا عَلَى صَبْرِكَ!</p></div>`; return h + `</div>`; }
-  const done = L.filter(t => bestFor(t.id) !== null).length, nx = nextText(b);
-  h += `<p class="sub" style="margin:12px 0 0">قَرَأْتَ ${done} مِنْ ${L.length}</p><div class="bar"><i style="width:${Math.round(done / L.length * 100)}%"></i></div>
-    <div class="journey" aria-label="رحلة القراءة">${L.map((t, i) => { const d = bestFor(t.id) !== null, n = nx && nx.t.id === t.id;
-      return `<button class="${d ? "done" : ""} ${n ? "next" : ""}" ${d || n ? `onclick="openText('${t.id}')"` : "disabled"} title="${esc(t.title)}" aria-label="${i + 1}">${d ? "✓" : i + 1}</button>`; }).join("")}</div>`;
-  if(nx) h += nx.done ? `<p class="sub">🎉 أَحْسَنْتَ! أَنْهَيْتَ قِصَصَ هَذَا الْمُسْتَوَى. اِقْرَأْ هَذِهِ الْقِصَّةَ مَرَّةً أُخْرَى، وَسَيَنْقُلُكَ مُعَلِّمُكَ إِلَى الْمُسْتَوَى التَّالِي.</p>` : "";
-  if(nx) h += `<button class="btn green" onclick="openText('${nx.t.id}')">📖 ${esc(nx.t.title)}</button>`;
-  return h + `</div></div>`;
+  const L = bandTexts(b), done = L.filter(t => bestFor(t.id) !== null).length;
+  h += `<div class="card"><div class="bandcard"><div class="dot" style="background:${arBandColour(b)}"></div><div><small>أَنَا قَارِئٌ فِي الْمُسْتَوَى</small><b>${arBandName(b)}</b><small>عَدَدُ قِرَاءَاتِي: ${AR.reads.length}</small></div></div>${arPath(b)}
+    ${L.length ? `<p class="sub" style="margin:12px 0 0">${done} مِنْ ${L.length} قِصَّةً فِي الْمُسْتَوَى ${arBandName(b)}</p><div class="bar"><i style="width:${Math.round(done / L.length * 100)}%"></i></div>` : `<p class="sub" style="margin-top:12px">قِصَصُ هَذَا الْمُسْتَوَى قَرِيبًا. شُكْرًا عَلَى صَبْرِكَ!</p>`}</div>`;
+  if(checkReady()) h += `<div class="card center" style="background:var(--goodbg)"><div style="font-size:44px">🌟</div><h2>أَنْتَ جَاهِزٌ لِاخْتِبَارِ الْمُسْتَوَى!</h2><p class="sub" style="color:var(--good)">أَجِبْ عَنْ أَسْئِلَةٍ مِنَ الْمُسْتَوَى ${arBandName(b + 1)}. إِذَا نَجَحْتَ، تَنْتَقِلُ إِلَيْهِ!</p><button class="btn green" onclick="startCheck()">اِبْدَأِ اخْتِبَارَ الْمُسْتَوَى ›</button></div>`;
+  if(L.length){ const nx = nextText(b);
+    h += `<div class="card"><h2>📖 رِحْلَتِي فِي الْقِصَصِ</h2><div class="journey" aria-label="رحلة القراءة">${L.map((t, i) => { const d = bestFor(t.id) !== null, n = nx && nx.t.id === t.id;
+      return `<button class="${d ? "done" : ""} ${n ? "next" : ""}" ${d || n ? `onclick="openText('${t.id}')"` : "disabled"} title="${esc(t.title)}" aria-label="${i + 1}">${d ? "✓" : i + 1}</button>`; }).join("")}</div>
+      ${nx && nx.done ? `<p class="sub">🎉 أَحْسَنْتَ! قَرَأْتَ كُلَّ قِصَصِ هَذَا الْمُسْتَوَى. اِقْرَأْ هَذِهِ الْقِصَّةَ مَرَّةً أُخْرَى.</p>` : ""}
+      ${nx ? `<button class="btn green" onclick="openText('${nx.t.id}')">${nx.t.pic || "📖"} ${esc(nx.t.title)}</button>` : ""}</div>`; }
+  const f = arFocus(myAnswers());
+  h += `<div class="card focus"><h2>👣 خُطْوَتِي الْقَادِمَةُ</h2>${f ? `<p style="font-size:20px;font-weight:900;color:var(--navy);margin-top:6px">🎯 أَعْمَلُ عَلَى: ${f.ar}</p><p class="sub" style="margin:6px 0 0">${f.tip}</p>`
+    : `<p class="sub" style="margin:6px 0 0">${AR.reads.length >= 5 ? "🌟 أَنْتَ تُجِيبُ جَيِّدًا! اِسْتَمِرَّ فِي الْقِرَاءَةِ كُلَّ يَوْمٍ." : "اِقْرَأْ خَمْسَ قِصَصٍ، وَسَيُخْبِرُكَ نيستوري بِمَا تَعْمَلُ عَلَيْهِ."}</p>`}</div>`;
+  return h + `</div>`;
 }
+
+/* ---------- band check (move up) ---------- */
+function startCheck(){ const to = AR.band + 1, P = AR_CHECKS[to]; if(!P) return;
+  const items = []; P.forEach((p, pi) => p.q.forEach((q, qi) => items.push({ pi, q: q[0], opts: q[1], a: q[2], code: q[3], ord: shuffle(q[1].map((o, k) => k)) })));
+  CK = { to, P, items, i: 0, right: 0, answers: [], pick: null, saving: false }; go("cintro"); }
+function checkIntroView(){ return head("اِخْتِبَارُ الْمُسْتَوَى", `أَسْئِلَةٌ مِنَ الْمُسْتَوَى ${arBandName(CK.to)}`, "go('home')") + `<div class="body"><div class="card center"><div style="font-size:56px">🌟</div>
+  <h2>هَيَّا نَنْتَقِلْ إِلَى الْمُسْتَوَى ${arBandName(CK.to)}!</h2><p class="sub">سَتَقْرَأُ نَصَّيْنِ جَدِيدَيْنِ، وَتُجِيبُ عَنْ ${CK.items.length} أَسْئِلَةٍ. إِذَا أَجَبْتَ إِجَابَاتٍ صَحِيحَةً كَثِيرَةً، تَنْتَقِلُ إِلَى الْمُسْتَوَى الْجَدِيدِ.</p>
+  <button class="btn green" onclick="go('check')">أَنَا جَاهِزٌ ›</button></div></div>`; }
+function checkView(){ if(!CK.items[CK.i]) return SCREENS.load(); const it = CK.items[CK.i], P = CK.P[it.pi], first = CK.items.findIndex(x => x.pi === it.pi) === CK.i, n = CK.items.length;
+  return head("اِخْتِبَارُ الْمُسْتَوَى", `سُؤَالُ ${CK.i + 1} مِنْ ${n}`, "if(confirm('هَلْ تُرِيدُ أَنْ تَخْرُجَ؟ يُمْكِنُكَ أَنْ تَبْدَأَ مِنْ جَدِيدٍ لَاحِقًا.'))go('home')") + `<div class="body"><div class="prog">${CK.items.map((x, k) => `<i class="${k < CK.i ? "on" : ""}"></i>`).join("")}</div>
+    ${first ? `<div class="card"><p class="sub">اِقْرَأِ النَّصَّ وَحْدَكَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.</p><div class="ttl">${P.title}</div><div class="reader" style="font-size:27px">${P.text.map(p => `<p>${p}</p>`).join("")}</div></div>`
+      : `<details class="card ptoggle"><summary>📄 اُنْظُرْ إِلَى النَّصِّ</summary><div class="ttl" style="font-size:26px">${P.title}</div><div class="reader" style="font-size:24px">${P.text.map(p => `<p>${p}</p>`).join("")}</div></details>`}
+    <div class="card"><button class="say" onclick="speak(${esc(JSON.stringify(it.q))})">🔊 اِسْتَمِعْ إِلَى السُّؤَالِ</button><div class="q" data-say="${esc(it.q)}">${esc(it.q)}</div>
+    <div class="opts">${it.ord.map(k => `<button class="${CK.pick === k ? "sel" : ""}" onclick="CK.pick=${k};draw()">${esc(it.opts[k])}</button>`).join("")}</div>
+    <div class="row" style="margin-top:16px"><button class="btn green" ${CK.pick == null || CK.saving ? "disabled" : ""} onclick="cNext()">${CK.i === n - 1 ? "اِنْتَهَيْتُ ✓" : "التَّالِي ›"}</button></div></div></div>`; }
+async function cNext(){ const it = CK.items[CK.i], ok = CK.pick === it.a; if(ok) CK.right++; CK.answers.push({ i: CK.i, ok, code: it.code }); CK.pick = null; CK.i++;
+  if(CK.i < CK.items.length) return go("check");
+  CK.saving = true; draw(); const score = Math.round(CK.right / CK.items.length * 100);
+  const r = await db.rpc("ns_ar_save_check", { p_to: CK.to, p_score: score, p_answers: CK.answers });
+  CK.saved = !r.error && r.data && r.data.ok; CK.up = !!(r.data && r.data.up); CK.score = score; await loadMe(); go("cdone"); }
+function checkDoneView(){ const up = CK.up;
+  return head(up ? "مُبَارَكٌ!" : "أَحْسَنْتَ الْمُحَاوَلَةَ!", "اِخْتِبَارُ الْمُسْتَوَى", "go('home')") + `<div class="body"><div class="card center"><div class="stars">${up ? "🎉⭐🎉" : "⭐"}</div>
+    <h2>${!CK.saved ? "لَمْ نَسْتَطِعْ حِفْظَ إِجَابَاتِكَ." : up ? `اِنْتَقَلْتَ إِلَى الْمُسْتَوَى ${arBandName(CK.to)}!` : "اِقْرَأْ قِصَصًا أُخْرَى، ثُمَّ حَاوِلْ مَرَّةً أُخْرَى."}</h2>
+    <p class="sub">${!CK.saved ? "أَخْبِرْ مُعَلِّمَكَ." : up ? "قِصَصٌ جَدِيدَةٌ تَنْتَظِرُكَ. هَيَّا نَقْرَأْ!" : "بَعْدَ خَمْسِ قِصَصٍ، يُمْكِنُكَ أَنْ تُحَاوِلَ مِنْ جَدِيدٍ. أَنْتَ تَتَقَدَّمُ!"}</p>
+    <button class="btn green" onclick="go('home')">هَيَّا ›</button></div></div>`; }
 
 /* ---------- baseline test ---------- */
 function startTest(){ const F = AR_TEST[myGrade()].A;
@@ -170,7 +263,7 @@ function testView(){
   if(P){ const first = T.items.findIndex(x => x.sec === it.sec) === T.i;
     h += first ? `<div class="card"><p class="sub">اِقْرَأِ الْقِصَّةَ وَحْدَكَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.</p><div class="ttl">${P.title}</div><div class="reader" style="font-size:27px">${P.text.map(p => `<p>${p}</p>`).join("")}</div></div>`
       : `<details class="card ptoggle"><summary>📄 اُنْظُرْ إِلَى النَّصِّ</summary><div class="ttl" style="font-size:26px">${P.title}</div><div class="reader" style="font-size:24px">${P.text.map(p => `<p>${p}</p>`).join("")}</div></details>`; }
-  h += `<div class="card"><button class="say" onclick="speak(${esc(JSON.stringify(it.say || it.q))})">🔊 ${it.say ? "اِسْتَمِعْ" : "اِسْتَمِعْ إِلَى السُّؤَالِ"}</button><div class="q">${it.q}</div>`;
+  h += `<div class="card"><button class="say" onclick="speak(${esc(JSON.stringify(it.say || it.q))})">🔊 ${it.say ? "اِسْتَمِعْ" : "اِسْتَمِعْ إِلَى السُّؤَالِ"}</button><div class="q" data-say="${esc(it.say ? "" : it.q)}">${it.q}</div>`;
   if(it.tap){ h += camelSVG(T.pick[0]); }
   else if(it.order){ const chosen = T.pick;
     h += `<div class="opts">${it.oshuf.map(k => `<button class="${chosen.includes(k) ? "sel" : ""}" onclick="tOrd(${k})">${chosen.includes(k) ? `${chosen.indexOf(k) + 1}. ` : ""}${it.order[k]}</button>`).join("")}</div>
@@ -226,7 +319,7 @@ function readView(){
     const p = RD.picked, n = t.questions.length;
     return head(t.title, `سُؤَالُ ${RD.qi + 1} مِنْ ${n}`, "RD.step='read';go('read')") + `<div class="body"><div class="prog">${t.questions.map((x, k) => `<i class="${k < RD.qi ? "on" : ""}"></i>`).join("")}</div>
       <details class="card ptoggle"><summary>📄 اُنْظُرْ إِلَى النَّصِّ</summary><div class="reader ${t.type === "nasheed" ? "poem" : ""}" style="font-size:24px">${t.text.map(x => `<p>${esc(x)}</p>`).join("")}</div></details>
-      <div class="card"><button class="say" onclick="speak(${esc(JSON.stringify(q[0]))})">🔊 اِسْتَمِعْ إِلَى السُّؤَالِ</button><div class="q">${esc(q[0])}</div>
+      <div class="card"><button class="say" onclick="speak(${esc(JSON.stringify(q[0]))})">🔊 اِسْتَمِعْ إِلَى السُّؤَالِ</button><div class="q" data-say="${esc(q[0])}">${esc(q[0])}</div>
       <div class="opts">${RD.ord.map(k => `<button class="${p == null ? "" : k === q[2] ? "right" : k === p ? "wrong" : ""}" ${p == null ? `onclick="rPick(${k})"` : "disabled"}>${esc(q[1][k])}</button>`).join("")}</div>
       ${p == null ? "" : `<p class="fb ${p === q[2] ? "ok" : "no"}" role="status">${p === q[2] ? "✅ أَحْسَنْتَ!" : "لَيْسَ تَمَامًا. الْإِجَابَةُ الصَّحِيحَةُ بِاللَّوْنِ الْأَخْضَرِ."}</p>
         <button class="btn green" style="margin-top:12px" onclick="rNext()">${RD.qi === n - 1 ? "اِنْتَهَيْتُ ✓" : "التَّالِي ›"}</button>`}</div></div>`;
