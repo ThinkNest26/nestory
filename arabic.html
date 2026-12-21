@@ -17,6 +17,7 @@
 <script src="arabic-g3.js"></script>
 <script src="arabic-g4.js"></script>
 <script src="arabic-g5.js"></script>
+<script src="arabic-kg.js"></script>
 <style>
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue2:#1670B5;--sky:#E6F2FC;--line:#D6E7F5;--muted:#5A6679;--good:#2D6248;--goodbg:#E2F1E8;--bad:#9A4022;--badbg:#FBE6DE}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -54,6 +55,7 @@
   .opts.big button{text-align:center;font-size:44px}.opts.pics{grid-template-columns:repeat(3,1fr)}.opts.pics button{font-size:52px;text-align:center;font-family:inherit}
   .opts button.sel{border-color:var(--blue2);background:var(--sky)}
   .opts button.right{border-color:#8FC9A8;background:var(--goodbg)}.opts button.wrong{border-color:#E5A88F;background:var(--badbg)}
+  .osay{margin-inline-start:10px;font-size:20px;cursor:pointer;opacity:.8}
   .say{display:inline-flex;align-items:center;gap:6px;background:#FFF6D6;border-radius:999px;padding:8px 16px;font-weight:900;color:var(--navy);margin-bottom:12px;min-height:44px}
   .fb{font-weight:900;font-size:20px;margin-top:12px}.fb.ok{color:var(--good)}.fb.no{color:var(--bad)}
   .prog{display:flex;gap:4px;margin-bottom:12px}.prog i{flex:1;height:8px;border-radius:9px;background:#E3EAF3}.prog i.on{background:#8FC9A8}
@@ -164,7 +166,7 @@ function arParts(t){ t = String(t || "").replace(/\s+/g, " ").trim(); if(t.lengt
 function arUrl(t, rate){ const k = rate + "|" + t; if(AR_URLS[k]) return Promise.resolve(AR_URLS[k]);
   return fetch(AR_TTS, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: t, rate})})
     .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { if(!j || !j.url) throw 0; AR_URLS[k] = j.url; return j.url; }); }
-function speak(t){ stopSpeak(); if(!t) return; if(AR_OFF || !window.fetch){ deviceSpeak(t); return; }
+function speak(t){ stopSpeak(); t = String(t || "").replace(/[\u{1F000}-\u{1FAFF}\u{1F1E6}-\u{1F1FF}\u{2190}-\u{2BFF}\u{FE0F}\u{200D}]/gu, " ").replace(/\s+/g, " ").trim(); if(!t) return; if(AR_OFF || !window.fetch){ deviceSpeak(t); return; }
   const my = ++SAY_TOK, rate = supv("slow") ? -25 : -8, parts = arParts(t); let i = 0, started = false;
   (function next(){ if(my !== SAY_TOK || i >= parts.length) return; const part = parts[i++]; if(parts[i]) arUrl(parts[i], rate).catch(() => {});
     arUrl(part, rate).then(u => { if(my !== SAY_TOK) return; started = true; AUD.src = u; AUD.onended = next; AUD.onerror = () => { if(my === SAY_TOK) next(); };
@@ -197,6 +199,8 @@ async function loadMe(){ try{ const sp = await db.rpc("ns_my_support"); SUP = !s
   const r = await db.rpc("ns_ar_me"); AR = (!r.error && r.data) || { band: null, reads: [], baseline: null, retake_ok: false }; AR.reads = AR.reads || []; AR.checks = AR.checks || [];
   const gb = AR_GRADE_BANDS[myGrade()] || [5, 7], b0 = AR.band || gb[0]; await arLoadBands(arRange(Math.min(gb[0], b0), Math.max(gb[1], b0) + 1)); }
 const myGrade = () => arGradeOf(me && me.grade);
+const isEarly = () => { const g = myGrade(); return (g !== null && g <= 0) || !!(AR && AR.band && AR.band <= 4); };
+const oSay = t => isEarly() && /[\u0600-\u06FF]/.test(t) ? `<span class="osay" role="button" aria-label="اِسْتَمِعْ" onclick="event.stopPropagation();speak(${esc(JSON.stringify(t))})">🔊</span>` : "";
 const testReady = () => !!(AR_TEST[myGrade()] && AR_TEST[myGrade()].A);
 
 /* ---------- screens ---------- */
@@ -291,7 +295,7 @@ function gIntroView(){ const t = GQ.t;
 function gQuizView(){ const it = GQ.items[GQ.i]; if(!it) return SCREENS.load(); const p = GQ.picked, n = GQ.items.length;
   return head(esc(GQ.t.title), `سُؤَالُ ${GQ.i + 1} مِنْ ${n}`, "if(confirm('هَلْ تُرِيدُ أَنْ تَخْرُجَ مِنَ الِاخْتِبَارِ؟'))go('gram')") + `<div class="body"><div class="prog">${GQ.items.map((x, k) => `<i class="${k < GQ.i ? "on" : ""}"></i>`).join("")}</div>
     <div class="card"><button class="say" onclick="speak(${esc(JSON.stringify(it.q.replace(/\.{3,}/g, "، ")))})">🔊 اِسْتَمِعْ إِلَى السُّؤَالِ</button><div class="q" data-say="${esc(it.q.replace(/\.{3,}/g, "، "))}">${esc(it.q)}</div>
-    <div class="opts">${it.ord.map(k => `<button class="${p == null ? "" : k === 0 ? "right" : k === p ? "wrong" : ""}" ${p == null ? `onclick="gPick(${k})"` : "disabled"}>${esc(it.opts[k])}</button>`).join("")}</div>
+    <div class="opts">${it.ord.map(k => `<button class="${p == null ? "" : k === 0 ? "right" : k === p ? "wrong" : ""}" ${p == null ? `onclick="gPick(${k})"` : "disabled"}>${esc(it.opts[k])}${oSay(it.opts[k])}</button>`).join("")}</div>
     ${p == null ? "" : `<p class="fb ${p === 0 ? "ok" : "no"}" role="status">${p === 0 ? "✅ أَحْسَنْتَ!" : "لَيْسَ تَمَامًا. الْإِجَابَةُ الصَّحِيحَةُ بِاللَّوْنِ الْأَخْضَرِ."}</p><button class="btn green" style="margin-top:12px" onclick="gNext()">${GQ.i === n - 1 ? "اِنْتَهَيْتُ ✓" : "التَّالِي ›"}</button>`}</div></div>`; }
 function gPick(k){ const it = GQ.items[GQ.i]; GQ.picked = k; const ok = k === 0; if(ok) GQ.right++; GQ.answers.push({ q: it.q, ok, chose: it.opts[k] }); draw(); }
 async function gNext(){ GQ.picked = null; GQ.i++; if(GQ.i < GQ.items.length) return go("gquiz");
@@ -314,10 +318,10 @@ function checkIntroView(){ return head("اِخْتِبَارُ الْمُسْت�
   <button class="btn green" onclick="go('check')">أَنَا جَاهِزٌ ›</button></div></div>`; }
 function checkView(){ if(!CK.items[CK.i]) return SCREENS.load(); const it = CK.items[CK.i], P = CK.P[it.pi], first = CK.items.findIndex(x => x.pi === it.pi) === CK.i, n = CK.items.length;
   return head("اِخْتِبَارُ الْمُسْتَوَى", `سُؤَالُ ${CK.i + 1} مِنْ ${n}`, "if(confirm('هَلْ تُرِيدُ أَنْ تَخْرُجَ؟ يُمْكِنُكَ أَنْ تَبْدَأَ مِنْ جَدِيدٍ لَاحِقًا.'))go('home')") + `<div class="body"><div class="prog">${CK.items.map((x, k) => `<i class="${k < CK.i ? "on" : ""}"></i>`).join("")}</div>
-    ${first ? `<div class="card"><p class="sub">اِقْرَأِ النَّصَّ وَحْدَكَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.</p><div class="ttl">${P.title}</div><div class="reader" style="font-size:27px">${P.text.map(p => `<p>${p}</p>`).join("")}</div></div>`
+    ${first ? `<div class="card"><p class="sub">${CK.to <= 5 ? "اِقْرَأْ مَعَ 🔊، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ." : "اِقْرَأِ النَّصَّ وَحْدَكَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ."}</p>${CK.to <= 5 ? `<button class="say" onclick="speak(${esc(JSON.stringify(P.title + ". " + P.text.join(" ")))})">🔊 اِسْتَمِعْ</button>` : ""}<div class="ttl">${P.title}</div><div class="reader" style="font-size:27px">${P.text.map(p => `<p>${p}</p>`).join("")}</div></div>`
       : `<details class="card ptoggle"><summary>📄 اُنْظُرْ إِلَى النَّصِّ</summary><div class="ttl" style="font-size:26px">${P.title}</div><div class="reader" style="font-size:24px">${P.text.map(p => `<p>${p}</p>`).join("")}</div></details>`}
     <div class="card"><button class="say" onclick="speak(${esc(JSON.stringify(it.q))})">🔊 اِسْتَمِعْ إِلَى السُّؤَالِ</button><div class="q" data-say="${esc(it.q)}">${esc(it.q)}</div>
-    <div class="opts">${it.ord.map(k => `<button class="${CK.pick === k ? "sel" : ""}" onclick="CK.pick=${k};draw()">${esc(it.opts[k])}</button>`).join("")}</div>
+    <div class="opts">${it.ord.map(k => `<button class="${CK.pick === k ? "sel" : ""}" onclick="CK.pick=${k};draw()">${esc(it.opts[k])}${oSay(it.opts[k])}</button>`).join("")}</div>
     <div class="row" style="margin-top:16px"><button class="btn green" ${CK.pick == null || CK.saving ? "disabled" : ""} onclick="cNext()">${CK.i === n - 1 ? "اِنْتَهَيْتُ ✓" : "التَّالِي ›"}</button></div></div></div>`; }
 async function cNext(){ const it = CK.items[CK.i], ok = CK.pick === it.a; if(ok) CK.right++; CK.answers.push({ i: CK.i, ok, code: it.code }); CK.pick = null; CK.i++;
   if(CK.i < CK.items.length) return go("check");
@@ -335,7 +339,7 @@ function startTest(){ const F = AR_TEST[myGrade()].A;
   const items = []; F.secs.forEach(s => F.items.filter(i => i.sec === s).forEach(i => items.push(Object.assign({}, i, { ord: i.opts ? shuffle(i.opts.map((o, k) => k)) : null, oshuf: i.order ? shuffle(i.order.map((o, k) => k)) : null }))));
   T = { F, items, i: 0, answers: [], pick: [], start: Date.now(), saving: false }; go("tintro"); }
 function testIntroView(){ return head("اِخْتِبَارٌ قَصِيرٌ", "قَبْلَ أَنْ نَبْدَأَ", "go('home')") + `<div class="body"><div class="card center"><div style="font-size:56px">🦉</div>
-  <h2>كَيْفَ أُجِيبُ؟</h2><p class="sub">اِقْرَأِ السُّؤَالَ، ثُمَّ اخْتَرِ الْإِجَابَةَ. اِضْغَطْ 🔊 لِتَسْمَعَ السُّؤَالَ. سَتَقْرَأُ قِصَّتَيْنِ قَصِيرَتَيْنِ وَحْدَكَ.<br>إِذَا تَعِبْتَ، يُمْكِنُكَ أَنْ تَسْتَرِيحَ وَتَعُودَ.</p>
+  <h2>كَيْفَ أُجِيبُ؟</h2><p class="sub">${T.F.kg ? "اِسْتَمِعْ إِلَى السُّؤَالِ، ثُمَّ اضْغَطْ عَلَى الصُّورَةِ. اِضْغَطْ 🔊 لِتَسْمَعَ مَرَّةً أُخْرَى. سَتَسْمَعُ قِصَّةً وَنَصًّا قَصِيرَيْنِ.<br>يُمْكِنُ أَنْ يَجْلِسَ مَعَكَ شَخْصٌ كَبِيرٌ، لَكِنْ أَجِبْ أَنْتَ." : "اِقْرَأِ السُّؤَالَ، ثُمَّ اخْتَرِ الْإِجَابَةَ. اِضْغَطْ 🔊 لِتَسْمَعَ السُّؤَالَ. سَتَقْرَأُ قِصَّتَيْنِ قَصِيرَتَيْنِ وَحْدَكَ.<br>إِذَا تَعِبْتَ، يُمْكِنُكَ أَنْ تَسْتَرِيحَ وَتَعُودَ."}</p>
   <button class="btn green" onclick="go('test')">أَنَا جَاهِزٌ ›</button></div></div>`; }
 function camelSVG(sel){ const p = (id, d, fill) => `<path class="part ${sel === id ? "sel" : ""}" d="${d}" fill="${fill}" onclick="tPick('${id}')" role="button" aria-label="${id}"/>`;
   return `<svg class="camel" viewBox="0 0 400 260" aria-label="جَمَلٌ"><rect x="0" y="215" width="400" height="45" fill="#F3DCA6"/>
@@ -351,14 +355,15 @@ function testView(){
   let h = head(F.names[it.sec], `سُؤَالُ ${T.i + 1} مِنْ ${n}`, "if(confirm('هَلْ تُرِيدُ أَنْ تَخْرُجَ؟ سَتَبْدَأُ الِاخْتِبَارَ مِنْ جَدِيدٍ لَاحِقًا.'))go('home')") + `<div class="body"><div class="prog">${T.items.map((x, k) => `<i class="${k < T.i ? "on" : ""}"></i>`).join("")}</div>`;
   const P = F.passages[it.sec];
   if(P){ const first = T.items.findIndex(x => x.sec === it.sec) === T.i;
-    h += first ? `<div class="card"><p class="sub">اِقْرَأِ الْقِصَّةَ وَحْدَكَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ.</p><div class="ttl">${P.title}</div><div class="reader" style="font-size:27px">${P.text.map(p => `<p>${p}</p>`).join("")}</div></div>`
-      : `<details class="card ptoggle"><summary>📄 اُنْظُرْ إِلَى النَّصِّ</summary><div class="ttl" style="font-size:26px">${P.title}</div><div class="reader" style="font-size:24px">${P.text.map(p => `<p>${p}</p>`).join("")}</div></details>`; }
+    const lis = F.kg ? `<button class="say" onclick="speak(${esc(JSON.stringify(P.title + ". " + P.text.join(" ")))})">🔊 اِسْتَمِعْ إِلَى ${it.sec === "D" ? "النَّصِّ" : "الْقِصَّةِ"}</button>` : "";
+    h += first ? `<div class="card"><p class="sub">${F.kg ? "اِسْتَمِعْ جَيِّدًا، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ." : "اِقْرَأِ الْقِصَّةَ وَحْدَكَ، ثُمَّ أَجِبْ عَنِ الْأَسْئِلَةِ."}</p>${lis}<div class="ttl">${P.title}</div><div class="reader" style="font-size:27px">${P.text.map(p => `<p>${p}</p>`).join("")}</div></div>`
+      : `<details class="card ptoggle"><summary>📄 اُنْظُرْ إِلَى النَّصِّ</summary>${lis}<div class="ttl" style="font-size:26px">${P.title}</div><div class="reader" style="font-size:24px">${P.text.map(p => `<p>${p}</p>`).join("")}</div></details>`; }
   h += `<div class="card"><button class="say" onclick="speak(${esc(JSON.stringify(it.say || it.q))})">🔊 ${it.say ? "اِسْتَمِعْ" : "اِسْتَمِعْ إِلَى السُّؤَالِ"}</button><div class="q" data-say="${esc(it.say ? "" : it.q)}">${it.q}</div>`;
   if(it.tap){ h += camelSVG(T.pick[0]); }
   else if(it.order){ const chosen = T.pick;
     h += `<div class="opts">${it.oshuf.map(k => `<button class="${chosen.includes(k) ? "sel" : ""}" onclick="tOrd(${k})">${chosen.includes(k) ? `${chosen.indexOf(k) + 1}. ` : ""}${it.order[k]}</button>`).join("")}</div>
       <p class="sub" style="margin-top:10px">اِضْغَطْ عَلَى الْأَحْدَاثِ بِالتَّرْتِيبِ: الْأَوَّلُ، ثُمَّ الثَّانِي، ثُمَّ الثَّالِثُ.</p>`; }
-  else h += `<div class="opts ${it.pics ? "pics" : it.big ? "big" : ""}">${it.ord.map(k => `<button class="${T.pick[0] === k ? "sel" : ""}" onclick="tPick(${k})">${it.opts[k]}</button>`).join("")}</div>`;
+  else h += `<div class="opts ${it.pics ? "pics" : it.big ? "big" : ""}">${it.ord.map(k => `<button class="${T.pick[0] === k ? "sel" : ""}" onclick="tPick(${k})">${it.opts[k]}${it.pics ? "" : oSay(it.opts[k])}</button>`).join("")}</div>`;
   const can = it.order ? T.pick.length === it.order.length : T.pick.length === 1;
   h += `<div class="row" style="margin-top:16px">${it.order && T.pick.length ? `<button class="btn ghost" onclick="T.pick=[];draw()">↺ مِنْ جَدِيدٍ</button>` : ""}<button class="btn green" ${can && !T.saving ? "" : "disabled"} onclick="tNext()">${T.i === n - 1 ? "اِنْتَهَيْتُ ✓" : "التَّالِي ›"}</button></div></div></div>`;
   if(it.say && !T.played){ T.played = true; setTimeout(() => speak(it.say), 350); }
@@ -400,7 +405,7 @@ function readView(){
       <div class="row" style="margin-bottom:10px"><button class="btn ghost" style="flex:0 1 auto;min-width:0;padding:10px 18px;font-size:18px" onclick="speak(${esc(JSON.stringify(t.title + ". " + t.text.join(" ")))})">🔊 اِقْرَأْ لِي</button>
       <button class="btn ghost" style="flex:0 1 auto;min-width:0;padding:10px 18px;font-size:18px" onclick="stopSpeak()">⏹ قِفْ</button></div>
       <div class="ttl">${esc(t.title)}</div>${t.pic ? `<div class="center" style="font-size:64px;margin:6px 0">${t.pic}</div>` : ""}
-      <div class="reader ${t.type === "nasheed" ? "poem" : ""}">${t.text.map(p => `<p>${markWords(p, t.vocab)}</p>`).join("")}</div>
+      <div class="reader ${t.type === "nasheed" ? "poem" : ""}" ${b <= 4 ? `style="font-size:34px;line-height:2.1"` : ""}>${t.text.map(p => `<p>${markWords(p, t.vocab)}</p>`).join("")}</div>
       ${Object.keys(t.vocab || {}).length ? `<p class="sub" style="font-size:15px">اِضْغَطْ عَلَى الْكَلِمَةِ الْمُلَوَّنَةِ لِتَعْرِفَ مَعْنَاهَا.</p>` : ""}</div>
       <button class="btn green" onclick="RD.step='q';go('read')">اِنْتَهَيْتُ مِنَ الْقِرَاءَةِ ›</button></div>`;
   }
@@ -410,7 +415,7 @@ function readView(){
     return head(t.title, `سُؤَالُ ${RD.qi + 1} مِنْ ${n}`, "RD.step='read';go('read')") + `<div class="body"><div class="prog">${t.questions.map((x, k) => `<i class="${k < RD.qi ? "on" : ""}"></i>`).join("")}</div>
       <details class="card ptoggle"><summary>📄 اُنْظُرْ إِلَى النَّصِّ</summary><div class="reader ${t.type === "nasheed" ? "poem" : ""}" style="font-size:24px">${t.text.map(x => `<p>${esc(x)}</p>`).join("")}</div></details>
       <div class="card"><button class="say" onclick="speak(${esc(JSON.stringify(q[0]))})">🔊 اِسْتَمِعْ إِلَى السُّؤَالِ</button><div class="q" data-say="${esc(q[0])}">${esc(q[0])}</div>
-      <div class="opts">${RD.ord.map(k => `<button class="${p == null ? "" : k === q[2] ? "right" : k === p ? "wrong" : ""}" ${p == null ? `onclick="rPick(${k})"` : "disabled"}>${esc(q[1][k])}</button>`).join("")}</div>
+      <div class="opts">${RD.ord.map(k => `<button class="${p == null ? "" : k === q[2] ? "right" : k === p ? "wrong" : ""}" ${p == null ? `onclick="rPick(${k})"` : "disabled"}>${esc(q[1][k])}${oSay(q[1][k])}</button>`).join("")}</div>
       ${p == null ? "" : `<p class="fb ${p === q[2] ? "ok" : "no"}" role="status">${p === q[2] ? "✅ أَحْسَنْتَ!" : "لَيْسَ تَمَامًا. الْإِجَابَةُ الصَّحِيحَةُ بِاللَّوْنِ الْأَخْضَرِ."}</p>
         <button class="btn green" style="margin-top:12px" onclick="rNext()">${RD.qi === n - 1 ? "اِنْتَهَيْتُ ✓" : "التَّالِي ›"}</button>`}</div></div>`;
   }
