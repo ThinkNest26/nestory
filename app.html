@@ -928,7 +928,7 @@ function guidesView(){
 }
 function loginView(){
   return `<div class="login"><img src="logo.png" alt="Nestory"><div class="card"><h2 style="margin-bottom:4px">Sign in</h2><p class="hint" style="margin-bottom:14px">Teachers: use the same email and password as WonderNest. Parents: use the email you signed up with.</p>
-    ${S.error ? `<div class="err">${esc(S.error)}</div>` : ""}<label>Email</label><input id="em" type="email" autocomplete="username"><label style="margin-top:10px">Password</label><input id="pw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')signIn()">
+    ${S.error ? `<div class="err">${esc(S.error)}</div>` : ""}<label for="em">Email</label><input id="em" type="email" autocomplete="username"><label for="pw" style="margin-top:10px">Password</label><input id="pw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')signIn()">
     <button class="btn" style="margin-top:14px;width:100%;justify-content:center" onclick="signIn()">Sign in</button>
     <p class="hint" style="margin-top:12px;text-align:center"><button class="link" onclick="forgot()">Forgot your password?</button> · New to ThinkNest? <a class="link" href="https://wondernest.thinknest.education">Create an account</a></p></div>
     <p class="hint" style="text-align:center;margin-bottom:6px">Reading at home? <a class="link" href="signup.html">${LAUNCH.free ? "Join free during our launch" : "Start a free 7-day family trial"}</a></p><p class="hint" style="text-align:center">Children sign in at <a class="link" href="read.html">the readers' page</a> with their own reading code or QR card.</p></div>`;
