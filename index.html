@@ -212,7 +212,10 @@
   .jsum{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#fff;border:2px solid var(--blue);border-radius:18px;padding:16px 18px}.jsum b{display:block;font-family:"Fredoka",sans-serif;font-weight:600;font-size:20px;color:var(--navy)}.jsum span{color:var(--muted);font-weight:700;font-size:14px}
   .jsumprice{font:600 30px "Fredoka",sans-serif;color:var(--navy);white-space:nowrap}.jsumprice small{font:700 14px Nunito,sans-serif;color:var(--muted)}.jsumprice .cc{font-size:15px;margin-right:4px}
   .jfine{color:var(--muted);font-size:14px;font-weight:700;margin:8px 0 14px}
+  .lk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;text-align:start}.lk-t{background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px;margin:0}.lk-t blockquote{margin:10px 0 14px;font-size:18px}.lk-t figcaption{font-weight:800;color:var(--navy);font-size:15px}
+  .free-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:760px;margin:0 auto}.free-grid .nsp-card{padding:28px 24px 22px}@media(max-width:640px){.free-grid{grid-template-columns:1fr}}
 </style>
+<script src="launch.js"></script>
 </head>
 <body>
 
@@ -238,7 +241,7 @@
       <a class="btn main" href="app.html">Teacher sign in</a>
       <a class="btn soft" href="read.html">I'm a reader</a>
     </div>
-    <p class="small" style="margin-top:14px;font-weight:700">Reading at home? <a href="signup.html?plan=family" style="color:var(--blue2);font-weight:800">Start a free 7-day family trial →</a></p>
+    <p class="small" style="margin-top:14px;font-weight:700">Reading at home? <a href="signup.html?plan=family" style="color:var(--blue2);font-weight:800"><span class="paid-only">Start a free 7-day family trial →</span><span class="free-only">Join free during our launch →</span></a></p>
 <p class="small" style="margin-top:6px;font-weight:700">Have a parent code? <a href="parent.html" style="color:var(--blue2);font-weight:800">Open the parent page →</a></p>
     <div class="facts"><div><b>20</b>book bands</div><div><b>1,140</b>English and Arabic texts</div><div><b>Year 1–6</b>grammar built in</div><div><b>15+</b>reading age ceiling</div></div>
   </div>
@@ -403,21 +406,29 @@
   </div>
 </div></section>
 
+<section id="loved" hidden><div class="wrap center"><span class="eyebrow">Parents and teachers</span><h2 class="sec-h" style="margin-bottom:36px">What people say about Nestory</h2><div class="lk-grid" id="lovedGrid"></div></div></section>
+
 <section class="alt" id="plans"><div class="wrap center">
   <span class="eyebrow">Plans</span>
-  <h2 class="sec-h">Choose your plan</h2>
-  <p class="sec-p">FS1 to Year 6. Every family plan starts with a free 7-day trial and includes:</p>
+  <h2 class="sec-h paid-only">Choose your plan</h2><h2 class="sec-h free-only">Free during our launch</h2>
+  <p class="sec-p paid-only">FS1 to Year 6. Every family plan starts with a free 7-day trial and includes:</p>
+  <p class="sec-p free-only">FS1 to Year 6. Join now and use everything free for our launch period:</p>
   <ul class="nsp-inc"><li>The reading-age test and all 20 book bands</li><li>Levelled texts with audio and a tap-a-word helper</li><li>Grammar quizzes for Years 1 to 6</li><li>Writing tasks after reading</li><li>Arabic A reading for native speakers, KG1 to Grade 5</li><li>Progress you can follow as a parent, with a parent code and reading reports</li></ul>
-  <div class="nsp-cur"><label for="nscur">Show prices in</label><select id="nscur" aria-label="Currency"></select></div>
-  <div class="nsp-grid">
+  <div class="free-grid free-only">
+    <div class="nsp-card best"><span class="nsp-tag">Up to 4 children</span><div class="nsp-title">Families</div><div class="nsp-contact">Free</div><p class="nsp-extra">A reading code and tracker for each child. No card needed.</p><a class="btn main nsp-btn" href="signup.html?plan=family">Join free</a></div>
+    <div class="nsp-card school"><span class="nsp-tag">Whole school</span><div class="nsp-title">Schools</div><div class="nsp-contact">Contact us</div><p class="nsp-extra">Tell us about your school and we'll help you get started.</p><a class="btn soft nsp-btn" href="#schools" data-jplan="school">Contact us</a></div>
+  </div>
+  <p class="small free-only" style="margin-top:18px">Nestory will have paid plans later. We'll email you before anything changes, and you won't be charged automatically. Questions? <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a></p>
+  <div class="nsp-cur paid-only"><label for="nscur">Show prices in</label><select id="nscur" aria-label="Currency"></select></div>
+  <div class="nsp-grid paid-only">
     <div class="nsp-card"><span class="nsp-tag">1 child</span><div class="nsp-title">One Child Monthly</div><div class="nsp-price" data-k="im"></div><div class="nsp-per">Cancel any time</div><p class="nsp-extra">For one child reading at home</p><a class="btn soft nsp-btn" href="signup.html?plan=single&amp;bill=month" data-nssub="single" data-nsbill="month">Subscribe</a></div>
     <div class="nsp-card best"><span class="nsp-badge">Save 34%</span><span class="nsp-tag">1 child</span><div class="nsp-title">One Child Yearly</div><div class="nsp-price" data-k="iy"></div><div class="nsp-per" data-pm="iy"></div><p class="nsp-extra">Save 34% with yearly</p><a class="btn main nsp-btn" href="signup.html?plan=single&amp;bill=year" data-nssub="single" data-nsbill="year">Subscribe</a></div>
     <div class="nsp-card"><span class="nsp-tag">Up to 4 children</span><div class="nsp-title">Family Monthly</div><div class="nsp-price" data-k="fm"></div><div class="nsp-per">Cancel any time</div><p class="nsp-extra">A reading code and tracker for each child</p><a class="btn soft nsp-btn" href="signup.html?plan=family&amp;bill=month" data-nssub="family" data-nsbill="month">Subscribe</a></div>
     <div class="nsp-card best"><span class="nsp-badge">Best value</span><span class="nsp-tag">Up to 4 children</span><div class="nsp-title">Family Yearly</div><div class="nsp-price" data-k="fy"></div><div class="nsp-per" data-pm="fy"></div><p class="nsp-extra">Save 33% with yearly</p><a class="btn main nsp-btn" href="signup.html?plan=family&amp;bill=year" data-nssub="family" data-nsbill="year">Subscribe</a></div>
     <div class="nsp-card school"><span class="nsp-tag">Whole school</span><div class="nsp-title">Schools</div><div class="nsp-contact">Contact us</div><div class="nsp-per">Packages for your school</div><p class="nsp-extra">Trackers, termly checks and reading report comments</p><a class="btn soft nsp-btn" href="#schools" data-jplan="school">Contact us</a></div>
   </div>
-  <p class="small" id="nscurnote" style="margin-top:18px">Prices in US dollars.</p>
-  <p class="small" style="margin-top:6px">Subscribe to start your free 7-day trial. After the trial, family plans are paid monthly or yearly, and you can cancel any time. Questions? <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a></p>
+  <p class="small paid-only" id="nscurnote" style="margin-top:18px">Prices in US dollars.</p>
+  <p class="small paid-only" style="margin-top:6px">Subscribe to start your free 7-day trial. After the trial, family plans are paid monthly or yearly, and you can cancel any time. Questions? <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a></p>
 </div></section>
 
 <section id="schools"><div class="wrap contact">
@@ -429,14 +440,15 @@
   </div>
   <div class="card">
     <span class="jleg">I am interested in</span>
-    <div class="jpick"><label><input type="radio" name="jplan" value="single"> One child</label><label><input type="radio" name="jplan" value="family"> Family</label><label><input type="radio" name="jplan" value="school" checked> School</label></div>
+    <div class="jpick"><label class="paid-only"><input type="radio" name="jplan" value="single"> One child</label><label><input type="radio" name="jplan" value="family"> Family</label><label><input type="radio" name="jplan" value="school" checked> School</label></div>
     <div id="jHome">
-      <span class="jleg">Billing</span>
+      <div class="free-only"><p style="margin-bottom:14px">Free for up to 4 children during our launch. No card needed.</p><a class="btn main" href="signup.html?plan=family" style="width:100%;justify-content:center">Join free</a></div>
+      <div class="paid-only"><span class="jleg">Billing</span>
       <div class="jpick"><label><input type="radio" name="jbill" value="month"> Monthly</label><label><input type="radio" name="jbill" value="year" checked> Yearly</label></div>
       <div class="jsum"><div><b id="jPlanName">Family Yearly</b><span id="jPlanWho">Up to 4 children</span></div><div class="jsumprice" id="jPrice"></div></div>
       <p class="jfine" id="jPer"></p>
       <a class="btn main" id="jGo" href="signup.html?plan=family&amp;bill=year" style="width:100%;justify-content:center">Subscribe and start your free trial</a>
-      <p class="jfine" style="text-align:center;margin-top:10px">No payment is taken during the 7-day trial.</p>
+      <p class="jfine" style="text-align:center;margin-top:10px">No payment is taken during the 7-day trial.</p></div>
     </div>
     <form id="interest" novalidate style="display:none">
       <label for="school">School name</label><input id="school" maxlength="100" autocomplete="organization">
@@ -511,6 +523,7 @@ const NS_CUR={
  const NAMES={single:'One Child',family:'Family'},WHO={single:'1 child',family:'Up to 4 children'};
  const TXT={home:['Join Nestory','Subscribe to Nestory','Choose your plan and start with a free 7-day trial. You can cancel any time.',['Free 7-day trial','Cancel any time','Prices shown in your currency']],
   school:['For schools','Bring Nestory to your school','Tell us a little about your school and we will get back to you with a package for your classes, year groups or the whole school.',['A reading age for every child, from FS1 to Year 6','Arabic A for native speakers, from KG1 to Grade 5 (UAE MOE)','Trackers for teachers and leaders, and parent codes for families','Works alongside Read Write Inc.','Same sign-in as WonderNest']]};
+ if(LAUNCH.free)TXT.home=['Join Nestory','Join Nestory free','Everything is open to families during our launch.',['Up to 4 children','No card needed','We will email you before anything changes']];
  function upd(){const c=sel.value||'USD',plan=(document.querySelector('input[name="jplan"]:checked')||{}).value||'family',bill=(document.querySelector('input[name="jbill"]:checked')||{}).value||'year',sc=plan==='school',t=TXT[sc?'school':'home'];
   $('jHome').style.display=sc?'none':'';$('interest').style.display=sc?'':'none';
   $('jEye').textContent=t[0];$('jTitle').textContent=t[1];$('jIntro').textContent=t[2];$('jPoints').innerHTML=t[3].map(x=>'<li>'+x+'</li>').join('');
@@ -530,6 +543,7 @@ const NS_CUR={
  document.querySelectorAll('[data-jplan]').forEach(a=>a.addEventListener('click',()=>{const r=document.querySelector('input[name="jplan"][value="'+a.dataset.jplan+'"]');if(r)r.checked=true;if(a.dataset.jbill){const b=document.querySelector('input[name="jbill"][value="'+a.dataset.jbill+'"]');if(b)b.checked=true}upd()}));
 })();
 let sb = null; try{ sb = window.supabase.createClient("https://zmncqutjtgwxlvrdgwiq.supabase.co", "sb_publishable_blNQT3mGUzNadaRARkRpew_dq-tmD4J", { auth: { persistSession: false } }); }catch(e){}
+if(sb) LK.testimonials(sb, document.getElementById("loved"), document.getElementById("lovedGrid"));
 document.getElementById("interest").addEventListener("submit", async e => {
   e.preventDefault(); const m = document.getElementById("fmsg"), v = k => document.getElementById(k).value.trim(); m.className = "fmsg";
   if(v("school").length < 2 || v("name").length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("email"))){ m.className = "fmsg bad"; m.textContent = "Please add your school name, your name and a valid email."; return; }

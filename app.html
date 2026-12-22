@@ -16,6 +16,7 @@
 <script src="nonfiction.js"></script>
 <script src="papers.js"></script>
 <script src="objectives.js"></script>
+<script src="launch.js"></script>
 <style>
   .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.gcard.mine{box-shadow:0 0 0 3px #8FC9A8}.gcard a.btn{text-decoration:none}
   .homegrid{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}.stat.click{text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;font:inherit}.stat.click:hover{border-color:var(--blue)}.stat .hint{display:block;font-size:12px}
@@ -308,7 +309,7 @@ async function newPass(){
   const { error } = await db.auth.updateUser({ password: p }); if(error){ S.error = errMsg(error); return render(); }
   S.mode = "signin"; history.replaceState(null, "", location.pathname); toast("Password changed ✓"); init();
 }
-async function signOut(){ await db.auth.signOut(); S.user = null; S.classes = null; render(); }
+async function signOut(){ await db.auth.signOut(); S.user = null; S.classes = null; S.lk = false; LK.clear(); render(); }
 
 /* ---------- data ---------- */
 async function loadSchool(){
@@ -333,9 +334,10 @@ async function loadSchool(){
 const FAM = () => !!(S.school && S.school.settings && S.school.settings.account === "family");
 const famLimit = () => FAM() ? (S.school.settings.plan === "single" ? 1 : 4) : Infinity;
 const famPlanName = () => S.school.settings.plan === "single" ? "One child" : "Family";
-function famDaysLeft(){ const t = Date.parse(S.school.settings.trial_start || ""); if(!t) return 7; return Math.max(0, 7 - Math.floor((Date.now() - t) / 864e5)); }
+function famDaysLeft(){ const t = Math.max(Date.parse(S.school.settings.trial_start || "") || 0, Date.parse(LAUNCH.freeEnded || "") || 0); if(!t) return 7; return Math.max(0, 7 - Math.floor((Date.now() - t) / 864e5)); }
 function famBanner(){
   if(!FAM() || S.school.settings.paid) return "";
+  if(LAUNCH.free) return `<div class="card" style="background:#FFF8EC;border-color:#F6DFB5;margin-bottom:14px"><b>Free during our launch</b> · up to ${famLimit()} ${famLimit() === 1 ? "child" : "children"}<br><span class="hint">Everything is unlocked. We'll email you before anything changes.</span></div>`;
   const d = famDaysLeft(), mail = "mailto:info@thinknesthub.com?subject=" + encodeURIComponent("Nestory " + famPlanName() + " plan: " + S.school.name);
   return `<div class="card" style="background:#FFF8EC;border-color:#F6DFB5;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><div style="flex:1;min-width:240px"><b>${d ? `Free trial: ${d} day${d === 1 ? "" : "s"} left` : "Your free trial has ended"}</b> · ${famPlanName()} plan (${famLimit() === 1 ? "1 child" : "up to 4 children"})<br><span class="hint">${d ? "Everything is unlocked. To keep going after the trial, choose monthly or yearly." : "Choose monthly or yearly to keep going. Nothing is lost."}</span></div><a class="btn small" style="text-decoration:none" href="${mail}">Choose my plan</a></div>`;
 }
@@ -360,6 +362,7 @@ async function createSchool(){
 }
 async function loadClasses(){
   await loadSchool();
+  if(S.user && !S.lk){ S.lk = true; LK.adult(db, S.user, FAM()); }
   const { data, error } = await db.from("classes").select("id, name, grade, code").order("created_at");
   if(error){ S.error = errMsg(error); }
   S.classes = data || [];
@@ -928,7 +931,7 @@ function loginView(){
     ${S.error ? `<div class="err">${esc(S.error)}</div>` : ""}<label>Email</label><input id="em" type="email" autocomplete="username"><label style="margin-top:10px">Password</label><input id="pw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')signIn()">
     <button class="btn" style="margin-top:14px;width:100%;justify-content:center" onclick="signIn()">Sign in</button>
     <p class="hint" style="margin-top:12px;text-align:center"><button class="link" onclick="forgot()">Forgot your password?</button> · New to ThinkNest? <a class="link" href="https://wondernest.thinknest.education">Create an account</a></p></div>
-    <p class="hint" style="text-align:center;margin-bottom:6px">Reading at home? <a class="link" href="signup.html">Start a free 7-day family trial</a></p><p class="hint" style="text-align:center">Children sign in at <a class="link" href="read.html">the readers' page</a> with their own reading code or QR card.</p></div>`;
+    <p class="hint" style="text-align:center;margin-bottom:6px">Reading at home? <a class="link" href="signup.html">${LAUNCH.free ? "Join free during our launch" : "Start a free 7-day family trial"}</a></p><p class="hint" style="text-align:center">Children sign in at <a class="link" href="read.html">the readers' page</a> with their own reading code or QR card.</p></div>`;
 }
 /* next-step guide: one short message at the top, hidden for today with ✕ (comes back when the message changes) */
 function nsHidden(who, id){ try{ return localStorage.getItem("ns-next-" + who) === new Date().toDateString() + "|" + id; }catch(e){ return false; } }

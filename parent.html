@@ -12,6 +12,7 @@
 <script src="grammar.js"></script>
 <script src="objectives.js"></script>
 <script src="parent-ar.js"></script>
+<script src="launch.js"></script>
 <style>
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue:#5FB3F2;--blue2:#1670B5;--sky:#E6F2FC;--sky2:#F5F9FD;--green:#E2F1E8;--gink:#2D6248;--amber:#FFF4DE;--aink:#8A5A12;--rose:#FBEDE7;--rink:#9A4022;--muted:#5A6679;--line:#D6E7F5}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -259,9 +260,11 @@ function parentNext(name, b, tasks, done){
   const [id, t, btn, act] = L[0]; if(nsHidden("p", id)) return "";
   return `<div class="nextstep" id="nextstep"><div class="nsx"><small>${A ? "الخطوة التالية" : "Your next step"}</small><b>${esc(t)}</b></div>${btn ? `<button class="btn" style="width:auto;margin:0;padding:10px 16px" onclick="${act}">${btn}</button>` : ""}<button class="nshide" onclick="nsHide('p','${id}')" aria-label="${A ? "إخفاء اليوم" : "Hide for today"}">✕</button></div>`;
 }
+let lkOn = false;
 function draw(){
   document.documentElement.lang = LANG === "ar" ? "ar" : "en"; document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
-  draw2(); arabise($("#app")); }
+  draw2(); arabise($("#app"));
+  if(!me){ lkOn = false; LK.clear(); } else if(!lkOn){ lkOn = true; LK.parent(db, () => LANG); } else if(document.getElementById("lkBar")) LK.parentBar(db, () => LANG); }
 function draw2(){
   if(!me) return $("#app").innerHTML = `<div class="login"><img src="logo.png" alt="Nestory"><div class="card"><div style="text-align:right"><button class="lang" style="margin:0" onclick="setLang(LANG === 'ar' ? 'en' : 'ar')">${LANG === "ar" ? "English" : "العربية"}</button></div><h2 style="margin-bottom:6px">For parents</h2>
       <p class="hint" style="margin-bottom:14px">Type the parent code from your parent letter or your child's reading report to see how their reading is going.</p>

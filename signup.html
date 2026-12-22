@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Start your free family trial · Nestory</title>
+<title>Join Nestory · Families</title>
 <link rel="icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -27,7 +27,7 @@
   .plans label.on{border-color:var(--blue2);background:var(--sky)}
   .plans input{display:none}.plans b{display:block;color:var(--navy);font-size:17px}.plans small{color:var(--muted);font-weight:700}
   label{display:block;font-weight:800;color:var(--navy);font-size:15px;margin:14px 0 5px}
-  input[type=text],input[type=email],input[type=password]{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:600 16px Nunito,sans-serif;color:var(--ink)}
+  input[type=text],input[type=email],input[type=password],select{background:#fff;width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:600 16px Nunito,sans-serif;color:var(--ink)}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .agree{display:flex;gap:10px;align-items:flex-start;font-weight:700;color:var(--muted);font-size:15px;margin-top:16px}.agree input{margin-top:5px;width:18px;height:18px}
   .btn{display:flex;justify-content:center;width:100%;border-radius:999px;padding:15px 26px;font:800 17px Nunito,sans-serif;border:0;cursor:pointer;background:var(--navy);color:#fff;margin-top:18px;box-shadow:0 6px 18px rgba(11,42,91,.25)}
@@ -38,15 +38,18 @@
   ul.t li::before{content:"✓";position:absolute;left:0;top:6px;width:20px;height:20px;border-radius:50%;background:#fff;color:var(--blue2);font-weight:900;font-size:12px;display:grid;place-items:center}
   footer{text-align:center;color:var(--muted);font-size:14px;padding:0 20px 40px}
   @media(max-width:860px){.grid,.row{grid-template-columns:1fr}}
+  .opt{font-weight:700;color:var(--muted)}
+  details{margin-top:14px;font-size:14px;color:var(--muted)}details summary{cursor:pointer;font-weight:800;color:var(--blue2)}details p{margin-top:6px}
 </style>
+<script src="launch.js"></script>
 </head>
 <body>
 <header><div class="w"><a class="brand" href="./"><img src="bird.png" alt=""><b>Nestory</b></a><a class="back" href="./#plans">← Back to plans</a></div></header>
 <main><div class="grid">
   <div class="card" id="formcard">
-    <h1 style="font-size:32px">Start your free 7-day trial</h1>
+    <h1 style="font-size:32px"><span class="paid-only">Start your free 7-day trial</span><span class="free-only">Join Nestory free</span></h1>
     <p class="muted">Everything is unlocked. No card needed.</p>
-    <div class="plans" id="plans">
+    <div class="plans paid-only" id="plans">
       <label data-p="single"><input type="radio" name="plan" value="single"><b>One child</b><small id="pS">$9.95 a month or $79 a year</small></label>
       <label data-p="family"><input type="radio" name="plan" value="family"><b>Family</b><small>Up to 4 children · <span id="pF">$15.95 a month or $129 a year</span></small></label>
     </div>
@@ -55,8 +58,13 @@
       <div><label for="who">Your name</label><input type="text" id="who" maxlength="80" placeholder="e.g. Sara Ahmed" autocomplete="name"></div></div>
       <label for="email">Your email</label><input type="email" id="email" autocomplete="username">
       <label for="pw">Choose a password (at least 8 characters)</label><input type="password" id="pw" minlength="8" autocomplete="new-password">
+      <div class="row"><div><label for="country">Country</label><select id="country"></select></div><div><label for="curr">Your child's curriculum</label><select id="curr"></select></div></div>
+      <label id="yl">Your children's year groups</label><div class="lk-chips" id="years" role="group" aria-labelledby="yl"></div>
+      <label for="heard">How did you hear about us? <span class="opt">(optional)</span></label><select id="heard"></select>
       <label class="agree"><input type="checkbox" id="ok"> <span>I am the parent or carer of the children I will add, and I agree that Nestory keeps their first name, year group and reading results so I can follow their progress.</span></label>
-      <button class="btn" id="go">Start my free family trial</button>
+      <label class="agree"><input type="checkbox" id="news"> <span>Email me ThinkNest news and offers (optional). I can stop this any time.</span></label>
+      <details><summary>What we keep and why</summary><p><b>About you:</b> your name, email, country, curriculum, year groups, how you heard about us, and the days you use Nestory. We use this to run your account, plan new texts and see how Nestory is used.</p><p><b>About your children:</b> their first name, year group and reading results, to choose the right texts and show you their progress. We never contact children.</p><p>Email <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a> to see, correct or delete what we keep.</p></details>
+      <button class="btn" id="go">Join</button>
       <div class="msg" id="msg" role="status"></div>
       <p class="small muted" style="margin-top:14px">Already have a Nestory or WonderNest account? <a href="app.html">Sign in</a></p>
     </form>
@@ -64,7 +72,7 @@
   <div class="card side">
     <h2 style="font-size:24px">What your family gets</h2>
     <ul class="t" id="gets"></ul>
-    <p class="small">After 7 days, choose monthly or yearly to keep going. Nothing is lost.</p>
+    <p class="small paid-only">After 7 days, choose monthly or yearly to keep going. Nothing is lost.</p><p class="small free-only">Nestory will have paid plans later. We'll email you before anything changes, and you won't be charged automatically.</p>
     <p class="small muted" style="margin-top:8px">Questions? <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a></p>
     <p class="small muted" style="margin-top:8px">For a school? <a href="./#schools">Contact us for school packages</a></p>
   </div>
@@ -75,7 +83,9 @@
 (function(){ "use strict";
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[<>&"]/g, c => ({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
 let sb = null; try{ sb = window.supabase.createClient("https://zmncqutjtgwxlvrdgwiq.supabase.co", "sb_publishable_blNQT3mGUzNadaRARkRpew_dq-tmD4J", { auth: { storageKey: "nestory-teacher" } }); }catch(e){}
-let PLAN = (new URLSearchParams(location.search).get("plan") || "family").toLowerCase(); if(!["single","family"].includes(PLAN)) PLAN = "family";
+let PLAN = (new URLSearchParams(location.search).get("plan") || "family").toLowerCase(); if(LAUNCH.free || !["single","family"].includes(PLAN)) PLAN = "family";
+const GO = LAUNCH.free ? "Join free" : "Start my free family trial"; $("#go").textContent = GO;
+$("#country").innerHTML = LK.countryOptions(); $("#curr").innerHTML = LK.opts(LK.CURR, "", "Choose a curriculum"); $("#years").innerHTML = LK.yearChips([], "yr"); $("#heard").innerHTML = LK.opts(LK.HEARD, "", "Choose one");
 /* show prices in the currency chosen on the plans page (same prices as the landing page) */
 (function(){
   const C = { USD:{sym:'$',im:9.95,iy:79,fm:15.95,fy:129}, AED:{im:37,iy:290,fm:59,fy:475}, QAR:{im:36,iy:290,fm:58,fy:470}, SAR:{im:37,iy:295,fm:60,fy:485}, KWD:{im:3.1,iy:24.5,fm:5,fy:40},
@@ -102,12 +112,15 @@ $("#f").addEventListener("submit", async e => { e.preventDefault();
   if(who.length < 2){ msg("Please type your name."); return; }
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg("Please type a valid email address."); return; }
   if(password.length < 8){ msg("Your password needs at least 8 characters."); return; }
+  const country = $("#country").value, curriculum = $("#curr").value, grades = LK.picked(document, "yr");
+  if(!country || !curriculum){ msg("Please choose your country and curriculum."); return; }
+  if(!grades.length){ msg("Please choose at least one year group."); return; }
   if(!$("#ok").checked){ msg("Please tick the box to agree."); return; }
   const b = $("#go"); b.disabled = true; b.textContent = "Setting up your family account…";
-  const family = { name: fam, contact: who, plan: PLAN };
+  const family = { name: fam, contact: who, plan: PLAN, country, curriculum, grades, heard: $("#heard").value, news_ok: $("#news").checked };
   const back = location.href.replace(/signup\.html.*$/, "app.html");
   const { data, error } = await sb.auth.signUp({ email, password, options: { data: { ns_family: family }, emailRedirectTo: back } });
-  if(error){ b.disabled = false; b.textContent = "Start my free family trial";
+  if(error){ b.disabled = false; b.textContent = GO;
     msg(/registered|exists/i.test(error.message) ? 'That email already has an account. Please <a href="app.html">sign in</a>.' : "We couldn't sign you up: " + esc(error.message)); return; }
   if(data.session){ location.href = "app.html"; return; }
   $("#formcard").innerHTML = `<div style="text-align:center;padding:20px 0"><img src="bird.png" alt="" style="width:110px"><h1 style="font-size:30px;margin:10px 0">Check your email!</h1><p>We sent a link to <b>${esc(email)}</b>.</p><p>Click it to finish setting up <b>${esc(fam)}</b>. You'll go straight to Nestory, where you can add your ${PLAN === "family" ? "children" : "child"}.</p><p class="small muted" style="margin-top:10px">Can't find it? Check your spam folder.</p></div>`;
