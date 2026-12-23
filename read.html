@@ -19,6 +19,7 @@
 <script src="arabic-vocab.js"></script>
 <script src="papers.js"></script>
 <script src="objectives.js"></script>
+<script src="buddies.js?v=1"></script>
 <style>
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue:#5FB3F2;--blue2:#1670B5;--sky:#E6F2FC;--sky2:#F5F9FD;--green:#E2F1E8;--green2:#8FC9A8;--gink:#2D6248;--muted:#5A6679;--line:#D6E7F5}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -1110,6 +1111,7 @@ function pieceView(){
     <button class="btn ghost" style="margin-top:10px" onclick="go('mywriting')">Back to my writing</button></div>`;
 }
 
+if(typeof NSBuddy !== "undefined"){ try{ NSBuddy.init(); }catch(e){} }
 start();
 </script>
 </body>
