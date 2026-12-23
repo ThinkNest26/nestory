@@ -27,8 +27,30 @@ document.documentElement.classList.add(LAUNCH.free ? "is-free" : "is-paid");
   const yearChips = (sel, name) => YEARS.map(([v, l]) => `<label class="lk-chip"><input type="checkbox" name="${name}" value="${v}"${(sel || []).includes(v) ? " checked" : ""}><span>${l}</span></label>`).join("");
   const picked = (root, name) => [...root.querySelectorAll(`input[name="${name}"]:checked`)].map(x => x.value);
 
+  /* ---- the ThinkNest bird carrying the feedback sign (her own artwork: tn-bird-*.webp, beside this file) ---- */
+  const HERE = (document.currentScript || {}).src || location.href;
+  const signCss = `.tnsign{display:block;position:relative;width:210px;pointer-events:none;transform-origin:55% 20%}.tnsign.big{width:224px}
+  .tnsign img{display:block;width:100%;height:auto;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;pointer-events:auto;clip-path:polygon(0 30%,19% 30%,38% 18%,38% 0,82% 0,100% 38%,100% 100%,0 100%)}
+  button:focus-visible>.tnsign{outline:3px solid #1670B5;outline-offset:3px;border-radius:14px}
+  @media(max-width:600px){.tnsign{width:158px}.tnsign.big{width:176px}}
+  @media(prefers-reduced-motion:no-preference){.tnsign.fly{animation:tnsFly 2.4s cubic-bezier(.3,.6,.35,1) both}.tnsign.fly.rt{animation-name:tnsFlyR}.tnsign.fly img{animation:tnsSwing .8s ease-in-out 3}
+  button:hover>.tnsign img,button:focus-visible>.tnsign img{animation:tnsSwing .8s ease-in-out 2}}
+  .tnsign img{transform-origin:55% 25%}
+  @keyframes tnsFly{0%{transform:translate(-280px,-150px)}55%{transform:translate(-40px,-46px)}80%{transform:translate(0,-10px)}100%{transform:none}}
+  @keyframes tnsFlyR{0%{transform:translate(280px,-150px)}55%{transform:translate(44px,-46px)}80%{transform:translate(0,-10px)}100%{transform:none}}
+  @keyframes tnsSwing{0%,100%{transform:none}30%{transform:rotate(3deg)}70%{transform:rotate(-3deg)}}`;
+  document.addEventListener("animationend", e => { if(/^tnsFly/.test(e.animationName)) e.target.classList.remove("fly"); });
+  const SIGNS = { feedback: ["tn-bird-give-feedback.webp?v=2", "Give feedback", 520, 323], rate: ["tn-bird-rate-us.webp?v=2", "Rate us and give feedback", 520, 336], ar: ["tn-bird-arabic.webp?v=2", "قيّم تجربتك وشاركنا رأيك", 520, 336] };
+  /* which: feedback, rate or ar. It flies in once per visit */
+  function birdSign(which, right){
+    let first = false; try{ first = !sessionStorage.getItem("tn-bird-in"); sessionStorage.setItem("tn-bird-in", "1"); }catch(e){}
+    const [f, words, w, h] = SIGNS[which];
+    return `<span class="tnsign${which === "feedback" ? "" : " big"}${first ? " fly" : ""}${right ? " rt" : ""}"><img src="${new URL(f, HERE).href}" width="${w}" height="${h}" alt="${words}" draggable="false"></span>`;
+  }
   const css = document.createElement("style");
-  css.textContent = `.is-free .paid-only,.is-paid .free-only{display:none!important}
+  css.textContent = `${signCss}
+  .lk-sign{all:unset;box-sizing:border-box;cursor:pointer;pointer-events:none;display:block;width:max-content;max-width:100%;margin:0 auto 10px}
+  .is-free .paid-only,.is-paid .free-only{display:none!important}
   .lk-chips{display:flex;flex-wrap:wrap;gap:8px}label.lk-chip{display:inline-block;margin:0;cursor:pointer}.lk-chip input{position:absolute;opacity:0;width:1px;height:1px}.lk-chip span{display:block;border:1.5px solid #D6E7F5;border-radius:999px;padding:7px 13px;font:700 14px Nunito,system-ui,sans-serif;color:#0B2A5B;background:#fff}
   .lk-chip input:checked+span{background:#0B2A5B;border-color:#0B2A5B;color:#fff}.lk-chip input:focus-visible+span{outline:3px solid #1670B5;outline-offset:2px}
   .lk-back{position:fixed;inset:0;background:rgba(10,31,77,.45);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -101,7 +123,7 @@ document.documentElement.classList.add(LAUNCH.free ? "is-free" : "is-paid");
       const nf = (user.user_metadata || {}).ns_family;
       if(!me && nf && nf.country){ const p = { kind: "family", name: nf.contact || "", country: nf.country, curriculum: nf.curriculum || "", grades: nf.grades || [], heard: nf.heard || "", news_ok: !!nf.news_ok }; const r = await db.rpc("ns_customer_save", { p }); if(!r.error && r.data && r.data.ok) me = p; }
       const own = await db.rpc("ns_is_owner"), v = await db.rpc("ns_visit");
-      const b = bar(`<button type="button" class="lk-n" data-f>Give feedback</button> · <button type="button" class="lk-n" data-d>Your details</button>${own.data === true ? ` · <a class="lk-n" style="text-decoration:none" href="owner.html">Owner page</a>` : ""}`);
+      const b = bar(`<button type="button" class="lk-sign" data-f>${birdSign("feedback")}</button><button type="button" class="lk-n" data-d>Your details</button>${own.data === true ? ` · <a class="lk-n" style="text-decoration:none" href="owner.html">Owner page</a>` : ""}`);
       b.querySelector("[data-f]").onclick = () => feedback(db, "en"); b.querySelector("[data-d]").onclick = () => details(db, me, isFamily ? "family" : "teacher", nf && nf.contact);
       if(own.data === true) return;
       if(!me && !later("ns-det-later")) return details(db, null, isFamily ? "family" : "teacher", nf && nf.contact);
@@ -112,7 +134,7 @@ document.documentElement.classList.add(LAUNCH.free ? "is-free" : "is-paid");
   async function parent(db, lang){
     try{ const v = await db.rpc("ns_visit"); if(v.error || !v.data || !v.data.adult) return; parentBar(db, lang); if(v.data && v.data.ask && !later("ns-fb-later")) setTimeout(() => { if(document.getElementById("lkBar")) feedback(db, lang()); }, 20000); }catch(x){}
   }
-  function parentBar(db, lang){ const b = bar(`<button type="button" class="lk-n">${TXT[lang() === "ar" ? "ar" : "en"].b}</button>`); b.querySelector("button").onclick = () => feedback(db, lang()); }
+  function parentBar(db, lang){ const b = bar(`<button type="button" class="lk-sign">${birdSign(lang() === "ar" ? "ar" : "feedback", lang() === "ar")}</button>`); b.querySelector("button").onclick = () => feedback(db, lang()); }
   function clear(){ const b = document.getElementById("lkBar"); if(b) b.remove(); }
 
   /* front page: real, approved words only. The section stays hidden until there is one. */
