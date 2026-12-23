@@ -122,6 +122,8 @@ document.documentElement.classList.add(LAUNCH.free ? "is-free" : "is-paid");
       const m = await db.rpc("ns_customer_me"); if(m.error) return; me = m.data;
       const nf = (user.user_metadata || {}).ns_family;
       if(!me && nf && nf.country){ const p = { kind: "family", name: nf.contact || "", country: nf.country, curriculum: nf.curriculum || "", grades: nf.grades || [], heard: nf.heard || "", news_ok: !!nf.news_ok }; const r = await db.rpc("ns_customer_save", { p }); if(!r.error && r.data && r.data.ok) me = p; }
+      const sf = (user.user_metadata || {}).ns_school;
+      if(!me && sf && sf.country){ const p = { kind: "teacher", name: sf.contact || "", country: sf.country, curriculum: sf.curriculum || "", grades: sf.grades || [], heard: sf.heard || "", news_ok: !!sf.news_ok }; const r = await db.rpc("ns_customer_save", { p }); if(!r.error && r.data && r.data.ok) me = p; }
       const own = await db.rpc("ns_is_owner"), v = await db.rpc("ns_visit");
       const b = bar(`<button type="button" class="lk-sign" data-f>${birdSign("feedback")}</button><button type="button" class="lk-n" data-d>Your details</button>`);
       b.querySelector("[data-f]").onclick = () => feedback(db, "en"); b.querySelector("[data-d]").onclick = () => details(db, me, isFamily ? "family" : "teacher", nf && nf.contact);

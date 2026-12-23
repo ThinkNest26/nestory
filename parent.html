@@ -12,7 +12,7 @@
 <script src="grammar.js"></script>
 <script src="objectives.js"></script>
 <script src="parent-ar.js"></script>
-<script src="launch.js?v=3"></script>
+<script src="launch.js?v=4"></script>
 <style>
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue:#5FB3F2;--blue2:#1670B5;--sky:#E6F2FC;--sky2:#F5F9FD;--green:#E2F1E8;--gink:#2D6248;--amber:#FFF4DE;--aink:#8A5A12;--rose:#FBEDE7;--rink:#9A4022;--muted:#5A6679;--line:#D6E7F5}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -67,7 +67,7 @@ let LANG = (() => { try{ return localStorage.getItem("ns-parent-lang") || "en"; 
 function setLang(l){ LANG = l; try{ localStorage.setItem("ns-parent-lang", l); }catch(e){} draw(); }
 /* Arabic for the parent page: headings, labels, buttons and home tips (exact phrases), plus a few sentences with the child's name */
 const AR = {
- "For parents": "لأولياء الأمور", "Reading report": "تقرير القراءة", "🖨️ Reading report": "🖨️ تقرير القراءة", "🖨️ Print or save as PDF": "🖨️ اطبع أو احفظ بصيغة PDF",
+ "For parents": "لأولياء الأمور", "Signed up with your email?": "هل سجّلت ببريدك الإلكتروني؟", "Go to parent sign in": "انتقل إلى تسجيل دخول أولياء الأمور", "Reading report": "تقرير القراءة", "🖨️ Reading report": "🖨️ تقرير القراءة", "🖨️ Print or save as PDF": "🖨️ اطبع أو احفظ بصيغة PDF",
  "We can't find that code. Please check the parent letter or the parent report.": "لم نجد هذا الرمز. يرجى التحقّق من رسالة أولياء الأمور أو تقرير القراءة.",
  "Too many tries. Please wait a while, or ask your child's teacher.": "محاولات كثيرة. يرجى الانتظار قليلًا أو سؤال معلّم طفلك.", "Please wait a minute and try again.": "يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.",
  "Reading journey": "رحلة القراءة", "Shown after the first check.": "يظهر بعد أول اختبار.", "day": "يوم", "days": "أيام", "Home reading in the last 4 weeks": "القراءة في البيت في آخر 4 أسابيع", "Notes": "ملاحظات",
@@ -270,7 +270,7 @@ function draw2(){
       <p class="hint" style="margin-bottom:14px">Type the parent code from your parent letter or your child's reading report to see how their reading is going.</p>
       <input id="code" maxlength="14" placeholder="P-XXXX-0000" onkeydown="if(event.key==='Enter')login(this.value)" autocomplete="off">
       <button class="btn" style="width:100%;margin-top:12px" onclick="login($('#code').value)">See my child's reading</button>${err ? `<div class="err">${esc(err)}</div>` : ""}
-      <p class="hint" style="margin-top:14px">You see the same information as your child's teacher shares in their reading report. Nothing can be changed from this page.</p></div></div>`;
+      <p class="hint" style="margin-top:14px">You see the same information as your child's teacher shares in their reading report. Nothing can be changed from this page.</p><p class="hint" style="margin-top:12px"><b>Signed up with your email?</b> <a class="link" style="font-weight:800" href="app.html?as=parent">Go to parent sign in</a></p></div></div>`;
   const name = me.first_name, b = ns.band, ts = tests.filter(t => t.kind === "test").sort((a, c) => String(a.created_at).localeCompare(String(c.created_at))), first = ts[0], last = ts[ts.length - 1];
   const an = b ? analyseChild({ first_name: name, band: b, grade: me.grade, tests: tests.map(t => ({ kind: t.kind, skills: t.skills, at: t.created_at })), reads: reads.map(r => Object.assign({ at: r.created_at }, r)), journey: [] }) : null;
   const m = new Date().getMonth() + 1, y = m >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1, termStart = m >= 8 ? `${y}-08-01` : m <= 3 ? `${y + 1}-01-01` : `${y + 1}-04-01`;
