@@ -67,7 +67,7 @@ let LANG = (() => { try{ return localStorage.getItem("ns-parent-lang") || "en"; 
 function setLang(l){ LANG = l; try{ localStorage.setItem("ns-parent-lang", l); }catch(e){} draw(); }
 /* Arabic for the parent page: headings, labels, buttons and home tips (exact phrases), plus a few sentences with the child's name */
 const AR = {
- "For parents": "لأولياء الأمور", "Signed up with your email?": "هل سجّلت ببريدك الإلكتروني؟", "Go to parent sign in": "انتقل إلى تسجيل دخول أولياء الأمور", "Reading report": "تقرير القراءة", "🖨️ Reading report": "🖨️ تقرير القراءة", "🖨️ Print or save as PDF": "🖨️ اطبع أو احفظ بصيغة PDF",
+ "For parents": "لأولياء الأمور", "My children": "أطفالي", "Signed up with your email?": "هل سجّلت ببريدك الإلكتروني؟", "Go to parent sign in": "انتقل إلى تسجيل دخول أولياء الأمور", "Reading report": "تقرير القراءة", "🖨️ Reading report": "🖨️ تقرير القراءة", "🖨️ Print or save as PDF": "🖨️ اطبع أو احفظ بصيغة PDF",
  "We can't find that code. Please check the parent letter or the parent report.": "لم نجد هذا الرمز. يرجى التحقّق من رسالة أولياء الأمور أو تقرير القراءة.",
  "Too many tries. Please wait a while, or ask your child's teacher.": "محاولات كثيرة. يرجى الانتظار قليلًا أو سؤال معلّم طفلك.", "Please wait a minute and try again.": "يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.",
  "Reading journey": "رحلة القراءة", "Shown after the first check.": "يظهر بعد أول اختبار.", "day": "يوم", "days": "أيام", "Home reading in the last 4 weeks": "القراءة في البيت في آخر 4 أسابيع", "Notes": "ملاحظات",
@@ -97,11 +97,14 @@ const AR_RE = [[/^(.+)'s reading$/, "قراءة $1"], [/^Updated (.+)$/, "آخر
 function arabise(root){ if(LANG !== "ar") return; if(typeof PAR_APPLY === "function" && !PAR_APPLY.done){ PAR_APPLY(); PAR_APPLY.done = true; } const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; while(w.nextNode()) L.push(w.currentNode);
   L.forEach(n => { const t = n.nodeValue.trim(); if(!t) return; if(AR[t]){ n.nodeValue = n.nodeValue.replace(t, AR[t]); return; } for(const [re, r] of AR_RE){ if(re.test(t)){ n.nodeValue = n.nodeValue.replace(t, t.replace(re, r)); return; } } }); }
 
+/* opened from a family account (app.html): no teacher is involved, so teacher wording is left out */
+const famHome = () => { try{ return sessionStorage.getItem("ns-fam") === "1"; }catch(e){ return false; } };
 async function start(){
   try{
     const { data: { session } } = await db.auth.getSession();
     if(!session){ const r = await db.auth.signInAnonymously(); if(r.error) throw r.error; }
     const hp = new URLSearchParams(location.hash.slice(1)), k = hp.get("p") || hp.get("k");
+    if(k){ try{ if(hp.get("fam")) sessionStorage.setItem("ns-fam", "1"); else sessionStorage.removeItem("ns-fam"); }catch(e){} }
     if(k){ history.replaceState(null, "", location.pathname); return login(k); }
     const { data } = await db.rpc("me_student");
     if(data){ me = data; await load(); return draw(); }
@@ -255,7 +258,7 @@ function parentNext(name, b, tasks, done){
   if(left) L.push(["task" + left, A ? `لدى ${name} مهام من المعلّم لم تُنجز بعد (${left}).` : `${name} has ${left} ${left === 1 ? "task" : "tasks"} from the teacher to do.`, A ? "عرض المهام" : "See tasks", "nsScroll('#tasks')"]);
   if(plan && (plan.targets || []).length) L.push(["plan", A ? `اطّلع على طرق مساعدة ${name} في خطة القراءة.` : `See how you can help with ${name}'s reading plan.`, A ? "خطة القراءة" : "Reading plan", "nsScroll('#plancard')"]);
   if(reads.length) L.push(["ask" + reads.length, A ? `اسأل ${name} عن آخر قصة قرأها.` : `Ask ${name} about the last story they read.`, A ? "هذا الأسبوع" : "This week", "nsScroll('.week')"]);
-  if(!b) L.push(["test", A ? `سيأخذ ${name} اختبار القراءة في المدرسة. بعده ستظهر قراءته هنا.` : `${name} will take the reading test at school. After that, you'll see their reading here.`, "", ""]);
+  if(!b) L.push(["test", A ? famHome() ? `يمكن أن يأخذ ${name} اختبار القراءة من صفحته في Nestory. بعد ذلك ستظهر القراءة هنا.` : `سيأخذ ${name} اختبار القراءة في المدرسة. بعده ستظهر قراءته هنا.` : famHome() ? `${name} can take the reading test on their own Nestory page. After that, you'll see their reading here.` : `${name} will take the reading test at school. After that, you'll see their reading here.`, "", ""]);
   if(!L.length) return "";
   const [id, t, btn, act] = L[0]; if(nsHidden("p", id)) return "";
   return `<div class="nextstep" id="nextstep"><div class="nsx"><small>${A ? "الخطوة التالية" : "Your next step"}</small><b>${esc(t)}</b></div>${btn ? `<button class="btn" style="width:auto;margin:0;padding:10px 16px" onclick="${act}">${btn}</button>` : ""}<button class="nshide" onclick="nsHide('p','${id}')" aria-label="${A ? "إخفاء اليوم" : "Hide for today"}">✕</button></div>`;
@@ -280,7 +283,7 @@ function draw2(){
     .map(t => LANG === "ar" && typeof PAR !== "undefined" && PAR.kid[t] ? PAR.kid[t] : t.replace(/^I can /, "").replace(/\bI\b/g, "they").replace(/\bmy\b/g, "their").replace(/\bme\b/g, "them").replace(/^./, c => c.toUpperCase()));
   const tasks = groups.flatMap(g => (g.items || []).map(it => ({ it, g })));
   const done = (it, since) => it.kind === "grammar" ? gram.some(x => x.topic === it.id && x.created_at >= since) : reads.some(x => x.text_id === it.id && x.created_at >= since);
-  $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><span class="hint">For parents</span><span class="sp"></span><button class="lang" onclick="setLang(LANG === 'ar' ? 'en' : 'ar')" aria-label="${LANG === "ar" ? "English" : "العربية"}">${LANG === "ar" ? "English" : "العربية"}</button><button class="link" onclick="signOut()">Sign out</button></div></div>
+  $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><span class="hint">For parents</span><span class="sp"></span><button class="lang" onclick="setLang(LANG === 'ar' ? 'en' : 'ar')" aria-label="${LANG === "ar" ? "English" : "العربية"}">${LANG === "ar" ? "English" : "العربية"}</button>${famHome() ? `<a class="link" href="app.html">My children</a>` : `<button class="link" onclick="signOut()">Sign out</button>`}</div></div>
   <div class="main"><div class="phead"><div><h1 style="margin-bottom:4px">${esc(name)}'s reading</h1><p class="hint" style="margin-bottom:16px">Updated ${fmtDate(new Date())}</p></div>${b || arHas() ? `<button class="btn soft" onclick="printReport()">🖨️ Reading report</button>` : ""}</div>${parentNext(name, b, tasks, done)}${weekCard(name)}${planCard(name)}
     ${!b ? `<div class="card"><h2>The reading test is still to come</h2><p class="hint" style="margin-top:6px">${esc(name)} hasn't taken the Nestory reading test yet. Once they have, you'll see their reading age, colour band and progress here.</p></div>` : `
     <div class="kpis"><div class="kpi"><small>Colour band</small><b><span class="sw" style="background:${bandColour(b)}"></span>${bandName(b)}</b><span>${esc(BANDS[b][3])} level</span></div>
@@ -292,10 +295,10 @@ function draw2(){
         <p class="hint" style="margin-top:10px">Grammar in this band: ${esc(BANDS[b][6])}</p></div>
       <div class="card"><div class="lbl">Reading skills</div>${an && Object.keys(an.profile).length ? `<div class="bars">${Object.entries(an.profile).sort((a, b2) => SKILL_ORDER.indexOf(a[0]) - SKILL_ORDER.indexOf(b2[0])).map(([s, v]) => `<div class="b"><span>${SKILL_NAMES[s] || s}</span><div class="t"><i style="width:${v}%;background:${v >= 80 ? "#8FC9A8" : v >= 60 ? "#F1C27D" : "#E6A595"}"></i></div><span>${v}%</span></div>`).join("")}</div>` : `<p class="hint">Shown after a few stories.</p>`}</div></div>
     <div class="grid2"><div class="card"><div class="lbl">How you can help at home</div><ul class="list">${[...(an ? an.next.map(n => `<b>${SKILL_NAMES[n.skill]}:</b> ${esc(n.parent)}`) : []), ...HOME_TIPS(b).map(esc)].slice(0, 4).map(x => `<li>${x}</li>`).join("")}</ul></div>
-      <div class="card" id="tasks"><div class="lbl">Set by the teacher</div>${tasks.length ? tasks.map(({ it, g }) => { const t = it.kind === "grammar" ? (GQ_TOPICS.find(x => x.id === it.id) || {}).title : (TEXTS.find(x => x.id === it.id) || {}).title;
-          return t ? `<div class="task"><span><b>${esc(t)}</b><br><span class="hint">${it.kind === "grammar" ? "Grammar quiz" : "Story"}${g.due ? " · by " + fmtDate(g.due) : ""}</span></span>${done(it, g.created_at) ? `<span class="pos">Done</span>` : `<span class="mut">To do</span>`}</div>` : ""; }).join("") : `<p class="hint">Nothing set at the moment.</p>`}</div></div>`}
+      ${famHome() ? "" : `<div class="card" id="tasks"><div class="lbl">Set by the teacher</div>${tasks.length ? tasks.map(({ it, g }) => { const t = it.kind === "grammar" ? (GQ_TOPICS.find(x => x.id === it.id) || {}).title : (TEXTS.find(x => x.id === it.id) || {}).title;
+          return t ? `<div class="task"><span><b>${esc(t)}</b><br><span class="hint">${it.kind === "grammar" ? "Grammar quiz" : "Story"}${g.due ? " · by " + fmtDate(g.due) : ""}</span></span>${done(it, g.created_at) ? `<span class="pos">Done</span>` : `<span class="mut">To do</span>`}</div>` : ""; }).join("") : `<p class="hint">Nothing set at the moment.</p>`}</div>`}</div>`}
     ${arabCard(name)}
-    <p class="hint" style="text-align:center;margin-top:10px">Questions about ${esc(name)}'s reading? Please speak to their class teacher.</p></div>`;
+    ${famHome() ? "" : `<p class="hint" style="text-align:center;margin-top:10px">Questions about ${esc(name)}'s reading? Please speak to their class teacher.</p>`}</div>`;
 }
 start();
 </script>
