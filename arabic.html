@@ -19,6 +19,7 @@
 <script src="arabic-g5.js"></script>
 <script src="arabic-kg.js"></script>
 <script src="arabic-stretch.js"></script>
+<script src="buddies-ar.js?v=1"></script>
 <style>
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue2:#1670B5;--sky:#E6F2FC;--line:#D6E7F5;--muted:#5A6679;--good:#2D6248;--goodbg:#E2F1E8;--bad:#9A4022;--badbg:#FBE6DE}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -130,6 +131,7 @@ const db = window.__mockDb || supabase.createClient(SB_URL, SB_KEY, { auth: { st
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const arBandIn = b => arBandName(b).replace(/\u064F(?=\u0651?(\s|$))/g, "\u0650"); // the level name after فِي / إِلَى / مِنَ
 let me = null, AR = null, screen = "load", T = null, RD = null, CK = null, SUP = {}, MYR = false, GQ = null, gRes = [], gSet = [];
 let prefs = {}; try{ prefs = JSON.parse(localStorage.getItem("ns_prefs") || "{}") || {}; }catch(e){ prefs = {}; }
 try{ localStorage.setItem("ns_lang", "ar"); }catch(e){}
@@ -261,9 +263,9 @@ function homeView(){
     return h + `</div>`;
   }
   const L = bandTexts(b), done = L.filter(t => bestFor(t.id) !== null).length;
-  h += `<div class="card"><div class="bandcard"><div class="dot" style="background:${arBandColour(b)}"></div><div><small>أَنَا قَارِئٌ فِي الْمُسْتَوَى</small><b>${arBandName(b)}</b><small>عَدَدُ قِرَاءَاتِي: ${AR.reads.length}</small></div></div>${arPath(b)}
-    ${L.length ? `<p class="sub" style="margin:12px 0 0">${done} مِنْ ${L.length} قِصَّةً فِي الْمُسْتَوَى ${arBandName(b)}</p><div class="bar"><i style="width:${Math.round(done / L.length * 100)}%"></i></div>` : `<p class="sub" style="margin-top:12px">قِصَصُ هَذَا الْمُسْتَوَى قَرِيبًا. شُكْرًا عَلَى صَبْرِكَ!</p>`}</div>`;
-  if(checkReady()) h += `<div class="card center" style="background:var(--goodbg)"><div style="font-size:44px">🌟</div><h2>أَنْتَ جَاهِزٌ لِاخْتِبَارِ الْمُسْتَوَى!</h2><p class="sub" style="color:var(--good)">أَجِبْ عَنْ أَسْئِلَةٍ مِنَ الْمُسْتَوَى ${arBandName(b + 1)}. إِذَا نَجَحْتَ، تَنْتَقِلُ إِلَيْهِ!</p><button class="btn green" onclick="startCheck()">اِبْدَأِ اخْتِبَارَ الْمُسْتَوَى ›</button></div>`;
+  h += `<div class="card"><div class="bandcard"><div class="dot" style="background:${arBandColour(b)}"></div><div><small>أَنَا قَارِئٌ فِي الْمُسْتَوَى</small><b>${arBandIn(b)}</b><small>عَدَدُ قِرَاءَاتِي: ${AR.reads.length}</small></div></div>${arPath(b)}
+    ${L.length ? `<p class="sub" style="margin:12px 0 0">${done} مِنْ ${L.length} قِصَّةً فِي الْمُسْتَوَى ${arBandIn(b)}</p><div class="bar"><i style="width:${Math.round(done / L.length * 100)}%"></i></div>` : `<p class="sub" style="margin-top:12px">قِصَصُ هَذَا الْمُسْتَوَى قَرِيبًا. شُكْرًا عَلَى صَبْرِكَ!</p>`}</div>`;
+  if(checkReady()) h += `<div class="card center" style="background:var(--goodbg)"><div style="font-size:44px">🌟</div><h2>أَنْتَ جَاهِزٌ لِاخْتِبَارِ الْمُسْتَوَى!</h2><p class="sub" style="color:var(--good)">أَجِبْ عَنْ أَسْئِلَةٍ مِنَ الْمُسْتَوَى ${arBandIn(b + 1)}. إِذَا نَجَحْتَ، تَنْتَقِلُ إِلَيْهِ!</p><button class="btn green" onclick="startCheck()">اِبْدَأِ اخْتِبَارَ الْمُسْتَوَى ›</button></div>`;
   if(L.length){ const nx = nextText(b);
     h += `<div class="card"><h2>📖 رِحْلَتِي فِي الْقِصَصِ</h2><div class="journey" aria-label="رحلة القراءة">${L.map((t, i) => { const d = bestFor(t.id) !== null, n = nx && nx.t.id === t.id;
       return `<button class="${d ? "done" : ""} ${n ? "next" : ""}" ${d || n ? `onclick="openText('${t.id}')"` : "disabled"} title="${esc(t.title)}" aria-label="${i + 1}">${d ? "✓" : i + 1}</button>`; }).join("")}</div>
@@ -314,8 +316,8 @@ function gResultView(){ const sc = GQ.score, wrong = GQ.answers.filter(a => !a.o
 function startCheck(){ const to = AR.band + 1, P = AR_CHECKS[to]; if(!P) return;
   const items = []; P.forEach((p, pi) => p.q.forEach((q, qi) => items.push({ pi, q: q[0], opts: q[1], a: q[2], code: q[3], ord: shuffle(q[1].map((o, k) => k)) })));
   CK = { to, P, items, i: 0, right: 0, answers: [], pick: null, saving: false }; go("cintro"); }
-function checkIntroView(){ return head("اِخْتِبَارُ الْمُسْتَوَى", `أَسْئِلَةٌ مِنَ الْمُسْتَوَى ${arBandName(CK.to)}`, "go('home')") + `<div class="body"><div class="card center"><div style="font-size:56px">🌟</div>
-  <h2>هَيَّا نَنْتَقِلْ إِلَى الْمُسْتَوَى ${arBandName(CK.to)}!</h2><p class="sub">سَتَقْرَأُ نَصَّيْنِ جَدِيدَيْنِ، وَتُجِيبُ عَنْ ${CK.items.length} أَسْئِلَةٍ. إِذَا أَجَبْتَ إِجَابَاتٍ صَحِيحَةً كَثِيرَةً، تَنْتَقِلُ إِلَى الْمُسْتَوَى الْجَدِيدِ.</p>
+function checkIntroView(){ return head("اِخْتِبَارُ الْمُسْتَوَى", `أَسْئِلَةٌ مِنَ الْمُسْتَوَى ${arBandIn(CK.to)}`, "go('home')") + `<div class="body"><div class="card center"><div style="font-size:56px">🌟</div>
+  <h2>هَيَّا نَنْتَقِلْ إِلَى الْمُسْتَوَى ${arBandIn(CK.to)}!</h2><p class="sub">سَتَقْرَأُ نَصَّيْنِ جَدِيدَيْنِ، وَتُجِيبُ عَنْ ${CK.items.length} أَسْئِلَةٍ. إِذَا أَجَبْتَ إِجَابَاتٍ صَحِيحَةً كَثِيرَةً، تَنْتَقِلُ إِلَى الْمُسْتَوَى الْجَدِيدِ.</p>
   <button class="btn green" onclick="go('check')">أَنَا جَاهِزٌ ›</button></div></div>`; }
 function checkView(){ if(!CK.items[CK.i]) return SCREENS.load(); const it = CK.items[CK.i], P = CK.P[it.pi], first = CK.items.findIndex(x => x.pi === it.pi) === CK.i, n = CK.items.length;
   return head("اِخْتِبَارُ الْمُسْتَوَى", `سُؤَالُ ${CK.i + 1} مِنْ ${n}`, "if(confirm('هَلْ تُرِيدُ أَنْ تَخْرُجَ؟ يُمْكِنُكَ أَنْ تَبْدَأَ مِنْ جَدِيدٍ لَاحِقًا.'))go('home')") + `<div class="body"><div class="prog">${CK.items.map((x, k) => `<i class="${k < CK.i ? "on" : ""}"></i>`).join("")}</div>
@@ -331,7 +333,7 @@ async function cNext(){ const it = CK.items[CK.i], ok = CK.pick === it.a; if(ok)
   CK.saved = !r.error && r.data && r.data.ok; CK.up = !!(r.data && r.data.up); CK.score = score; await loadMe(); go("cdone"); }
 function checkDoneView(){ const up = CK.up;
   return head(up ? "مُبَارَكٌ!" : "أَحْسَنْتَ الْمُحَاوَلَةَ!", "اِخْتِبَارُ الْمُسْتَوَى", "go('home')") + `<div class="body"><div class="card center"><div class="stars">${up ? "🎉⭐🎉" : "⭐"}</div>
-    <h2>${!CK.saved ? "لَمْ نَسْتَطِعْ حِفْظَ إِجَابَاتِكَ." : up ? `اِنْتَقَلْتَ إِلَى الْمُسْتَوَى ${arBandName(CK.to)}!` : "اِقْرَأْ قِصَصًا أُخْرَى، ثُمَّ حَاوِلْ مَرَّةً أُخْرَى."}</h2>
+    <h2>${!CK.saved ? "لَمْ نَسْتَطِعْ حِفْظَ إِجَابَاتِكَ." : up ? `اِنْتَقَلْتَ إِلَى الْمُسْتَوَى ${arBandIn(CK.to)}!` : "اِقْرَأْ قِصَصًا أُخْرَى، ثُمَّ حَاوِلْ مَرَّةً أُخْرَى."}</h2>
     <p class="sub">${!CK.saved ? "أَخْبِرْ مُعَلِّمَكَ." : up ? "قِصَصٌ جَدِيدَةٌ تَنْتَظِرُكَ. هَيَّا نَقْرَأْ!" : "بَعْدَ خَمْسِ قِصَصٍ، يُمْكِنُكَ أَنْ تُحَاوِلَ مِنْ جَدِيدٍ. أَنْتَ تَتَقَدَّمُ!"}</p>
     <button class="btn green" onclick="go('home')">هَيَّا ›</button></div></div>`; }
 
@@ -677,6 +679,7 @@ function paperResultView(){
     <div class="row"><button class="btn ghost" onclick="PP.review=!PP.review;draw()">${PP.review ? "أَخْفِ" : "👀 أَرِنِي"} إِجَابَاتِي</button><button class="btn green" onclick="PP=null;go('papers')">أَوْرَاقُ الْقِرَاءَةِ ›</button></div></div>
     ${PP.review ? PP.p.texts.map((t, ti) => `<div class="card"><h2>${esc(t.title)}</h2>${t.qs.map((q, qi) => ppQ(ti, qi)).join("")}</div>`).join("") : ""}</div>`; }
 
+if(typeof NSBuddyAr !== "undefined"){ try{ NSBuddyAr.init(); }catch(e){} }
 start();
 </script>
 </body>
