@@ -17,7 +17,7 @@
 <script src="papers.js"></script>
 <script src="objectives.js"></script>
 <script src="launch.js?v=4"></script>
-<script src="family.js?v=1"></script>
+<script src="family.js?v=2"></script>
 <style>
   .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.gcard.mine{box-shadow:0 0 0 3px #8FC9A8}.gcard a.btn{text-decoration:none}
   .homegrid{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}.stat.click{text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;font:inherit}.stat.click:hover{border-color:var(--blue)}.stat .hint{display:block;font-size:12px}
@@ -126,7 +126,7 @@
 .fam .hint{font-size:15px}.famstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 8px}.famstats div{background:var(--sky2);border-radius:12px;padding:10px}.famstats small{display:block;font-weight:800;color:var(--muted);font-size:13px;margin-bottom:4px}.famstats b{color:var(--navy);font-size:17px}
 .famnext{background:#FFF8EC;border:1px solid #F6DFB5;border-radius:14px;padding:12px 14px;margin-top:12px}.famnext b{color:var(--navy);font-size:16px}
 .fambtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.fambtns .btn{text-decoration:none;min-height:44px}.fambtns .btn.green{flex:1 1 100%;justify-content:center;font-size:17px}.fambtns .btn.soft{flex:1;justify-content:center}
-.famform{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;margin-top:12px}.famform input,.famform select{font-size:16px;min-height:46px}.box .famform{grid-template-columns:1fr 1fr}.box .famform>div:last-child{grid-column:1/-1}.famadd .btn{padding:13px 22px;font-size:16px}.how.fam3{grid-template-columns:repeat(3,1fr)}
+.famform{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;margin-top:12px}.famform input,.famform select{font-size:16px;min-height:46px}.box .famform{grid-template-columns:1fr 1fr}.box .famform>div:last-child{grid-column:1/-1}.famform select{appearance:none;-webkit-appearance:none;padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%230B2A5B' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M2 2l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}.famadd .btn{padding:13px 22px;font-size:16px}.how.fam3{grid-template-columns:repeat(3,1fr)}
 .famcode{display:flex;gap:18px;align-items:center;margin-top:12px}.famcode svg{flex:none}.famcode b.mono{font-size:26px;letter-spacing:2px;color:var(--navy)}a.btn{text-decoration:none}
 .famset{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid #EEF2F7;padding:12px 0}.famset:first-of-type{margin-top:18px}.famset .btn{flex:none}
 @media (max-width:640px){.famform,.box .famform,.how.fam3{grid-template-columns:1fr}.famcode{flex-direction:column;text-align:center}.famgrid{grid-template-columns:1fr}}
@@ -476,9 +476,14 @@ async function removeChild(id){
   toast(`${k.first_name} has been removed ✓`); S.kid = null; await openClass(S.cls.id);
 }
 async function retestAll(){ if(!confirm("Ask every child in this class to take the reading test again?")) return; for(const k of S.kids) await db.rpc("ns_set_info", { p_student: k.id, p_rwi: null, p_birth: null, p_retest: true }); toast("Reading test set for the class ✓"); openClass(S.cls.id); }
+/* the database only lets a teacher read a class once they are linked to it, which happens just after it is saved: so save first, then read */
+async function makeClass(name, grade){
+  const id = crypto.randomUUID(), r = await db.from("classes").insert({ id, name, grade }); if(r.error) return r;
+  return db.from("classes").select("id, name, grade, code").eq("id", id).single();
+}
 async function addClass(){
   const name = $("#cn").value.trim(), grade = $("#cg").value; if(!name) return;
-  const { data, error } = await db.from("classes").insert({ name, grade }).select("id, name, grade, code").single();
+  const { data, error } = await makeClass(name, grade);
   if(error){ S.error = errMsg(error); return render(); }
   toast("Class created ✓"); S.classes.push(data); if(S.tab !== "start") S.tab = "children"; openClass(data.id);
 }
@@ -500,7 +505,7 @@ function newClass(){ S.wiz = { step: 1 }; render(); setTimeout(() => $("#wcn") &
 function addChildren(){ if(!S.cls) return newClass(); S.wiz = { step: 2 }; render(); setTimeout(() => $("#wnk") && $("#wnk").focus(), 50); }
 async function wizCreate(){
   const name = $("#wcn").value.trim(), grade = $("#wcg").value; if(!name){ toast("Type a class name"); return; }
-  const { data, error } = await db.from("classes").insert({ name, grade }).select("id, name, grade, code").single();
+  const { data, error } = await makeClass(name, grade);
   if(error){ S.error = errMsg(error); S.wiz = null; return render(); }
   S.classes.push(data); S.wiz = { step: 2 }; await openClass(data.id); setTimeout(() => $("#wnk") && $("#wnk").focus(), 50);
 }

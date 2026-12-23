@@ -92,11 +92,11 @@ function famFail(msg, label){ const e = $("#ferr"), b = $("#fgo"); if(e){ e.text
 async function famAdd(){
   if(famRoom() <= 0) return famFail(`Your ${famPlanName()} plan is full.`, "Add my child");
   const v = famRead(); if(!v) return;
-  const c = await db.from("classes").insert({ name: v.name, grade: v.grade }).select("id").single();
-  if(c.error || !c.data) return famFail(errMsg(c.error), "Add my child");
+  const c = await makeClass(v.name, v.grade), sorry = "We couldn't add your child just now. Please try again, or email info@thinknesthub.com.";
+  if(c.error || !c.data) return famFail(sorry, "Add my child");
   const used = S.fam.kids.map(k => k.picture), free = PICTURES.filter(p => !used.includes(p)), picture = free[Math.floor(Math.random() * free.length)];
   const s = await db.from("students").insert([{ class_id: c.data.id, first_name: v.name, picture }]).select("id");
-  if(s.error || !s.data || !s.data.length){ await db.rpc("ns_class_delete", { p_class: c.data.id }); return famFail(errMsg(s.error), "Add my child"); }
+  if(s.error || !s.data || !s.data.length){ await db.rpc("ns_class_delete", { p_class: c.data.id }); return famFail(sorry, "Add my child"); }
   if(v.birth) await db.rpc("ns_set_info", { p_student: s.data[0].id, p_rwi: null, p_birth: v.birth, p_retest: null });
   await famLoad(); S.fm = { type: "ready", id: s.data[0].id, fresh: true }; S.tab = "start"; render(); toast(`${v.name} is ready ✓`);
 }
