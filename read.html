@@ -19,6 +19,7 @@
 <script src="arabic-vocab.js"></script>
 <script src="papers.js"></script>
 <script src="objectives.js"></script>
+<script src="family-kids.js?v=1"></script>
 <script src="buddies.js?v=1"></script>
 <style>
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue:#5FB3F2;--blue2:#1670B5;--sky:#E6F2FC;--sky2:#F5F9FD;--green:#E2F1E8;--green2:#8FC9A8;--gink:#2D6248;--muted:#5A6679;--line:#D6E7F5}
@@ -199,7 +200,7 @@ function supLog(kind, ref, withExtra){ const L = supUsedNow(withExtra); if(!L.le
 function caption(text){ if(!supv("hearing") || !text) return; let c = document.getElementById("cap"); if(!c){ c = document.createElement("div"); c.id = "cap"; c.className = "cap"; c.setAttribute("role", "status"); c.setAttribute("aria-live", "polite"); document.body.appendChild(c); }
   const t = String(text); c.innerHTML = `<b>Nestory says</b>${esc(t.length > 240 ? t.slice(0, 237) + "…" : t)}`; c.style.display = "block"; clearTimeout(c._t); c._t = setTimeout(() => { c.style.display = "none"; }, Math.min(9000, Math.max(2800, t.length * 75))); }
 
-function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2000); }
+function toast(t){ t = famText(t); const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2000); }
 /* Voice: a soft, natural female voice. The best voice the device has is chosen: "Natural", "Enhanced" or "Premium" voices first. */
 const VOICE_ORDER = [/Sonia.*Natural/i, /Libby.*Natural/i, /Natural.*(Female|Sonia|Libby|Maisie|Aria|Jenny|Emma|Ava)/i, /(Aria|Jenny|Emma|Ava).*Natural/i, /Serena.*(Premium|Enhanced)/i, /Kate.*(Premium|Enhanced)/i, /Martha|Stephanie/i, /(Premium|Enhanced)/i,
   /Serena/i, /Kate/i, /Google UK English Female/i, /Samantha/i, /Karen|Moira|Tessa|Fiona/i, /Female/i];
@@ -214,7 +215,7 @@ try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
 function mkU(text){ if(!VOICE) pickVoice(); const u = new SpeechSynthesisUtterance(text);
   if(VOICE){ u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = "en-GB";
   u.rate = supv("slow") ? .68 : .86; u.pitch = 1; u.volume = 1; return u; }
-function speak(text, nocap){ HL.token++; clearHL(); if(!nocap) caption(text); try{ speechSynthesis.cancel(); speechSynthesis.speak(mkU(text)); }catch(e){} }
+function speak(text, nocap){ text = famText(text); HL.token++; clearHL(); if(!nocap) caption(text); try{ speechSynthesis.cancel(); speechSynthesis.speak(mkU(text)); }catch(e){} }
 function stopRead(){ HL.token++; clearHL(); try{ speechSynthesis.cancel(); }catch(e){} const c = document.getElementById("cap"); if(c) c.style.display = "none"; }
 function clearHL(){ document.querySelectorAll(".reader .hw.on").forEach(x => x.classList.remove("on")); document.querySelectorAll(".reader p.hp").forEach(x => x.classList.remove("hp")); }
 /* read aloud with each word highlighted, paragraph by paragraph (only the paragraphs on screen) */
@@ -259,10 +260,10 @@ function myrToggle(k){ if(SUP[k]) return; prefs["s_" + k] = !prefs["s_" + k]; lo
 function myrTint(v){ if(SUP.tint) return; prefs.s_tint = v; localStorage.setItem("ns_prefs", JSON.stringify(prefs)); draw(); }
 function myrView(){ if(!MYR) return ""; const tint = supTint();
   return `<div class="myr" onclick="if(event.target===this)myReading(false)" role="dialog" aria-modal="true" aria-label="My reading"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Aa My reading</h2><button class="back" style="position:static" onclick="myReading(false)">Done</button></div>
-    <p class="sub" style="text-align:left;margin:0">Choose what helps you read.${Object.keys(SUP).length ? " Your teacher has switched some on for you." : ""}</p>
-    <div style="margin-top:14px;font-weight:900;color:var(--navy)">Background colour${SUP.tint ? " · set by your teacher" : ""}</div>
+    <p class="sub" style="text-align:left;margin:0">Choose what helps you read.${Object.keys(SUP).length ? " Your⁠ teacher has switched some on for you." : ""}</p>
+    <div style="margin-top:14px;font-weight:900;color:var(--navy)">Background colour${SUP.tint ? " · set by your⁠ teacher" : ""}</div>
     <div class="sw" role="group" aria-label="Background colour">${MYR_TINTS.map(([v, l, c]) => `<button class="${tint === v ? "on" : ""}" style="background:${c}" aria-label="${l}" aria-pressed="${tint === v}" ${SUP.tint ? "disabled" : ""} onclick="myrTint('${v}')"></button>`).join("")}</div>
-    ${MYR_OPTS.map(([k, l, d]) => `<button class="opt ${supv(k) ? "on" : ""}" aria-pressed="${supv(k)}" onclick="myrToggle('${k}')"><span>${l}<small>${SUP[k] ? "Set by your teacher" : d}</small></span><span class="tk">${supv(k) ? "✅" : "⬜"}</span></button>`).join("")}
+    ${MYR_OPTS.map(([k, l, d]) => `<button class="opt ${supv(k) ? "on" : ""}" aria-pressed="${supv(k)}" onclick="myrToggle('${k}')"><span>${l}<small>${SUP[k] ? "Set by your⁠ teacher" : d}</small></span><span class="tk">${supv(k) ? "✅" : "⬜"}</span></button>`).join("")}
   </div></div>`; }
 /* Picture prompts: scenes.js chooses the picture for each scene. */
 function scenePic(key, cls){ return sceneSVG(key, cls); }
@@ -296,6 +297,7 @@ async function codeLogin(code){
 window.addEventListener("hashchange", () => { const k = new URLSearchParams(location.hash.slice(1)).get("k"); if(k){ history.replaceState(null, "", location.pathname); codeLogin(k); } });
 let myGroups = [];
 async function loadMe(){
+  await famCheck();
   const [a, b, c, w, gr, gs] = await Promise.all([db.rpc("ns_me"), db.from("ns_reads").select("text_id, band, score, comp, grammar, seconds, answers, created_at").eq("student_id", me.student_id).order("created_at"),
     db.from("ns_tests").select("kind, band, reading_age, skills, created_at").eq("student_id", me.student_id).order("created_at"), db.rpc("ns_my_window"), db.from("ns_grammar").select("topic, score, correct, total, created_at").eq("student_id", me.student_id).order("created_at"),
     db.from("ns_grammar_set").select("topic, set_at").eq("class_id", me.class_id)]);
@@ -317,7 +319,7 @@ const SCREENS = {
     <button class="btn" id="go" style="margin-top:14px" onclick="codeLogin($('#cc').value)">Let's go ➜</button><p class="msg" role="alert" aria-live="polite"></p></div></div>`,
   rr: rrView, home: homeView, papers: papersView, paper: paperView, workshop: workshopView, write: writeView, mywriting: myWritingView, wpiece: pieceView, grammar: grammarView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, intro: introView, assess: assessView, early: earlyView, test: testView, read: readView, check: checkView, result: resultView
 };
-function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)() + myrView(); afterDraw(); }
+function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)() + myrView(); famWords($("#app")); afterDraw(); }
 
 function bandPath(b){ return `<div class="path" aria-label="My reading journey">${BANDS.slice(1).map(x => `<span class="${x[0] === b ? "on" : x[0] < b ? "done" : ""}" style="background:${x[2]}" title="${x[1]}"></span>`).join("")}</div>`; }
 /* next-step guide: one short message at the top, hidden for today with ✕ (comes back when the message changes) */
@@ -329,9 +331,9 @@ function kidNext(b){
   const L = [];
   if(myWin && myWin.kind === "band") L.push(["check", "It's reading check time! Read a new text and answer the questions.", "Start", "startAssess()"]);
   if(ns.ready_check) L.push(["band" + b, `You're ready for a band check! Do well and you move up.`, "Start", "startCheck()"]);
-  if(RRQ.requested) L.push(["rr", "Your teacher wants to hear you read aloud.", "Let's read", "rrStart()"]);
+  if(RRQ.requested) L.push(["rr", "Your⁠ teacher wants to hear you read aloud.", "Let's read", "rrStart()"]);
   const T = myGroups.flatMap(g => (g.items || []).map(it => ({ it, g }))).filter(x => x.it.kind === "grammar" ? GQ_BY_ID[x.it.id] : TEXTS.some(t => t.id === x.it.id)).find(x => !myTaskDone(x.it, x.g.created_at));
-  if(T) L.push(["task" + T.it.id, `Your teacher set you ${T.it.kind === "grammar" ? "a grammar quiz" : "a story"}: ${T.it.kind === "grammar" ? GQ_BY_ID[T.it.id].title : TEXTS.find(t => t.id === T.it.id).title}.`, "Start", T.it.kind === "grammar" ? `gStart('${T.it.id}')` : `openText('${T.it.id}')`]);
+  if(T) L.push(["task" + T.it.id, `Your⁠ teacher set you ${T.it.kind === "grammar" ? "a grammar quiz" : "a story"}: ${T.it.kind === "grammar" ? GQ_BY_ID[T.it.id].title : TEXTS.find(t => t.id === T.it.id).title}.`, "Start", T.it.kind === "grammar" ? `gStart('${T.it.id}')` : `openText('${T.it.id}')`]);
   const read = new Set(reads.filter(r => r.band === b).map(r => r.text_id)), nx = bandTexts(b).find(t => !read.has(t.id));
   if(nx) L.push(["read" + nx.id, `Your next story is ready: ${nx.title}.`, "Read", `openText('${nx.id}')`]);
   if(!L.length) return "";
@@ -344,7 +346,7 @@ function homeView(){
     ${kidNext(b)}
     ${myWin && myWin.kind === "band" && b ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:54px">📝</div><h2 class="big">It's reading check time!</h2><p class="sub">${esc(myWin.title || "Your reading check")} is open. Read a new text and answer the questions.</p><button class="btn green" onclick="startAssess()">Start my reading check ➜</button></div>` : ""}
     ${(needTest || ageWin()) ? `<div class="card center"><div style="font-size:54px">🗺️</div><h2 class="big">${ageWin() ? esc(ageWin().title || "Reading quest time!") : b ? "Time for a new reading quest!" : "Your reading quest"}</h2><p class="sub">Read some sentences and short stories. Nestory will find the books that are just right for you. Take your time; there's no rush.</p><button class="btn green" onclick="EX={a:null,b:null};go('intro')">Start my reading quest ➜</button></div>` : ""}
-    ${b ? `<div class="card"><div class="bandcard"><div class="dot" style="background:${bandColour(b)}"></div><div><small>I'm ${aBand(b)}</small><b>${bandName(b)} reader</b><small>${reads.length} ${reads.length === 1 ? "reading" : "readings"} done</small></div></div>${bandPath(b)}${(() => { const n = TEXTS.filter(t => t.band === b).length, d = new Set(reads.filter(r => r.band === b).map(r => r.text_id)).size; return n ? `<div class="bandprog"><small>${d} of ${n} ${bandName(b)} readings</small><div class="prog"><i style="width:${Math.round(d / n * 100)}%"></i></div></div>` : ""; })()}${stepsHTML(b)}</div>${workingOnHTML()}${RRQ.requested ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:48px">🎤</div><h2 class="big">Read aloud for your teacher</h2><p class="sub">Your teacher would like to hear you read. It only takes a few minutes.</p><button class="btn green" onclick="rrStart()">Let's read ➜</button></div>` : ""}` : ""}
+    ${b ? `<div class="card"><div class="bandcard"><div class="dot" style="background:${bandColour(b)}"></div><div><small>I'm ${aBand(b)}</small><b>${bandName(b)} reader</b><small>${reads.length} ${reads.length === 1 ? "reading" : "readings"} done</small></div></div>${bandPath(b)}${(() => { const n = TEXTS.filter(t => t.band === b).length, d = new Set(reads.filter(r => r.band === b).map(r => r.text_id)).size; return n ? `<div class="bandprog"><small>${d} of ${n} ${bandName(b)} readings</small><div class="prog"><i style="width:${Math.round(d / n * 100)}%"></i></div></div>` : ""; })()}${stepsHTML(b)}</div>${workingOnHTML()}${RRQ.requested ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:48px">🎤</div><h2 class="big">Read aloud for your⁠ teacher</h2><p class="sub">Your⁠ teacher would like to hear you read. It only takes a few minutes.</p><button class="btn green" onclick="rrStart()">Let's read ➜</button></div>` : ""}` : ""}
     ${b && !needTest ? teacherTasksCard() : ""}
     ${b && !needTest ? journeyCard() : ""}
     ${b === 20 && !needTest ? `<div class="card center" style="background:#F3F6FA"><div style="font-size:40px">💎</div><h2 class="big">You've reached the top band!</h2><p class="sub">Diamond is the highest band in Nestory. Every book here is a challenge worth taking.</p></div>` : ""}
@@ -367,7 +369,7 @@ function teacherTasksCard(){
   const items = myGroups.flatMap(g => (g.items || []).map(it => ({ it, g }))).filter(x => x.it.kind === "grammar" ? GQ_BY_ID[x.it.id] : TEXTS.some(t => t.id === x.it.id));
   if(!items.length) return "";
   const left = items.filter(x => !myTaskDone(x.it, x.g.created_at)).length;
-  return `<div class="card" style="background:#FFF8E6"><div style="display:flex;gap:12px;align-items:center"><div style="font-size:44px">📌</div><div style="flex:1"><h2 style="margin:0">Set by your teacher</h2>
+  return `<div class="card" style="background:#FFF8E6"><div style="display:flex;gap:12px;align-items:center"><div style="font-size:44px">📌</div><div style="flex:1"><h2 style="margin:0">Set by your⁠ teacher</h2>
     <p class="sub" style="margin:4px 0 0;text-align:left">${left ? `${left} ${left === 1 ? "task" : "tasks"} to do` : "All done. Well done!"}</p></div></div>
     <div class="ttasks">${items.map(({ it, g }) => { const done = myTaskDone(it, g.created_at), title = it.kind === "grammar" ? GQ_BY_ID[it.id].title : TEXTS.find(t => t.id === it.id).title;
       return `<button class="ttask ${done ? "done" : ""}" onclick="${it.kind === "grammar" ? `gStart('${it.id}')` : `openText('${it.id}')`}"><span class="ti">${done ? "✅" : it.kind === "grammar" ? "✏️" : "📖"}</span><span style="flex:1;text-align:left"><b>${esc(title)}</b><small>${it.kind === "grammar" ? "Grammar quiz" : "Story"}${g.due ? " · by " + new Date(g.due).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}</small></span><span>${done ? "Done" : "Start ➜"}</span></button>`; }).join("")}</div></div>`;
@@ -375,7 +377,7 @@ function teacherTasksCard(){
 
 /* ---------- before the test: what will happen, with examples ---------- */
 let EX = { a: null, b: null };
-const INTRO_SAY = "Now you will take your reading quest. It helps your teacher find your reading age and your colour band. First, choose the missing word. Then, read a short story and answer some questions. Try the examples first.";
+const INTRO_SAY = "Now you will take your reading quest. It helps your⁠ teacher find your reading age and your colour band. First, choose the missing word. Then, read a short story and answer some questions. Try the examples first.";
 const EXA = { s: "The bird built a ___ in the tree.", opts: ["nest", "shoe", "car"], a: 0 };
 const EXB = { text: "Sam has a red kite. He takes it to the park. The wind lifts it up high into the sky.", q: "Where does Sam take his kite?", opts: ["to the park", "to school", "to the beach"], a: 0 };
 function exPick(part, i){ EX[part] = i; draw(); }
@@ -385,12 +387,12 @@ function introView(){
   const again = testsTaken > 0;
   if((expectedBand(me.grade) || 9) <= 4) return head(again ? "A new reading quest" : "Your first reading quest", "Before you start", "home") + `<div class="body">
     <div class="card center"><div style="font-size:64px">👩‍🏫📖</div><h2 class="big">An adult will sit with you</h2>
-      <p class="sub">You will look at some pictures and talk about them, and read some words. It helps your teacher find the books that are just right for you.</p>
+      <p class="sub">You will look at some pictures and talk about them, and read some words. It helps your⁠ teacher find the books that are just right for you.</p>
       <button class="speak" onclick="speak('An adult will sit with you. You will look at some pictures and talk about them, and read some words.')" aria-label="Read this to me">🔊</button></div>
     <button class="btn green" onclick="startTest()">We're ready ➜</button></div>`;
   return head(again ? "A new reading quest" : "Your first reading quest", "Before you start", "home") + `<div class="body">
     <div class="card"><div class="row" style="align-items:flex-start"><div style="font-size:48px">🗺️</div><div style="flex:1"><h2 style="margin-bottom:6px">What will I do?</h2>
-      <p style="font-weight:700;line-height:1.6">${again ? "You will take the reading quest again, to see how much your reading has grown!" : "Now you will take your first reading test."} It helps your teacher find your <b>reading age</b> and your <b>colour band</b>, so your bookshelf has books that are just right for you.</p></div>
+      <p style="font-weight:700;line-height:1.6">${again ? "You will take the reading quest again, to see how much your reading has grown!" : "Now you will take your first reading test."} It helps your⁠ teacher find your <b>reading age</b> and your <b>colour band</b>, so your bookshelf has books that are just right for you.</p></div>
       <button class="speak" onclick="speak(INTRO_SAY)" aria-label="Read this to me">🔊</button></div>
       <div style="margin-top:12px;font-weight:800;line-height:1.9">1️⃣ Choose the missing word in some sentences.<br>2️⃣ Read a short story and answer some questions.<br>⏱️ Take your time. Some questions are easy and some are tricky. Just do your best!</div></div>
     <div class="card q"><div class="lbl">Example 1 · Part 1</div><p class="sub" style="text-align:left;margin-bottom:8px">Read the sentence. Which word fits best?</p>
@@ -419,7 +421,7 @@ function assessText(band, idx){
   return t ? { id: t.id, title: t.title, type: t.type, text: t.text, questions: t.questions, grammar: t.grammar.practice } : null;
 }
 function startAssess(){
-  const item = assessText(ns.band, myWin.idx); if(!item){ toast("Ask your teacher about your reading check."); return; }
+  const item = assessText(ns.band, myWin.idx); if(!item){ toast("Ask your⁠ teacher about your reading check."); return; }
   A = { win: myWin, item, step: "intro", qi: 0, gi: 0, answers: [], order: null, start: Date.now() }; go("assess");
 }
 function assessView(){
@@ -427,7 +429,7 @@ function assessView(){
   const tools = `<div class="tools">${early ? `<button onclick="speak(A.item.title + '. ' + A.item.text.join(' '))">🔊 Read to me</button><button onclick="stopRead()">⏹ Stop</button>` : ""}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))" aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
   const textHTML = sz => `<div class="reader ${prefs.easy || early ? "easy" : ""}" style="font-size:${sz}px">${t.text.map(p => ns.band === 1 ? `<div class="pagepic">${esc(p)}</div>` : `<p>${esc(p)}</p>`).join("")}</div>`;
   if(A.step === "intro") return head(esc(A.win.title || "Reading check"), "Reading check", "home") + `<div class="body"><div class="card center"><div style="font-size:56px">📝</div><h2 class="big">It's reading check time!</h2>
-      <p class="sub">You will read a new ${esc((t.type || "text").toLowerCase())} and answer some questions. You won't see if you're right: just do your best. It helps your teacher know what to teach you next.</p>
+      <p class="sub">You will read a new ${esc((t.type || "text").toLowerCase())} and answer some questions. You won't see if you're right: just do your best. It helps your⁠ teacher know what to teach you next.</p>
       ${early ? `<div class="adult" style="text-align:left"><b>For the adult:</b> please sit with the child, read the questions to them if needed, but don't help with the answers.</div>` : ""}
       <button class="btn green" onclick="A.step='read';go('assess')">Start my check ➜</button></div></div>`;
   if(A.step === "read") return head(esc(t.title), "Reading check: read carefully", "") + `<div class="body"><div class="card">${tools}${textHTML(fs)}<button class="btn green" onclick="A.step='q';go('assess')">I've finished reading ➜</button></div></div>`;
@@ -448,7 +450,7 @@ async function pickA(n){
   const score = Math.round(A.answers.filter(a => a.ok).length / A.answers.length * 100);
   go("load");
   const { data, error } = await saveResult(ns.band, null, score, skills, A.answers, t.id, A.win);
-  if(error || !data || !data.ok){ toast("I couldn't save that. Ask your teacher."); return go("home"); }
+  if(error || !data || !data.ok){ toast("I couldn't save that. Ask your⁠ teacher."); return go("home"); }
   await loadMe(); R = { kind: "assess" }; go("result");
 }
 function nextStepCard(){
@@ -515,7 +517,7 @@ async function finishEarly(){
   if(E.fromMain && T && T.skills.sentences) skills.sentences = Math.round(T.skills.sentences[0] / T.skills.sentences[1] * 100);
   go("load");
   const { data, error } = await saveResult(band, ra, score, skills, all, "E", E.win);
-  if(error || !data || !data.ok){ toast("I couldn't save that. Ask your teacher."); return go("home"); }
+  if(error || !data || !data.ok){ toast("I couldn't save that. Ask your⁠ teacher."); return go("home"); }
   await loadMe(); R = { kind: "test", band, early: true }; go("result");
 }
 async function finishEarlyCheck(){
@@ -572,7 +574,7 @@ async function finishTest(){
   const right = T.answers.filter(a => a.ok).length, score = Math.round(right / T.answers.length * 100);
   const skills = Object.fromEntries(Object.entries(T.skills).map(([k, v]) => [k, Math.round(v[0] / v[1] * 100)]));
   const { data, error } = await saveResult(band, ra, score, skills, T.answers, T.pre ? "E" + (T.form || "A") : (T.form || "A"), ageWin());
-  if(error || !data || !data.ok){ toast("I couldn't save that. Ask your teacher."); return go("home"); }
+  if(error || !data || !data.ok){ toast("I couldn't save that. Ask your⁠ teacher."); return go("home"); }
   await loadMe(); R = { kind: "test", band, early: T.bandA < 5 }; go("result");
 }
 function testView(){
@@ -620,18 +622,18 @@ async function rrRec(){ try{ const st = await navigator.mediaDevices.getUserMedi
 function rrStop(){ clearTimeout(RR.cap); try{ if(RR.rec && RR.rec.state !== "inactive") RR.rec.stop(); }catch(e){} }
 async function rrSend(){ const b = $("#rrsend"); if(b){ b.disabled = true; b.textContent = "Sending…"; }
   const { data, error } = await db.rpc("ns_rr_save", { p_text: RR.t.id, p_words: RR.words.length, p_seconds: Math.round(RR.secs * 10) / 10, p_audio: RR.data });
-  if(error || !data || data.error){ RR.msg = data && data.error === "busy" ? "You've sent lots of recordings today. Try again tomorrow." : "That didn't send. Please try again."; if(b){ b.disabled = false; b.textContent = "📮 Send to my teacher"; } return draw(); }
+  if(error || !data || data.error){ RR.msg = data && data.error === "busy" ? "You've sent lots of recordings today. Try again tomorrow." : "That didn't send. Please try again."; if(b){ b.disabled = false; b.textContent = "📮 Send to my⁠ teacher"; } return draw(); }
   RR.phase = "sent"; RRQ.requested = false; draw(); }
 function rrView(){ if(!RR) return homeView(); const W = RR.words;
-  const body = RR.phase === "sent" ? `<div class="card center"><div style="font-size:56px">📮</div><h2 class="big">Sent to your teacher!</h2><p class="sub">Thank you for reading aloud. Your teacher will listen to it soon.</p><button class="btn green" onclick="RR=null;go('home')">Back home</button></div>`
-    : RR.phase === "nomic" ? `<div class="card center"><h2 class="big">The microphone isn't working</h2><p class="sub">Ask your teacher to check that Nestory is allowed to use the microphone on this iPad.</p><button class="btn" onclick="RR.phase='ready';draw()">Try again</button></div>`
-    : `<div class="card"><p class="sub" style="text-align:left;margin:0 0 10px">${RR.phase === "ready" ? "Find a quiet place. Press <b>Start</b>, then read this aloud in your best reading voice. Press <b>Stop</b> when you finish." : RR.phase === "rec" ? "🔴 Recording… read aloud now. Press <b>Stop</b> when you finish." : "Listen to your reading. Happy with it? Send it to your teacher."}</p>
+  const body = RR.phase === "sent" ? `<div class="card center"><div style="font-size:56px">📮</div><h2 class="big">Sent to your⁠ teacher!</h2><p class="sub">Thank you for reading aloud. Your⁠ teacher will listen to it soon.</p><button class="btn green" onclick="RR=null;go('home')">Back home</button></div>`
+    : RR.phase === "nomic" ? `<div class="card center"><h2 class="big">The microphone isn't working</h2><p class="sub">Ask your⁠ teacher to check that Nestory is allowed to use the microphone on this iPad.</p><button class="btn" onclick="RR.phase='ready';draw()">Try again</button></div>`
+    : `<div class="card"><p class="sub" style="text-align:left;margin:0 0 10px">${RR.phase === "ready" ? "Find a quiet place. Press <b>Start</b>, then read this aloud in your best reading voice. Press <b>Stop</b> when you finish." : RR.phase === "rec" ? "🔴 Recording… read aloud now. Press <b>Stop</b> when you finish." : "Listen to your reading. Happy with it? Send it to your⁠ teacher."}</p>
       <div class="reader ${prefs.easy ? "easy" : ""}" style="font-size:${prefs.size}px"><p>${esc(W.join(" "))}</p></div>
-      ${RR.phase === "ready" ? `<button class="btn green" onclick="rrRec()">🎤 Start</button>` : RR.phase === "rec" ? `<button class="btn" style="background:#9A4022" onclick="rrStop()">⏹ Stop</button>` : `<audio controls src="${RR.url}" style="width:100%;margin:10px 0"></audio><div class="row" style="gap:10px"><button class="btn green" id="rrsend" onclick="rrSend()">📮 Send to my teacher</button><button class="btn ghost" onclick="RR.phase='ready';RR.url=null;RR.data=null;draw()">Try again</button></div>`}
+      ${RR.phase === "ready" ? `<button class="btn green" onclick="rrRec()">🎤 Start</button>` : RR.phase === "rec" ? `<button class="btn" style="background:#9A4022" onclick="rrStop()">⏹ Stop</button>` : `<audio controls src="${RR.url}" style="width:100%;margin:10px 0"></audio><div class="row" style="gap:10px"><button class="btn green" id="rrsend" onclick="rrSend()">📮 Send to my⁠ teacher</button><button class="btn ghost" onclick="RR.phase='ready';RR.url=null;RR.data=null;draw()">Try again</button></div>`}
       ${RR.msg ? `<p class="msg" role="alert">${esc(RR.msg)}</p>` : ""}</div>`;
-  return head("Read aloud for your teacher", esc(RR.t.title)) + `<div class="body">${body}</div>`; }
+  return head("Read aloud for your⁠ teacher", esc(RR.t.title)) + `<div class="body">${body}</div>`; }
 function workingOnHTML(){ if(!PLAN || !(PLAN.targets || []).length) return ""; const T = PLAN.targets.filter(t => t.kid);
-  if(!T.length) return ""; return `<div class="card workon"><h2>🎯 I'm working on</h2>${T.map(t => `<div>${KID_SKILL_C[t.skill] || "⭐"} ${esc(t.kid)}</div>`).join("")}<p class="sub" style="text-align:left;margin:6px 0 0">Keep reading. Your teacher can see how you're getting on!</p></div>`; }
+  if(!T.length) return ""; return `<div class="card workon"><h2>🎯 I'm working on</h2>${T.map(t => `<div>${KID_SKILL_C[t.skill] || "⭐"} ${esc(t.kid)}</div>`).join("")}<p class="sub" style="text-align:left;margin:6px 0 0">Keep reading. Your⁠ teacher can see how you're getting on!</p></div>`; }
 function journeyState(){
   const b = ns.band, list = bandTexts(b), inBand = reads.filter(r => r.band === b), readIds = new Set(inBand.map(r => r.text_id));
   const next = list.find(t => !readIds.has(t.id));
@@ -643,7 +645,7 @@ function journeyState(){
 }
 function journeyCard(){
   const J = journeyState(), b = ns.band, started = reads.some(r => r.band === b);
-  if(!J.next) return `<div class="card center"><p class="sub">New ${bandName(b)} readings are being written for you. Ask your teacher what to read today!</p></div>`;
+  if(!J.next) return `<div class="card center"><p class="sub">New ${bandName(b)} readings are being written for you. Ask your⁠ teacher what to read today!</p></div>`;
   const n = J.review ? null : J.done + 1;
   return `<div class="card center" style="background:${bandColour(b)}"><div style="font-size:56px">${started ? "📖" : "🚀"}</div>
     <h2 class="big">${started ? "Continue my reading journey" : "Start your reading journey"}</h2>
@@ -726,16 +728,16 @@ function grammarCard(){
   if(!list.length && !gSet.length) return "";
   const first = todo.length ? GQ_BY_ID[todo[0].topic] : null;
   return `<div class="card" style="background:#F3EEFB"><div class="row" style="display:flex;gap:12px;align-items:center"><div style="font-size:44px">✏️</div><div style="flex:1"><h2 style="margin:0">Grammar quizzes</h2>
-    <p class="sub" style="margin:4px 0 0">${first ? `Your teacher has set: <b>${esc(first.title)}</b>` : "Practise the grammar for your year."}</p></div></div>
+    <p class="sub" style="margin:4px 0 0">${first ? `Your⁠ teacher has set: <b>${esc(first.title)}</b>` : "Practise the grammar for your year."}</p></div></div>
     <button class="btn" style="margin-top:12px;background:#DDD0F2;color:#3D2A66" onclick="${first ? `gStart('${first.id}')` : "go('grammar')"}">${first ? "Start my grammar quiz ➜" : "Practise grammar ➜"}</button>
     ${first ? `<button class="link" style="margin-top:8px;width:100%" onclick="go('grammar')">See all grammar quizzes</button>` : ""}</div>`;
 }
 function grammarView(){
   const y = myYear(), set = gSet.map(x => GQ_BY_ID[x.topic]), list = grammarTopics().filter(t => !gSet.some(x => x.topic === t.id));
   const row = t => { const x = gSet.find(z => z.topic === t.id), due = x && !gDoneSince(x);
-    return `<button class="grow" onclick="gStart('${t.id}')"><span class="gt"><b>${esc(t.title)}</b>${due ? `<small class="due">⭐ Set by your teacher</small>` : `<small>Year ${t.year}</small>`}</span>${gBadge(gBest(t.id))}</button>`; };
-  return head("Grammar quizzes", y >= 1 ? `Year ${Math.min(6, y)} · ${G_N} questions each` : "Set by your teacher") + `<div class="body">
-    ${set.length ? `<div class="lbl" style="margin:4px 4px 8px">Set by your teacher</div><div class="card">${set.map(row).join("")}</div>` : ""}
+    return `<button class="grow" onclick="gStart('${t.id}')"><span class="gt"><b>${esc(t.title)}</b>${due ? `<small class="due">⭐ Set by your⁠ teacher</small>` : `<small>Year ${t.year}</small>`}</span>${gBadge(gBest(t.id))}</button>`; };
+  return head("Grammar quizzes", y >= 1 ? `Year ${Math.min(6, y)} · ${G_N} questions each` : "Set by your⁠ teacher") + `<div class="body">
+    ${set.length ? `<div class="lbl" style="margin:4px 4px 8px">Set by your⁠ teacher</div><div class="card">${set.map(row).join("")}</div>` : ""}
     ${list.length ? `<div class="lbl" style="margin:14px 4px 8px">Practise</div><div class="card">${list.map(row).join("")}</div>` : ""}
     <p class="sub center" style="margin-top:10px">⭐ means 80% or more. Try to get a star in every quiz!</p></div>`;
 }
@@ -800,7 +802,7 @@ async function pickC(i){
 /* ---------- results ---------- */
 function resultView(){
   if(R.kind === "assess") {
-    return head("Check complete!", "Well done") + `<div class="body"><div class="card center"><div class="confetti">✅</div><h2 class="big">Thank you, ${esc(me.first_name)}!</h2><p class="sub">Your teacher will look at your answers to plan your next steps.</p>
+    return head("Check complete!", "Well done") + `<div class="body"><div class="card center"><div class="confetti">✅</div><h2 class="big">Thank you, ${esc(me.first_name)}!</h2><p class="sub">Your⁠ teacher will look at your answers to plan your next steps.</p>
       <button class="btn green" onclick="go('home')">Back home ➜</button></div>${nextStepCard()}</div>`; }
   if(R.kind === "test") {
     return head("Quest complete!", "Well done") + `<div class="body"><div class="card center"><div class="confetti">🎉</div><h2 class="big">You're ${aBand(R.band)} ${bandName(R.band)} reader!</h2>
@@ -861,7 +863,7 @@ function ppQ(ti, qi){
   if(q.t === "order"){ const cur = a || []; inp = `<div class="ordl">${PP.ord[key].map(k => { const pos = cur.indexOf(k); return `<button class="ordi ${pos >= 0 ? "on" : ""} ${shown ? (pos === k ? "right" : "wrong") : ""}" ${lock ? "disabled" : ""} onclick="ppOrd('${key}',${k})"><span class="ordn">${pos >= 0 ? pos + 1 : ""}</span>${esc(q.items[k])}</button>`; }).join("")}</div>`; }
   if(q.t === "copy") inp = `<input class="winput wide" ${lock ? "disabled" : ""} value="${esc(a || "")}" placeholder="Copy the word or phrase from the text" oninput="PP.ans['${key}']=this.value">`;
   if(q.t === "write") inp = `<textarea class="wbox" rows="3" ${PP.done ? "disabled" : ""} placeholder="Write your answer in full sentences. Use the text." oninput="PP.ans['${key}']=this.value">${esc(a || "")}</textarea>`;
-  const fb = shown ? (q.t === "write" ? `<div class="ppfb wr">📮 ${PP.done ? "Sent to your teacher to mark." : "Your teacher will mark this one."}</div>` : `<div class="ppfb ${mk === q.m ? "ok" : mk ? "part" : "no"}">${mk === q.m ? "✅ Correct!" : mk ? `🟡 ${mk} of ${q.m} marks` : "❌ Not quite."} ${mk === q.m ? "" : q.t === "copy" ? `Answer: <b>${esc(q.a[0])}</b>` : q.t === "mcq" ? `Answer: <b>${esc(q.o[0])}</b>` : q.t === "order" ? `Right order: ${q.items.map((x, i) => `${i + 1}. ${esc(x)}`).join(" ")}` : ""}</div>`) : "";
+  const fb = shown ? (q.t === "write" ? `<div class="ppfb wr">📮 ${PP.done ? "Sent to your⁠ teacher to mark." : "Your⁠ teacher will mark this one."}</div>` : `<div class="ppfb ${mk === q.m ? "ok" : mk ? "part" : "no"}">${mk === q.m ? "✅ Correct!" : mk ? `🟡 ${mk} of ${q.m} marks` : "❌ Not quite."} ${mk === q.m ? "" : q.t === "copy" ? `Answer: <b>${esc(q.a[0])}</b>` : q.t === "mcq" ? `Answer: <b>${esc(q.o[0])}</b>` : q.t === "order" ? `Right order: ${q.items.map((x, i) => `${i + 1}. ${esc(x)}`).join(" ")}` : ""}</div>`) : "";
   return `<div class="ppq" id="q-${key}"><div class="ppqh"><span class="ppn">${n}</span><b>${esc(q.q)}</b><span class="ppm">${q.m} ${q.m === 1 ? "mark" : "marks"}</span></div>${inp}${fb}
     ${PP.mode === "practice" && !PP.chk[key] && !PP.done ? `<button class="btn small" style="margin-top:8px" onclick="PP.chk['${key}']=1;draw()">${q.t === "write" ? "Done ✓" : "Check ✓"}</button>` : ""}</div>`;
 }
@@ -891,13 +893,13 @@ async function finishPaper(){
   }
   PP.res = { score, maxAuto, maxW, sent, secs: Math.round((Date.now() - PP.start) / 1000) };
   const { error } = await db.rpc("ns_paper_save", { p_paper: p.id, p_mode: PP.mode, p_score: score, p_max_auto: maxAuto, p_max_total: maxAuto + maxW, p_written: sent, p_seconds: PP.res.secs, p_answers: answers });
-  if(error) toast("I couldn't save your score. Ask your teacher.");
+  if(error) toast("I couldn't save your score. Ask your⁠ teacher.");
   await loadMyPapers(); await loadMyWriting(); PP.ti = 0; go("paper");
 }
 function paperResultView(){
   const R = PP.res, pct = R.maxAuto ? Math.round(R.score / R.maxAuto * 100) : 0;
   return head("Paper finished!", esc(PP.p.title)) + `<div class="body"><div class="card center"><div class="confetti">${pct >= 80 ? "🏆" : pct >= 50 ? "🌟" : "💪"}</div><h2 class="big">${R.score} out of ${R.maxAuto}</h2><p class="sub">for the questions marked straight away</p>
-    ${R.maxW ? `<p class="sub">📮 ${R.sent} written ${R.sent === 1 ? "answer" : "answers"} sent to your teacher. Written questions are worth ${R.maxW} more marks.</p>` : ""}${PP.mode === "test" ? `<p class="sub">⏱️ Time taken: ${ppFmt(R.secs)}</p>` : ""}
+    ${R.maxW ? `<p class="sub">📮 ${R.sent} written ${R.sent === 1 ? "answer" : "answers"} sent to your⁠ teacher. Written questions are worth ${R.maxW} more marks.</p>` : ""}${PP.mode === "test" ? `<p class="sub">⏱️ Time taken: ${ppFmt(R.secs)}</p>` : ""}
     <div class="row" style="gap:10px;justify-content:center;margin-top:10px"><button class="btn ghost" onclick="PP.review=!PP.review;draw()">${PP.review ? "Hide" : "👀 See"} my answers</button><button class="btn green" onclick="PP=null;go('papers')">Back to papers</button></div></div>
     ${PP.review ? PP.p.texts.map((t, ti) => `<div class="card"><h2>${esc(t.title)}</h2>${t.qs.map((q, qi) => ppQ(ti, qi)).join("")}</div>`).join("") : ""}</div>`;
 }
@@ -963,9 +965,9 @@ function deepView(){
     return top + `<div class="ordl">${RD.order.map(k => `<button class="ordi ${pos(k) >= 0 ? "on" : ""} ${RD.dDone ? (RD.ord.indexOf(k) === k ? "right" : "wrong") : ""}" ${RD.dDone ? "disabled" : ""} onclick="deepOrd(${k})"><span class="ordn">${pos(k) >= 0 ? pos(k) + 1 : ""}</span>${esc(d.items[k])}</button>`).join("")}</div>
       ${RD.dDone ? `<p class="wfb ${RD.dOk ? "ok" : "no"}">${RD.dOk ? "✅ Perfect order!" : "Not quite. Here is the right order:"}</p>${RD.dOk ? "" : `<ol class="wans">${d.items.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`}`
         : `<div class="row" style="gap:10px;margin-top:12px">${RD.ord.length === d.items.length ? `<button class="btn" onclick="deepOrdCheck()">Check my order</button>` : `<p class="sub" style="margin:0">Tap them in order: first, second…</p>`}${RD.ord.length ? `<button class="btn ghost" onclick="RD.ord=[];draw()">Start again</button>` : ""}</div>`}${next}</div>${look}</div>`; }
-  return top + (RD.dDone ? `<div class="wsent">📮 Sent to your teacher! They will read your answer.</div>${next}` :
+  return top + (RD.dDone ? `<div class="wsent">📮 Sent to your⁠ teacher! They will read your answer.</div>${next}` :
     `<textarea class="wbox" id="dw" rows="4" placeholder="Write your answer in full sentences…" oninput="RD.dVal=this.value">${esc(RD.dVal || "")}</textarea><p class="sub" style="text-align:left;margin:6px 0">💡 Use the text to explain your answer.</p>
-     <div class="row" style="gap:10px"><button class="btn green" onclick="deepSend()">Send to my teacher ➜</button><button class="btn ghost" onclick="nextDeep()">Skip</button></div>`) + `</div>${look}</div>`;
+     <div class="row" style="gap:10px"><button class="btn green" onclick="deepSend()">Send to my⁠ teacher ➜</button><button class="btn ghost" onclick="nextDeep()">Skip</button></div>`) + `</div>${look}</div>`;
 }
 function deepRecord(ok){ const d = RD.deep[RD.di]; RD.dDone = true; RD.dOk = ok; if(ok) RD.dRight++; RD.answers.push({ part: "d", i: RD.di, kind: d.kind, ok, skill: d.skill }); draw(); }
 function deepPick(i){ const d = RD.deep[RD.di]; RD.picked = i; deepRecord(RD.order[i] === d.a); }
@@ -1012,7 +1014,7 @@ function writeView(){
   if(W.step === "check") h += `<div class="card"><h2 style="margin-bottom:6px">✅ Check your writing</h2><p class="sub" style="text-align:left">Read your writing again. Tick each one when you have done it.</p>
       <div class="wcheck">${T.check.map((c, i) => `<button class="${W.check[i] ? "on" : ""}" onclick="W.check[${i}]=!W.check[${i}];draw()"><span>${W.check[i] ? "✅" : "⬜"}</span>${esc(c)}</button>`).join("")}</div>
       <details style="margin-top:12px"><summary style="font-weight:900;color:var(--navy);cursor:pointer">📄 Read my writing</summary><div class="wread">${esc(W.body).replace(/\n/g, "<br>") || "<i>Nothing written yet.</i>"}</div></details>
-      <div class="row" style="gap:10px;margin-top:14px"><button class="btn ghost" onclick="W.step='write';draw()">✏️ Improve my writing</button><button class="btn green" onclick="wSave(true)">📮 Hand in to my teacher</button></div></div>`;
+      <div class="row" style="gap:10px;margin-top:14px"><button class="btn ghost" onclick="W.step='write';draw()">✏️ Improve my writing</button><button class="btn green" onclick="wSave(true)">📮 Hand in to my⁠ teacher</button></div></div>`;
   return h + `<button class="btn ghost" onclick="wSync();wSave(false,true)">Save and go home</button></div>`;
 }
 function micHTML(){ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1087,13 +1089,13 @@ function wAnsLbl(x){ return x.kind === "paper" ? `⭐ ${x.score} / ${wMax(x)}` :
 function writingCard(){
   const fresh = myW.filter(x => x.status === "marked" && !x.seen && x.kind !== "answer").length + myW.filter(x => x.status === "marked" && !x.seen && x.kind === "answer").length,
     drafts = myW.filter(x => x.status === "draft" && x.kind !== "answer" && x.kind !== "paper").length, sent = myW.filter(x => x.kind !== "answer" && x.kind !== "paper" && x.status !== "draft").length;
-  return `<div class="card wcard"><div style="font-size:46px">✍️</div><div style="flex:1"><h2>My writing</h2><p class="sub" style="text-align:left;margin:2px 0 0">${fresh ? `<b class="wnew">${fresh} new ${fresh === 1 ? "message" : "messages"} from your teacher!</b> ` : ""}${sent} handed in${drafts ? ` · ${drafts} ${drafts === 1 ? "draft" : "drafts"} to finish` : ""}</p></div><button class="btn" onclick="WP=null;go('mywriting')">Open ➜</button></div>`;
+  return `<div class="card wcard"><div style="font-size:46px">✍️</div><div style="flex:1"><h2>My writing</h2><p class="sub" style="text-align:left;margin:2px 0 0">${fresh ? `<b class="wnew">${fresh} new ${fresh === 1 ? "message" : "messages"} from your⁠ teacher!</b> ` : ""}${sent} handed in${drafts ? ` · ${drafts} ${drafts === 1 ? "draft" : "drafts"} to finish` : ""}</p></div><button class="btn" onclick="WP=null;go('mywriting')">Open ➜</button></div>`;
 }
 function myWritingView(){
   const L = myW.filter(x => x.kind !== "answer" && x.kind !== "paper"), A = myW.filter(x => (x.kind === "answer" || x.kind === "paper") && x.status === "marked");
   const row = x => `<button class="wpiece" onclick="openPiece('${x.id}')"><span class="wst ${x.status}">${x.status === "marked" ? (x.seen ? "Marked" : "🆕 Feedback") : x.status === "submitted" ? "Handed in" : "Draft"}</span><b>${esc(x.title || "My writing")}</b><small>${x.words} words · ${new Date(x.updated_at).toLocaleDateString("en-GB")}</small></button>`;
-  return head("✍️ My writing", "Your compositions and your teacher's feedback") + `<div class="body">
-    ${WP && WP.done ? `<div class="card center" style="background:var(--green)"><div style="font-size:50px">📮</div><h2 class="big">Handed in!</h2><p class="sub" style="color:var(--gink)">Your teacher will read “${esc(WP.title)}” and send you feedback.</p></div>` : ""}
+  return head("✍️ My writing", "Your compositions and your⁠ teacher's feedback") + `<div class="body">
+    ${WP && WP.done ? `<div class="card center" style="background:var(--green)"><div style="font-size:50px">📮</div><h2 class="big">Handed in!</h2><p class="sub" style="color:var(--gink)">Your⁠ teacher will read “${esc(WP.title)}” and send you feedback.</p></div>` : ""}
     ${L.length ? `<div class="card">${L.map(row).join("")}</div>` : `<div class="card center"><p class="sub">You haven't written anything yet. After you finish a reading, choose <b>Write like a writer</b>!</p></div>`}
     ${A.length ? `<div class="card"><h2 style="margin-bottom:8px">💬 My written answers</h2>${A.map(x => `<button class="wpiece" onclick="openPiece('${x.id}')"><span class="wst marked">${wAnsLbl(x)}</span><b>${esc(x.prompt)}</b><small>${esc(x.title || "")}</small></button>`).join("")}</div>` : ""}
     <button class="btn ghost" onclick="go('home')">Back home</button></div>`;
@@ -1103,7 +1105,7 @@ function pieceView(){
   const x = myW.find(r => r.id === WP.id); if(!x) return myWritingView();
   const isA = x.kind === "answer" || x.kind === "paper", lvl = x.kind === "paper" ? ["⭐", `${x.score} out of ${wMax(x)} marks`] : x.kind === "answer" ? W_ANS[x.score] : W_LEVELS[x.score];
   return head(esc(x.title || "My writing"), isA ? "My written answer" : "My composition") + `<div class="body">
-    ${x.status === "marked" ? `<div class="card wfeed"><div class="wlvl">${isA ? lvl[0] : `<b>${lvl[0]}</b>`}</div><div><b>${isA ? lvl[1] : `Level ${lvl[0]} · ${lvl[1]}`}</b>${x.comment ? `<p>💬 ${esc(x.comment)}</p>` : ""}</div></div>` : `<div class="card center"><p class="sub">${x.status === "submitted" ? "📮 Handed in. Your teacher hasn't marked it yet." : "📝 This is a draft. Finish it and hand it in!"}</p></div>`}
+    ${x.status === "marked" ? `<div class="card wfeed"><div class="wlvl">${isA ? lvl[0] : `<b>${lvl[0]}</b>`}</div><div><b>${isA ? lvl[1] : `Level ${lvl[0]} · ${lvl[1]}`}</b>${x.comment ? `<p>💬 ${esc(x.comment)}</p>` : ""}</div></div>` : `<div class="card center"><p class="sub">${x.status === "submitted" ? "📮 Handed in. Your⁠ teacher hasn't marked it yet." : "📝 This is a draft. Finish it and hand it in!"}</p></div>`}
     <div class="card wtask"><b>${isA ? "Question" : "Task"}</b><p>${esc(x.prompt || "")}</p></div>
     <div class="card"><div class="wread">${esc(x.body).replace(/\n/g, "<br>")}</div></div>
     ${x.status !== "marked" && !isA ? `<button class="btn green" onclick="openWrite(writeTaskFromRow(myW.find(r=>r.id==='${x.id}')))">✏️ Keep writing</button>` : ""}
