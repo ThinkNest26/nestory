@@ -73,6 +73,7 @@
   .btips{margin:12px 0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.5}
   .tablefoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:#FBFCFE;font-size:12.5px;color:var(--muted)}.warnnote{color:var(--aink);font-weight:700}
   .ggridt td,.ggridt th{text-align:center;padding:6px 4px}.ggridt td:first-child,.ggridt th:first-child{text-align:left}.gcell{display:inline-block;min-width:38px;padding:4px 6px;border-radius:8px;font-weight:800;font-size:13px;color:var(--muted)}
+  .sndt th:not(:first-child){text-transform:none;font-size:17px;letter-spacing:0;color:var(--navy)}.sndt .gcell{min-width:30px;padding:4px 2px}.sndt td,.sndt th{padding:6px 2px}
   table.codes{width:100%;border-collapse:collapse}table.codes td{padding:8px 6px;border-top:1px solid var(--line)}table.codes .mono{font-weight:800;letter-spacing:1px;color:var(--navy)}
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue:#5FB3F2;--blue2:#1670B5;--sky:#E6F2FC;--sky2:#F5F9FD;--green:#E2F1E8;--gink:#2D6248;--amber:#FFF4DE;--aink:#8A5A12;--rose:#FBEDE7;--rink:#9A4022;--muted:#5A6679;--line:#D6E7F5}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -674,8 +675,8 @@ function exportCSV(){
 
 /* ---------- views ---------- */
 // Top menu: main sections, each with its own pages
-const NAV_LABEL = { start: "Home", class: "Class overview", children: "Children and codes", alerts: "Alerts", progress: "Reading tracker", objectives: "Curriculum objectives", reports: "Report comments", groups: "Groups", grammar: "Grammar quizzes", writing: "Writing", running: "Running records", library: "Text library", guides: "Guides", school: "Whole school" };
-function navGroups(){ return [["home", "Home", ["start"]], ["class", "My class", ["class", "children", "alerts"]], ["progress", "Progress", ["progress", "objectives", "reports"]], ["teach", "Teaching", ["groups", "grammar", "writing", "running", "library", "guides"]], ...(S.schoolRole === "admin" ? [["school", "Whole school", ["school"]]] : [])]; }
+const NAV_LABEL = { start: "Home", class: "Class overview", children: "Children and codes", alerts: "Alerts", progress: "Reading tracker", sounds: "Nest Sounds", objectives: "Curriculum objectives", reports: "Report comments", groups: "Groups", grammar: "Grammar quizzes", writing: "Writing", running: "Running records", library: "Text library", guides: "Guides", school: "Whole school" };
+function navGroups(){ return [["home", "Home", ["start"]], ["class", "My class", ["class", "children", "alerts"]], ["progress", "Progress", ["progress", ...(sndTab() ? ["sounds"] : []), "objectives", "reports"]], ["teach", "Teaching", ["groups", "grammar", "writing", "running", "library", "guides"]], ...(S.schoolRole === "admin" ? [["school", "Whole school", ["school"]]] : [])]; }
 const navGroupOf = tab => (navGroups().find(g => g[2].includes(tab)) || ["home"])[0];
 function navGo(g){ const grp = navGroups().find(x => x[0] === g); if(!grp) return; S.navLast = S.navLast || {}; S.tab = grp[2].includes(S.navLast[g]) ? S.navLast[g] : grp[2][0]; S.kid = null; render(); }
 function render(){
@@ -690,7 +691,7 @@ function render(){
   app.innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><nav class="nav">${G.map(([g, l, tabs]) => `<button class="${g === cur ? "on" : ""}" onclick="navGo('${g}')">${l}${g === "class" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</nav><span class="sp"></span><div class="lang" role="group" aria-label="Subject"><span class="on">English</span><a href="arabic-teacher.html" title="Arabic A baseline and reading tracker">Arabic A</a></div><a class="kidlink" href="read.html" target="_blank" rel="noopener" title="Opens the children's page in a new tab">Children's page ↗</a>${S.classes && S.classes.length && S.tab !== "school" ? `<select style="width:auto" onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}
     <button class="link signout" onclick="signOut()">Sign out</button></div>
     ${subs.length > 1 ? `<div class="in subnav">${subs.map(k => `<button class="${S.tab === k ? "on" : ""}" onclick="S.tab='${k}';S.kid=null;render()">${NAV_LABEL[k]}${k === "alerts" && alerts ? `<span class="n">${alerts}</span>` : ""}</button>`).join("")}</div>` : ""}</div>
-    <div class="main">${famBanner()}${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView, groups: groupsView, reports: reportsView, running: runningView, library: libraryView })[S.tab]()}</div>
+    <div class="main">${famBanner()}${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView, groups: groupsView, reports: reportsView, running: runningView, library: libraryView, sounds: soundsView })[S.tab]()}</div>
     ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}${S.cedit ? classEditView() : ""}${S.spEdit ? supView() : ""}${S.pw ? pwView() : ""}${S.pv ? pvView() : ""}${S.rrm ? rrMarkView() : ""}${S.guide ? guideView() : ""}`;
 }
 /* ---------- National Curriculum objectives ---------- */
@@ -904,6 +905,36 @@ async function markAns(id, s){ const c = $("#wc-" + id); const { error } = await
 /* ---------- grammar quizzes: set topics and track results ---------- */
 const gBestOf = (sid, topic) => { const r = (S.gram || []).filter(x => x.student_id === sid && x.topic === topic); return r.length ? Math.max(...r.map(x => x.score)) : null; };
 const gLevel = sc => sc == null ? "" : sc >= 80 ? "ok" : sc >= 60 ? "mid" : "low";
+/* ---------- Nest Sounds (sounds.html): FS1 and FS2 classes. Data: nest-sounds.sql ---------- */
+const SND_1 = [..."satpinmdgockeurhbfljvwxyz"], SND_2 = SND_1.concat(["sh", "th", "ch", "qu", "ng", "nk", "ay", "ee", "igh", "ow", "oo", "oo2", "ar", "or", "air", "ir", "ou", "oy", "ear"]);
+const sndName = s => s === "oo" ? "oo (moon)" : s === "oo2" ? "oo (book)" : s, SND_STEPS = { 1: ["Sound", "Find", "Blend", "Trace"], 2: ["Sound", "Blend", "Read", "Trace"] };
+function sndTab(){ const y = yearOf(S.cls && S.cls.grade); return S.tab === "sounds" || (y !== null && y <= 0); }
+function sndLoad(force){ if(!S.cls || (!force && S.sndCls === S.cls.id)) return; const id = S.sndCls = S.cls.id; S.snd = null; S.sndErr = false;
+  db.rpc("ns_sounds_class", { p_class: id }).then(({ data, error }) => { if(S.sndCls !== id) return; S.snd = error ? [] : (data || []); S.sndErr = !!error; if(S.tab === "sounds" || S.kid) render(); }); }
+const sndOf = (kid, l, s) => (S.snd || []).find(x => x.k === kid && x.l === l && x.s === s), sndBits = n => [0, 1, 2, 3].filter(b => n >> b & 1).length;
+const sndLevel = () => S.sndL || (yearOf(S.cls && S.cls.grade) === -1 ? 1 : 2);
+function sndCell(x, l){ if(!x) return `<span class="gcell">·</span>`; const hard = x.t >= 2, left = SND_STEPS[l].filter((_, b) => !(x.n >> b & 1));
+  return `<span class="gcell ${hard ? "mid" : x.n === 15 ? "ok" : ""}" title="${x.n === 15 ? "Star: all four steps done" : "Still to do: " + left.join(", ")}${hard ? ". Tapped " + x.t + " wrong pictures last time" : ""} · ${fmtDate(x.d)}">${x.n === 15 ? "⭐" : sndBits(x.n) + "/4"}</span>`; }
+function soundsView(){
+  sndLoad(); const y = yearOf(S.cls && S.cls.grade);
+  if(y === null || y > 0) return `<h1>Nest Sounds</h1><div class="card empty">Nest Sounds is for FS1 and FS2 classes.</div>`;
+  if(!S.snd) return `<h1>Nest Sounds</h1><div class="card empty">Loading…</div>`;
+  if(S.sndErr) return `<h1>Nest Sounds</h1><div class="card empty">Nest Sounds couldn't load. <button class="link" onclick="sndLoad(true);render()">Try again</button></div>`;
+  const l = sndLevel(), L = l === 1 ? SND_1 : SND_2, K = S.kids, D = S.snd.filter(x => x.l === l), nm = k => esc(k.first_name), stars = k => D.filter(x => x.k === k.id && x.n === 15).length;
+  const none = K.filter(k => !D.some(x => x.k === k.id)), hard = L.map(s => [s, K.filter(k => { const x = sndOf(k.id, l, s); return x && x.t >= 2; })]).filter(h => h[1].length).sort((a, b) => b[1].length - a[1].length);
+  const table = list => `<div style="overflow-x:auto"><table class="ggridt sndt"><tr><th>Child</th>${list.map(s => `<th title="${esc(sndName(s))}">${s === "oo2" ? "oo" : s}</th>`).join("")}</tr>${K.map(k => `<tr><td><button class="link" onclick="S.kid='${k.id}';render()"><b>${nm(k)}${k.last_name ? " " + esc(k.last_name) : ""}</b></button></td>${list.map(s => `<td>${sndCell(sndOf(k.id, l, s), l)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  return `<div class="row between" style="margin-bottom:14px"><div><h1>Nest Sounds</h1><p class="hint">Which sounds each child has practised. A star means they finished all four steps: ${SND_STEPS[l].join(", ").replace(/, ([^,]*)$/, " and $1")}.</p></div>
+      <div class="row"><select style="width:auto" aria-label="Cards" onchange="S.sndL=+this.value;render()"><option value="1" ${l === 1 ? "selected" : ""}>FS1 cards</option><option value="2" ${l === 2 ? "selected" : ""}>FS2 cards</option></select><button class="btn soft small" onclick="sndLoad(true);render()">Refresh</button></div></div>
+    ${!K.length ? `<div class="card empty">Add children to this class first.</div>` : `
+    <div class="grid2"><div class="card"><div class="lbl">Practise again</div>${hard.length ? hard.slice(0, 6).map(([s, ks]) => `<p style="margin:8px 0"><b>${esc(sndName(s))}</b> with ${ks.map(nm).join(", ")}</p>`).join("") + `<p class="hint">These children tapped two or more wrong pictures the last time.</p>` : `<p class="hint">Nothing yet. A sound appears here when a child taps two or more wrong pictures.</p>`}</div>
+      <div class="card"><div class="lbl">Stars</div>${K.slice().sort((a, b) => stars(b) - stars(a)).map(k => `<p style="margin:6px 0;display:flex;justify-content:space-between;gap:10px"><b>${nm(k)}</b><span>⭐ ${stars(k)} of ${L.length}</span></p>`).join("")}${none.length ? `<p class="hint" style="margin-top:8px">Not started: ${none.map(nm).join(", ")}</p>` : ""}</div></div>
+    <div class="card"><div class="lbl">Single letters</div>${table(SND_1)}</div>${l === 2 ? `<div class="card"><div class="lbl">Two- and three-letter sounds</div>${table(SND_2.slice(25))}</div>` : ""}
+    <div class="card"><div class="lbl">Key</div><p style="margin:6px 0">⭐ All four steps done</p><p style="margin:6px 0"><b>2/4</b> Two of the four steps done</p><p style="margin:6px 0"><span class="gcell mid">⭐</span> Orange: needs more practice</p><p class="hint" style="margin-top:8px">Stars show practice, not a test. Listen to the child say the sound before you decide it is secure.</p></div>`}`;
+}
+function sndKidCard(k){ const y = yearOf(S.cls && S.cls.grade); if(y === null || y > 0) return ""; sndLoad(); if(!S.snd) return "";
+  const D = S.snd.filter(x => x.k === k.id); if(!D.length) return `<div class="card"><div class="lbl">Nest Sounds</div><p class="hint">${esc(k.first_name)} hasn't practised any sounds yet.</p></div>`;
+  return `<div class="card"><div class="lbl">Nest Sounds</div>${[1, 2].filter(l => D.some(x => x.l === l)).map(l => { const T = l === 1 ? SND_1 : SND_2, of = f => T.filter(s => { const x = sndOf(k.id, l, s); return x && f(x); }).map(s => esc(sndName(s))).join(", "), a = of(x => x.n === 15), b = of(x => x.n !== 15), c = of(x => x.t >= 2);
+    return `<p style="margin:6px 0"><b>FS${l} cards</b></p>${a ? `<p style="margin:4px 0">⭐ Finished: ${a}</p>` : ""}${b ? `<p style="margin:4px 0">Started: ${b}</p>` : ""}${c ? `<p style="margin:4px 0">Needs more practice: <b>${c}</b></p>` : ""}`; }).join("")}</div>`; }
 function classGYear(){ const y = yearOf(S.cls && S.cls.grade); return y === null ? 1 : Math.max(1, Math.min(6, y)); }
 async function toggleGSet(topic, on){
   const { error } = await db.rpc("ns_set_grammar", { p_class: S.cls.id, p_topic: topic, p_on: on });
@@ -2139,6 +2170,7 @@ function kidModal(){
     <div class="grid2"><div class="card"><div class="lbl">Strengths and next steps</div>${insightHTML(cc)}</div>
       <div class="card" style="overflow-x:auto"><div class="lbl">Checks this year</div>${checksTable(cc)}</div></div>
     ${supUsedCard(k.id)}
+    ${sndKidCard(k)}
     <div class="grid2">${homeCard(k)}${rrCard(k)}</div>
     ${objKidCard(k)}
     <div class="grid2"><div class="card"><div class="lbl">Settings</div>

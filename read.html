@@ -331,6 +331,7 @@ async function loadMe(){
   try{ const rq = await db.rpc("ns_my_rr"); RRQ = !rq.error && rq.data ? rq.data : { requested: false }; }catch(e){ RRQ = { requested: false }; }
   try{ const pp = await db.rpc("ns_my_plan"); PLAN = !pp.error && pp.data && typeof pp.data === "object" ? pp.data : null; }catch(e){ PLAN = null; }
   try{ const sp = await db.rpc("ns_my_support"); SUP = !sp.error && sp.data && typeof sp.data === "object" ? sp.data : {}; }catch(e){ SUP = {}; }
+  const fy = yearOf(me && me.grade); SND = []; if(fy !== null && fy <= 0) try{ const sn = await db.rpc("ns_my_sounds"); SND = !sn.error && Array.isArray(sn.data) ? sn.data : []; }catch(e){}
   await loadMyWriting(); await loadMyPapers(); ns = a.data || { band: 0, retest: true }; reads = b.data || []; myTests = c.data || []; testsTaken = myTests.filter(t => t.kind === "test").length; myWin = w && !w.error ? w.data || null : null;
 }
 async function bye(){ if(!confirm("Leave Nestory?")) return; await db.rpc("student_logout"); me = null; ns = null; go("code"); }
@@ -366,8 +367,10 @@ function kidNext(b){
   return `<div class="nextstep" id="nextstep"><div class="nsx"><small>👉 My next step</small><b>${esc(t)}</b></div><button class="speak" onclick="speak(${esc(JSON.stringify(t))})" aria-label="Read this to me">🔊</button><button class="btn green" style="width:auto;margin:0;padding:10px 16px" onclick="${act}">${btn} ➜</button><button class="nshide" onclick="nsHide('${who}','${id}')" aria-label="Hide for today">✕</button></div>`;
 }
 /* Nest Sounds (sounds.html): sound cards for FS1 (Pre-K) and FS2 (KG1) only */
+let SND = [];
 function soundsCard(){ const y = yearOf(me && me.grade); if(y === null || y > 0) return "";
-  return `<a class="nscard" href="sounds.html${y === 0 ? "?l=fs2" : ""}"><span aria-hidden="true"><i style="background:#2F7FD6">s</i><i style="background:#D8432F">a</i><i style="background:#3E9A4E">t</i></span><b>Nest Sounds</b><small>Say it, blend it, read it, trace it</small></a>`; }
+  const n = SND.filter(x => x.n === 15 && x.l === (y === 0 ? 2 : 1)).length;
+  return `<a class="nscard" href="sounds.html${y === 0 ? "?l=fs2" : ""}"><span aria-hidden="true"><i style="background:#2F7FD6">s</i><i style="background:#D8432F">a</i><i style="background:#3E9A4E">t</i></span><b>Nest Sounds</b><small>${n ? `⭐ ${n} ${n === 1 ? "star" : "stars"}` : y === 0 ? "Say it, blend it, read it, trace it" : "Say it, find it, blend it, trace it"}</small></a>`; }
 function homeView(){
   const b = ns.band, needTest = ns.retest || !b, here = TEXTS.filter(t => t.band === b), doneIds = reads.filter(r => r.band === b).map(r => r.text_id);
   return `<div class="head"><img src="bird.png" alt=""><div><div class="hi">Hello,</div><h1>${esc(me.first_name)}'s reading nest</h1></div><button class="back" onclick="bye()">👋 Bye</button></div><div class="body"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 10px"><div class="lang" role="group" aria-label="Language"><b aria-current="true">English</b><a href="arabic.html" lang="ar" dir="rtl" onclick="setLang('ar')">الْعَرَبِيَّةُ</a></div><button class="mic" style="margin:0" onclick="myReading(true)">Aa My reading</button></div>
