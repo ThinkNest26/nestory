@@ -219,7 +219,7 @@ function mkU(text){ if(!VOICE) pickVoice(); const u = new SpeechSynthesisUtteran
 function speak(text, nocap){ text = famText(text); HL.token++; clearHL(); if(!nocap) caption(text); try{ speechSynthesis.cancel(); speechSynthesis.speak(mkU(text)); }catch(e){} }
 function stopRead(){ HL.token++; clearHL(); try{ speechSynthesis.cancel(); }catch(e){} const c = document.getElementById("cap"); if(c) c.style.display = "none"; }
 function clearHL(){ document.querySelectorAll(".reader .hw.on").forEach(x => x.classList.remove("on")); document.querySelectorAll(".reader p.hp").forEach(x => x.classList.remove("hp")); }
-/* read aloud with each word highlighted, paragraph by paragraph (only the paragraphs on screen) */
+/* read aloud paragraph by paragraph (only the paragraphs on screen): words light up and the reading ruler follows the voice, when they are switched on */
 function wrapWords(p){ if(p._words) return p._words; const words = []; let pos = 0;
   const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nodes = []; while(walk.nextNode()) nodes.push(walk.currentNode);
   nodes.forEach(n => { const parts = n.nodeValue.split(/(\s+)/), frag = document.createDocumentFragment();
@@ -227,20 +227,31 @@ function wrapWords(p){ if(p._words) return p._words; const words = []; let pos =
       const sp = document.createElement("span"); sp.className = "hw"; sp.textContent = t; words.push({ el: sp, a: pos, b: pos + t.length }); pos += t.length; frag.appendChild(sp); });
     n.parentNode.replaceChild(frag, n); });
   return p._words = words; }
-function readHL(){ const ps = [...document.querySelectorAll("#app .reader p")]; if(!ps.length) return; stopRead(); const tok = ++HL.token; let i = 0;
-  const next = () => { if(tok !== HL.token) return; clearHL(); if(i >= ps.length) return; const p = ps[i++], W = wrapWords(p), txt = p.textContent; p.classList.add("hp");
-    p.scrollIntoView({ block: "nearest", behavior: "smooth" }); caption(txt);
-    const u = mkU(txt); u.onboundary = e => { if(tok !== HL.token || (e.name && e.name !== "word")) return; const w = W.find(x => e.charIndex >= x.a && e.charIndex < x.b) || W.find(x => x.a >= e.charIndex);
-      p.querySelectorAll(".hw.on").forEach(x => x.classList.remove("on")); if(w) w.el.classList.add("on"); };
-    u.onend = () => setTimeout(next, 250); u.onerror = () => { if(tok === HL.token) clearHL(); };
-    try{ speechSynthesis.speak(u); }catch(e){} };
-  next(); }
+function readHL(title, noHL){ const all = () => [...document.querySelectorAll("#app .reader p")], n = all().length; if(!n) return; stopRead(); const tok = ++HL.token, texts = all().map(p => p.textContent), hl = supv("highlight") && !noHL; let i = 0, cps = 14 * (supv("slow") ? .68 : .86) / .86;
+  /* text size or font may change while reading, which redraws the page: always use the paragraph on screen now */
+  const live = k => { const p = all()[k]; return p && p.textContent === texts[k] ? p : null; };
+  const show = (k, at) => { const p = live(k); if(!p) return; const W = wrapWords(p), w = W.find(x => at >= x.a && at < x.b) || W.find(x => x.a >= at); if(!w) return;
+    if(hl){ p.querySelectorAll(".hw.on").forEach(x => x.classList.remove("on")); w.el.classList.add("on"); } rulFollow(w.el); };
+  const next = () => { if(tok !== HL.token) return; clearHL(); if(i >= n) return; const k = i++, p = live(k); if(!p) return stopRead(); const txt = texts[k]; if(hl) p.classList.add("hp");
+    if(!supv("ruler")) p.scrollIntoView({ block: "nearest", behavior: "smooth" }); caption(txt); show(k, 0);
+    const u = mkU(txt); let t0 = 0, heard = false, tick = 0;
+    /* some voices don't say which word they are on: then the ruler moves at the speed of the voice */
+    u.onstart = () => { t0 = performance.now(); tick = setInterval(() => { if(tok !== HL.token || !live(k)){ clearInterval(tick); if(tok === HL.token) stopRead(); return; } const ms = performance.now() - t0; if(!heard && ms > 1200) show(k, Math.min(txt.length - 1, ms / 1000 * cps)); }, 200); };
+    u.onboundary = e => { if(tok !== HL.token || (e.name && e.name !== "word")) return; if(e.charIndex > 0) heard = true; if(heard) show(k, e.charIndex); };
+    u.onend = () => { clearInterval(tick); if(tok !== HL.token) return; const sec = (performance.now() - t0) / 1000; if(t0 && sec > 1.5) cps = Math.max(5, Math.min(25, txt.length / sec)); setTimeout(next, 250); };
+    u.onerror = () => { clearInterval(tick); if(tok === HL.token) clearHL(); };
+    HL.u = u; try{ speechSynthesis.speak(u); }catch(e){} };
+  if(title){ show(0, 0); const u = mkU(famText(title)); u.onend = () => setTimeout(next, 250); u.onerror = () => {}; HL.u = u; try{ speechSynthesis.speak(u); }catch(e){} } else next(); }
+/* Read to me: follows the text when the ruler or the word lights are on */
+function readText(title, text, noHL){ if(supv("ruler") || (supv("highlight") && !noHL)) readHL(supv("highlight") && !noHL ? "" : title, noHL); else speak((title ? title + ". " : "") + text); }
 /* reading ruler: a band on one line, the rest softly dimmed. Tap a line, or use the arrows. */
 function rulTops(el){ const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.75, tops = [];
-  [...el.children].forEach(c => { const n = Math.max(1, Math.round(c.offsetHeight / lh)); for(let i = 0; i < n; i++) tops.push(c.offsetTop + i * lh); });
+  [...el.children].filter(c => !c.classList.contains("rbar")).forEach(c => { const n = Math.max(1, Math.round(c.offsetHeight / lh)); for(let i = 0; i < n; i++) tops.push(c.offsetTop + i * lh); });
   return { tops, lh }; }
 function rulSet(el, i){ const R = rulTops(el); if(!R.tops.length) return; el._ri = Math.max(0, Math.min(R.tops.length - 1, i)); const bar = el.querySelector(".rbar"); if(!bar) return;
   bar.style.top = (R.tops[el._ri] - 2) + "px"; bar.style.height = (R.lh + 4) + "px"; }
+function rulFollow(w){ const el = w.closest(".reader.rul"); if(!el) return; const R = rulTops(el), r = w.getBoundingClientRect(), y = r.top + r.height / 2 - el.getBoundingClientRect().top; let i = 0; R.tops.forEach((t, k) => { if(t <= y) i = k; });
+  if(i !== el._ri) rulSet(el, i); const b = el.querySelector(".rbar"), q = el.getBoundingClientRect().top + R.tops[i]; if(b && (q < 70 || q + R.lh > innerHeight - 70) && Date.now() - (HL.sc || 0) > 700){ HL.sc = Date.now(); window.scrollBy({ top: q - innerHeight * .35, behavior: "smooth" }); } }
 function rulMove(d){ const el = document.querySelector("#app .reader.rul"); if(el) rulSet(el, (el._ri || 0) + d); }
 function setupRulers(){ if(!supv("ruler")) return; document.querySelectorAll("#app .reader").forEach(el => {
   if(el.classList.contains("rul")) return; el.classList.add("rul"); el.setAttribute("tabindex", "0"); el.setAttribute("aria-label", "Text with reading ruler. Use the arrow keys to move the ruler.");
@@ -248,7 +259,7 @@ function setupRulers(){ if(!supv("ruler")) return; document.querySelectorAll("#a
   el.addEventListener("click", e => { const R = rulTops(el), y = e.clientY - el.getBoundingClientRect().top; let i = 0; R.tops.forEach((t, k) => { if(t <= y) i = k; }); rulSet(el, i); });
   el.addEventListener("keydown", e => { if(e.key === "ArrowDown"){ e.preventDefault(); rulSet(el, (el._ri || 0) + 1); } if(e.key === "ArrowUp"){ e.preventDefault(); rulSet(el, (el._ri || 0) - 1); } });
   const d = el.closest("details"); if(d) d.addEventListener("toggle", () => rulSet(el, el._ri || 0));
-  requestAnimationFrame(() => rulSet(el, 0)); }); }
+  requestAnimationFrame(() => { if(el._ri === undefined) rulSet(el, 0); }); }); }
 /* after every screen: rulers, colours, and questions read aloud when the plan says so */
 function afterDraw(){ applySup(); setupRulers();
   const a = document.querySelector("#app [data-say]"); if(supv("readq") && a && a.dataset.say !== LAST_SAY){ LAST_SAY = a.dataset.say; setTimeout(() => speak(a.dataset.say), 350); } }
@@ -427,7 +438,7 @@ function startAssess(){
 }
 function assessView(){
   const t = A.item, early = ns.band <= 4, fs = early ? Math.max(prefs.size, 28) : prefs.size;
-  const tools = `<div class="tools">${early ? `<button onclick="speak(A.item.title + '. ' + A.item.text.join(' '))">🔊 Read to me</button><button onclick="stopRead()">⏹ Stop</button>` : ""}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))" aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
+  const tools = `<div class="tools">${early ? `<button onclick="readText(A.item.title, A.item.text.join(' '), true)">🔊 Read to me</button><button onclick="stopRead()">⏹ Stop</button>` : ""}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))" aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
   const textHTML = sz => `<div class="reader ${prefs.easy || early ? "easy" : ""}" style="font-size:${sz}px">${t.text.map(p => ns.band === 1 ? `<div class="pagepic">${esc(p)}</div>` : `<p>${esc(p)}</p>`).join("")}</div>`;
   if(A.step === "intro") return head(esc(A.win.title || "Reading check"), "Reading check", "home") + `<div class="body"><div class="card center"><div style="font-size:56px">📝</div><h2 class="big">It's reading check time!</h2>
       <p class="sub">You will read a new ${esc((t.type || "text").toLowerCase())} and answer some questions. You won't see if you're right: just do your best. It helps your⁠ teacher know what to teach you next.</p>
@@ -668,7 +679,7 @@ const arOf = w => (typeof AR_VOCAB !== "undefined" && AR_VOCAB[String(w).toLower
 function wordTip(w){ const m = RD.t.vocab[w], ar = supv("arabic") ? arOf(w) : ""; document.querySelectorAll(".tip").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "tip"; d.setAttribute("role", "status");
   d.innerHTML = `${esc(w)}: ${esc(m)}${ar ? `<span class="tipar" lang="ar" dir="rtl">${esc(ar)}</span>` : ""}`; document.body.appendChild(d); speak(`${w}. ${m}`, true); setTimeout(() => d.remove(), ar ? 6000 : 4000); }
 function setPref(k, v){ prefs[k] = v; localStorage.setItem("ns_prefs", JSON.stringify(prefs)); draw(); }
-function readAloud(){ if(supv("highlight")) return readHL(); if(supv("chunk") && RD.t.text.length > 1 && RD.t.band > 1) return speak(RD.t.text[RD.part || 0]); speak(RD.t.title + ". " + RD.t.text.join(" ")); }
+function readAloud(){ if(supv("chunk") && RD.t.text.length > 1 && RD.t.band > 1) return readText("", RD.t.text[RD.part || 0]); readText(RD.t.title, RD.t.text.join(" ")); }
 function readView(){
   const t = RD.t, tools = `<div class="tools">${t.band === 1 ? "" : `<button onclick="readAloud()">🔊 Read to me</button><button onclick="stopRead()">⏹ Stop</button>`}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))" aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button><button onclick="myReading(true)">Aa My reading</button></div>${supv("ruler") ? `<div class="rulnav"><span class="sub" style="margin:0">📏 Ruler:</span><button onclick="rulMove(-1)" aria-label="Move the ruler up a line">▲</button><button onclick="rulMove(1)" aria-label="Move the ruler down a line">▼</button><span class="sub" style="margin:0">or tap a line</span></div>` : ""}`;
   const early = t.band <= 4, fs = early ? Math.max(prefs.size, 28) : prefs.size;
@@ -877,7 +888,7 @@ function paperView(){
   return head(esc(p.title), `${PP.mode === "test" ? "⏱️ Timed test" : "🌱 Practice"} · Text ${PP.ti + 1} of ${p.texts.length}`) + `<div class="body">
     ${PP.mode === "test" ? `<div class="pptimer">⏱️ <span id="pptime">${ppFmt(ppLeft())}</span> left</div>` : ""}
     <div class="pplay"><div class="card pptext"><div class="lbl">${esc(t.type)}</div><h2 style="margin:4px 0 10px">${esc(t.title)}</h2><div class="reader ${prefs.easy ? "easy" : ""}" style="font-size:${Math.max(17, prefs.size - 2)}px">${t.text.map(x => `<p>${esc(x)}</p>`).join("")}</div>
-      ${PP.mode === "practice" ? `<button class="btn ghost small" onclick="speak(${esc(JSON.stringify(t.title + '. ' + t.text.join(' ')))})">🔊 Read to me</button>` : ""}</div>
+      ${PP.mode === "practice" ? `<button class="btn ghost small" onclick="readText(${esc(JSON.stringify(t.title))}, ${esc(JSON.stringify(t.text.join(' ')))})">🔊 Read to me</button>` : ""}</div>
     <div class="card ppqs"><h2 style="margin-bottom:6px">Questions</h2>${t.qs.map((q, qi) => ppQ(PP.ti, qi)).join("")}
       <div class="row" style="gap:10px;margin-top:14px">${PP.ti ? `<button class="btn ghost" onclick="PP.ti--;go('paper')">⬅ Previous text</button>` : ""}${last ? `<button class="btn green" onclick="if(confirm('Finish the paper and see your score?'))finishPaper()">Finish ✓</button>` : `<button class="btn green" onclick="PP.ti++;go('paper')">Next text ➜</button>`}</div></div></div>
     <button class="btn ghost" onclick="if(confirm('Leave this paper? Your answers will not be saved.')){clearInterval(PPT);PP=null;go('papers')}">Leave</button></div>`;
