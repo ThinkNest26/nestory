@@ -303,7 +303,7 @@ function gQuizView(){ const it = GQ.items[GQ.i]; if(!it) return SCREENS.load(); 
     <div class="opts">${it.ord.map(k => `<button class="${p == null ? "" : k === 0 ? "right" : k === p ? "wrong" : ""}" ${p == null ? `onclick="gPick(${k})"` : "disabled"}>${esc(it.opts[k])}${oSay(it.opts[k])}</button>`).join("")}</div>
     ${p == null ? "" : `<p class="fb ${p === 0 ? "ok" : "no"}" role="status">${p === 0 ? "✅ أَحْسَنْتَ!" : "لَيْسَ تَمَامًا. الْإِجَابَةُ الصَّحِيحَةُ بِاللَّوْنِ الْأَخْضَرِ."}</p><button class="btn green" style="margin-top:12px" onclick="gNext()">${GQ.i === n - 1 ? "اِنْتَهَيْتُ ✓" : "التَّالِي ›"}</button>`}</div></div>`; }
 function gPick(k){ const it = GQ.items[GQ.i]; GQ.picked = k; const ok = k === 0; if(ok) GQ.right++; GQ.answers.push({ q: it.q, ok, chose: it.opts[k] }); draw(); }
-async function gNext(){ GQ.picked = null; GQ.i++; if(GQ.i < GQ.items.length) return go("gquiz");
+async function gNext(){ if(GQ.i >= GQ.items.length) return; GQ.picked = null; GQ.i++; if(GQ.i < GQ.items.length) return go("gquiz");
   GQ.score = Math.round(GQ.right / GQ.items.length * 100); go("gresult");
   const { error } = await db.rpc("ns_save_grammar", { p_topic: GQ.t.id, p_correct: GQ.right, p_total: GQ.items.length, p_answers: GQ.answers });
   GQ.saved = !error; if(!error) gRes.push({ topic: GQ.t.id, score: GQ.score, correct: GQ.right, total: GQ.items.length, created_at: new Date().toISOString() }); }
@@ -431,9 +431,9 @@ function readView(){
     <div class="card" style="background:#FFF8E6"><div class="feat"><div class="ic">✍️</div><div><h2>اُكْتُبْ مِثْلَ الْكَاتِبِ!</h2><p class="sub" style="margin:0">${esc(awAfter(t.id).prompt)}</p></div><button class="btn" style="background:#FBE3A6" onclick="openWrite(awAfter('${t.id}'))">اُكْتُبْ ›</button></div></div></div>`;
 }
 function rPick(k){ const q = RD.t.questions[RD.qi]; RD.picked = k; const ok = k === q[2]; if(ok) RD.comp++; RD.answers.push({ i: RD.qi, ok, code: q[3] }); draw(); }
-async function rNext(){ RD.picked = null; RD.ord = null; RD.qi++;
+async function rNext(){ if(RD.saving) return; RD.picked = null; RD.ord = null; RD.qi++;
   if(RD.qi < RD.t.questions.length) return go("read");
-  RD.step = "done"; const t = RD.t;
+  RD.step = "done"; RD.saving = true; go("load"); const t = RD.t;
   const r = await db.rpc("ns_ar_save_read", { p_text: t.id, p_band: t.band, p_comp: RD.comp, p_total: t.questions.length, p_answers: RD.answers, p_seconds: Math.round((Date.now() - RD.start) / 1000) });
   RD.saved = !r.error && r.data && r.data.ok; if(RD.saved) AR.reads.push({ text_id: t.id, band: t.band, comp: RD.comp, total: t.questions.length, created_at: new Date().toISOString() });
   go("read"); }

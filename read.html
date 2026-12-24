@@ -140,7 +140,7 @@
   .loading{display:grid;place-items:center;min-height:100vh}.loading img{width:110px;animation:bob 1.2s infinite}@keyframes bob{50%{transform:translateY(-8px)}}
   .wsteps{display:flex;gap:8px;margin-bottom:12px}.wsteps button{flex:1;padding:10px;border-radius:14px;background:#fff;border:2px solid var(--line);font-weight:900;color:var(--muted)}.wsteps button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
   .wtask{background:#FFF8E6}.wtask p{margin-top:4px;font-size:18px;font-weight:700;color:var(--ink)}.wlab{display:block;font-weight:900;color:var(--navy);margin:12px 0 4px}
-  .winput{font-size:20px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;font-family:inherit}.winput.wide{width:100%}.wrow{display:flex;gap:10px;margin-top:12px}.wrow .winput{flex:1}
+  .winput{font-size:20px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;font-family:inherit}.winput.wide{width:100%}.wrow{display:flex;gap:10px;margin-top:12px}.wrow .winput{flex:1;min-width:0}.wrow .btn{width:auto;flex:none}
   .wbox{text-align:left;width:100%;font-size:20px;line-height:1.6;padding:12px;border:2px solid var(--line);border-radius:14px;font-family:inherit;resize:vertical;margin-top:10px}.wbox.big{min-height:300px;margin-top:0}
   .wcount{display:flex;align-items:center;gap:12px;margin-top:8px;font-weight:900;color:var(--navy)}.wcount .prog{flex:1;margin:0}
   .wcheck{display:grid;gap:8px}.wcheck button{display:flex;gap:10px;align-items:center;text-align:left;padding:12px;border-radius:14px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:17px;color:var(--ink)}.wcheck button.on{background:var(--green);border-color:#9BD3B2}.wcheck span{font-size:22px}
@@ -441,6 +441,26 @@ const ageWin = () => myWin && myWin.kind === "age" ? myWin : null;
 const KID_SKILL = { early: "reading words and sounds", vocabulary: "working out word meanings", retrieval: "finding answers in the text", sequencing: "putting events in order",
   inference: "working out clues", prediction: "guessing what happens next", summarising: "saying what a text is mostly about", structure: "noticing how a text is set out",
   language: "noticing the writer's words", sentences: "reading sentences carefully", grammar: "grammar" };
+/* ---------- one tap, one answer; and nothing is lost if the internet drops ---------- */
+/* a second tap is ignored while the first one is still working, and for a moment after it */
+const TAP_GAP = 350; let tapBusy = false, tapAt = 0;
+function oneTap(names){ names.forEach(n => { const f = window[n]; if(typeof f !== "function") return;
+  window[n] = function(){ const gap = window.__tapGap ?? TAP_GAP; if(tapBusy || Date.now() - tapAt < gap) return; tapAt = Date.now(); let r; r = f.apply(this, arguments);
+    if(r && r.then){ tapBusy = true; const free = () => { tapBusy = false; tapAt = Date.now(); }; r.then(free, free); } return r; }; }); }
+const waitMs = n => new Promise(r => setTimeout(r, n));
+/* sends a result up to 3 times. Before sending again it looks whether the first one arrived, so nothing is saved twice */
+async function sendSafe(send, arrived){
+  for(let k = 0; k < 3; k++){ let r = null; try{ r = await send(); }catch(e){}
+    if(r && !r.error && r.data && r.data.ok) return r.data;
+    if(k === 2) break; if(!k) toast("Saving… please wait"); await waitMs(window.__tapGap != null ? 20 : k ? 3500 : 1200);
+    try{ const a = await arrived(); if(a) return a; }catch(e){} }
+  return null; }
+const sendRead = (id, p) => { const had = reads.filter(x => x.text_id === id).length; return sendSafe(() => db.rpc("ns_save_read", p), async () => { const q = await db.from("ns_reads").select("text_id, created_at").eq("student_id", me.student_id).order("created_at");
+  return !q.error && (q.data || []).filter(x => x.text_id === id).length > had ? { ok: true } : null; }); };
+const sendCheck = (score, answers) => { const b0 = ns.band; return sendSafe(() => db.rpc("ns_save_check", { p_score: score, p_answers: answers }), async () => { const q = await db.rpc("ns_me");
+  return q.error || !q.data ? null : q.data.band > b0 ? { ok: true, up: true } : !q.data.ready_check ? { ok: true, up: false } : null; }); };
+async function checkSaved(d, score){ await loadMe(); if(d){ R = { kind: "check", up: d.up, score }; return go("result"); }
+  toast("I couldn't save your band check. Please try it again."); go("home"); }
 async function saveResult(band, ra, score, skills, answers, form, win){
   if(win) return db.rpc("ns_save_window", { p_window: win.id, p_band: band, p_reading_age: ra, p_score: score, p_skills: skills, p_answers: answers, p_form: form });
   return db.rpc("ns_save_test", { p_band: band, p_reading_age: ra, p_score: score, p_skills: skills, p_answers: answers, p_form: form });
@@ -562,8 +582,7 @@ async function finishEarly(){
 }
 async function finishEarlyCheck(){
   const score = Math.round(E.yes / E.items.length * 100); go("load");
-  supLog("check", "band check"); const { data } = await db.rpc("ns_save_check", { p_score: score, p_answers: E.answers });
-  await loadMe(); R = { kind: "check", up: data && data.up, score }; go("result");
+  supLog("check", "band check"); await checkSaved(await sendCheck(score, E.answers), score);
 }
 
 function nextItem(){
@@ -762,8 +781,9 @@ async function nextG(){
   const t = RD.t, nAuto = RD.deep.filter(d => d.kind !== "write").length, nq = t.questions.length + nAuto, ng = t.grammar.practice.length;
   RD.comp += RD.dRight || 0;
   const comp = Math.round(RD.comp / nq * 100), gram = Math.round(RD.gram / ng * 100), score = Math.round((RD.comp + RD.gram) / (nq + ng) * 100);
-  const { data, error } = await db.rpc("ns_save_read", { p_text: t.id, p_comp: comp, p_grammar: gram, p_score: score, p_answers: RD.answers, p_seconds: Math.round((Date.now() - RD.start) / 1000) });
-  if(error){ toast("I couldn't save that. Try again later."); }
+  go("load");
+  const data = await sendRead(t.id, { p_text: t.id, p_comp: comp, p_grammar: gram, p_score: score, p_answers: RD.answers, p_seconds: Math.round((Date.now() - RD.start) / 1000) });
+  if(!data) toast("I couldn't save that. Try again later.");
   await loadMe(); R = { kind: "read", comp, gram, score, ready: data && data.ready_check }; go("result");
 }
 
@@ -847,8 +867,7 @@ async function pickC(i){
   const it = CK.items[CK.i], ok = CK.order[i] === it.a; if(ok) CK.right++; CK.answers.push({ i: CK.i, ok }); CK.i++; CK.order = null;
   if(CK.i < CK.items.length) return go("check");
   const score = Math.round(CK.right / CK.items.length * 100);
-  supLog("check", "band check"); const { data } = await db.rpc("ns_save_check", { p_score: score, p_answers: CK.answers });
-  await loadMe(); R = { kind: "check", up: data && data.up, score }; go("result");
+  supLog("check", "band check"); go("load"); await checkSaved(await sendCheck(score, CK.answers), score);
 }
 
 /* ---------- results ---------- */
@@ -1167,6 +1186,7 @@ function pieceView(){
 
 if(typeof NSBuddy !== "undefined"){ try{ NSBuddy.init(); }catch(e){} }
 if(typeof NSQuest !== "undefined"){ try{ NSQuest.init(); }catch(e){} }
+oneTap(["pickA", "earlyMark", "answerA", "answerB", "pickQ", "nextQ", "pickG", "nextG", "gPick", "gNext", "pickC", "deepPick", "deepOrdCheck", "deepCopy", "deepSend", "nextDeep"]);
 start();
 </script>
 </body>

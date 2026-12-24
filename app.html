@@ -435,7 +435,8 @@ const grewOf = id => { const j = journey(id); return j.length ? j[j.length - 1].
 const gapNow = id => { const n = nowOf(id), a = ageNow(reader(id)); return n && a != null ? n.ra - a : null; };
 const raTag = e => e ? `${chip(e.band)} <b>${fmtAge(e.ra)}</b>` : `<span class="hint">–</span>`;
 function sinceMove(id){ const mv = S.moves.filter(m => m.student_id === id).slice(-1)[0]; return mv ? mv.created_at : ""; }
-function readsInBand(id){ const r = reader(id), since = sinceMove(id); return S.reads.filter(x => x.student_id === id && x.band === r.band && x.created_at > since); }
+/* the newest result for each different story, so a story saved or read twice counts once */
+function readsInBand(id){ const r = reader(id), since = sinceMove(id), L = S.reads.filter(x => x.student_id === id && x.band === r.band && x.created_at > since); return L.filter((x, i) => !L.slice(i + 1).some(y => y.text_id === x.text_id)); }
 function avgLast(id, n){ const rs = readsInBand(id).slice(-n); return rs.length ? Math.round(rs.reduce((a, x) => a + x.score, 0) / rs.length) : null; }
 function progressRate(id){ const ts = testsOf(id); if(ts.length < 2) return null; const a = ts[ts.length - 2], b = ts[ts.length - 1];
   const months = (new Date(b.created_at) - new Date(a.created_at)) / (30.44 * 864e5); if(months < 1) return null; return Math.round((b.reading_age - a.reading_age) / months * 10) / 10; }
