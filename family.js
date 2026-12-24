@@ -14,14 +14,15 @@ async function famLoad(){
   const ids = (S.classes || []).map(c => c.id), none = { data: [] };
   const from = (t, cols, ord) => ids.length ? db.from(t).select(cols).in("class_id", ids).order(ord) : Promise.resolve(none);
   const each = fn => Promise.all(ids.map(id => db.rpc(fn, { p_class: id }).then(r => Array.isArray(r.data) ? r.data : [], () => []))).then(L => L.flat());
-  const [st, rd, ts, re, codes, pcodes, wr] = await Promise.all([
+  const [st, rd, ts, re, codes, pcodes, wr, sn] = await Promise.all([
     from("students", "id, class_id, first_name, picture, created_at", "created_at"), from("ns_readers", "*", "student_id"),
     from("ns_tests", "student_id, kind, band, reading_age, created_at", "created_at"), from("ns_reads", "student_id, text_id, band, score, created_at", "created_at"),
-    each("ns_class_logins"), each("ns_class_parent_codes"), each("ns_w_class")]);
+    each("ns_class_logins"), each("ns_class_parent_codes"), each("ns_w_class"), each("ns_sounds_class")]);
   const code = (L, id) => (L.find(x => x.student_id === id) || {}).code || "";
   S.fam = { kids: (st.data || []).map(k => { const c = S.classes.find(x => x.id === k.class_id) || {};
     return Object.assign({}, k, { cls: c, code: code(codes, k.id), pcode: code(pcodes, k.id), r: (rd.data || []).find(x => x.student_id === k.id) || { band: 0 },
       tests: (ts.data || []).filter(x => x.student_id === k.id && x.kind === "test"), reads: (re.data || []).filter(x => x.student_id === k.id),
+      snd: sn.filter(x => x.k === k.id && x.n === 15),
       wr: wr.filter(x => x.student_id === k.id && x.status === "submitted") }); }) };
 }
 async function famRefresh(){ await famLoad(); render(); }
@@ -61,11 +62,12 @@ function famHome(kids){
 function famCard(k){
   const n = esc(k.first_name), b = k.r.band, tested = k.tests.length > 0 || b > 0, last = k.tests.slice(-1)[0];
   const week = k.reads.filter(r => Date.parse(r.created_at) > Date.now() - 7 * 864e5).length, lastRead = k.reads.slice(-1)[0], t = lastRead && TEXTS.find(x => x.id === lastRead.text_id);
-  const p = k.r.pending, count = k.wr.length;
+  const p = k.r.pending, count = k.wr.length, fy = yearOf(k.cls.grade), sl = fy === 0 ? 2 : 1, sn = (k.snd || []).filter(x => x.l === sl).length;
   return `<div class="card famcard"><div class="row" style="gap:14px"><span class="fampic">${esc(k.picture || "⭐")}</span><div style="flex:1"><h2>${n}</h2><p class="hint">${esc(famYear(k.cls.grade))}</p></div><button class="link" onclick="famOpen('set','${k.id}')" aria-label="Settings for ${n}">Settings</button></div>
     ${tested ? `<div class="famstats"><div><small>Colour band</small>${b ? chip(b) : "–"}</div><div><small>Reading age</small><b>${last ? fmtAge(last.reading_age) : "–"}</b></div><div><small>This week</small><b>${week} ${week === 1 ? "story" : "stories"}</b></div></div>
       <p class="hint">${t ? `Last read: ${esc(t.title)}` : "No stories read yet."}${k.r.retest ? ` ${n} will see the reading test next time.` : ""}</p>`
     : `<div class="famnext"><b>Next step: the reading test</b><p class="hint">Open ${n}'s page and let ${n} do it without help. It takes about 10 to 15 minutes.</p></div>`}
+    ${fy !== null && fy <= 0 ? `<p style="margin-top:8px"><b>⭐ ${sn} of ${sl === 2 ? 44 : 25}</b> Nest Sounds finished</p>` : ""}
     ${p ? `<div class="famnext"><b>Is this level too hard?</b><p class="hint">${n} found the last few stories difficult. Nestory suggests the ${bandName(p.to)} band for now.</p><div class="row" style="margin-top:8px"><button class="btn small" onclick="famBand('${k.id}', ${+p.to})">Move to ${bandName(p.to)}</button><button class="btn small soft" onclick="famBand('${k.id}', null)">Stay in ${bandName(b)}</button></div></div>` : ""}
     ${count ? `<div class="famnext"><b>${count} ${count === 1 ? "piece of writing" : "pieces of writing"} to read</b><div style="margin-top:8px"><button class="btn small" onclick="famWriting('${k.id}')">Read ${n}'s writing</button></div></div>` : ""}
     <div class="fambtns"><a class="btn green" href="read.html#k=${encodeURIComponent(k.code)}" target="_blank" rel="noopener">Open ${n}'s page ➜</a><a class="btn soft" href="parent.html#p=${encodeURIComponent(k.pcode)}&fam=1">See progress</a><button class="btn soft" onclick="famOpen('ready','${k.id}')">Reading code</button></div></div>`;

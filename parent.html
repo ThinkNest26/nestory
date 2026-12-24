@@ -45,6 +45,7 @@
 .arbars .b{grid-template-columns:150px 1fr 96px}.arbars .b span:last-child{font-size:12px;line-height:1.2}
 .phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.btn.soft{background:var(--sky);color:var(--navy)}
 .nextstep{display:flex;gap:12px;align-items:center;background:#FFF6D6;border:1px solid #F5DB8B;border-left:6px solid #FBB800;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#0A1F4D}.nextstep .nsx{flex:1;min-width:0}.nextstep small{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7A5A00}.nextstep b{font-size:16px;line-height:1.35}.nextstep .nshide{background:none;border:0;font-size:20px;line-height:1;color:#5A6679;cursor:pointer;min-width:44px;min-height:44px}.nextstep .nshide:focus-visible{outline:3px solid #1670B5;border-radius:8px}@media(max-width:560px){.nextstep{flex-wrap:wrap}.nextstep .nsx{flex-basis:calc(100% - 60px)}}
+  .snds{display:flex;flex-wrap:wrap;gap:8px}[dir=rtl] .snds{justify-content:flex-end}.snd{font:inherit;color:var(--navy,#0B2A5B);background:#EAF4FD;border:0;border-radius:14px;min-height:48px;padding:6px 12px;display:flex;align-items:center;gap:8px;cursor:pointer}.snd b{font-size:22px;font-weight:900;line-height:1.2}.snd small{font-size:14px;font-weight:700}.snd i{font-style:normal;font-size:14px}.snd:focus-visible{outline:3px solid #0B2A5B;outline-offset:2px}.sndbar{height:10px;background:#EAF1F7;border-radius:9px;overflow:hidden;margin:8px 0}.sndbar i{display:block;height:100%;background:#FBB800}
 </style>
 </head>
 <body>
@@ -62,7 +63,7 @@ const HOME_TIPS = b => b <= 4 ? ["Share picture books every day and talk about t
   : b <= 10 ? ["Listen to your child read for 10 minutes every day, and praise their effort.", "Ask questions as you read: who, what, where, when and why?", "Keep reading aloud to them too. Stories above their level build vocabulary."]
   : b <= 16 ? ["Make time for reading for pleasure every day, including comics, magazines and non-fiction.", "Talk about books: favourite characters, predictions and new words.", "Visit the library together and let them choose."]
   : ["Offer challenging and varied reading: novels, non-fiction, poetry and news.", "Discuss the writer's choices: why this word, why this ending?", "Encourage them to share their opinions about what they read and back them up."];
-let arW = [], arP = [], arab = null, plan = null, me = null, ns = null, reads = [], tests = [], groups = [], gram = [], home = [], homeOk = true, err = "";
+let arW = [], arP = [], arab = null, plan = null, me = null, ns = null, reads = [], tests = [], groups = [], gram = [], home = [], homeOk = true, err = "", snd = [];
 let LANG = (() => { try{ return localStorage.getItem("ns-parent-lang") || "en"; }catch(e){ return "en"; } })();
 function setLang(l){ LANG = l; try{ localStorage.setItem("ns-parent-lang", l); }catch(e){} draw(); }
 /* Arabic for the parent page: headings, labels, buttons and home tips (exact phrases), plus a few sentences with the child's name */
@@ -134,6 +135,7 @@ async function load(){
     arW = !w.error && Array.isArray(w.data) ? w.data.filter(x => x.kind === "ar" && x.status !== "draft") : [];
     arP = !pp.error && Array.isArray(pp.data) ? pp.data.filter(x => /^arp/.test(x.paper || "")) : []; }catch(e){ arW = []; arP = []; } }
   try{ const h = await db.rpc("ns_home_mine"); homeOk = !h.error; home = !h.error && Array.isArray(h.data) ? h.data : []; }catch(e){ homeOk = false; home = []; }
+  const fy = yearOf(me.grade); snd = []; if(fy !== null && fy <= 0) try{ const sn = await db.rpc("ns_my_sounds"); snd = !sn.error && Array.isArray(sn.data) ? sn.data : []; }catch(e){}
   ns = a.data || { band: 0 }; reads = b.data || []; tests = c.data || []; groups = !g.error && Array.isArray(g.data) ? g.data : []; gram = q.data || [];
 }
 /* one-page reading report for parents to print or save (same information as the page) */
@@ -241,6 +243,20 @@ function weekCard(name){
     ${homeOk ? `<div class="lbl" style="margin-top:16px">Home reading</div><p class="hint">Tap each day your child read at home.</p>
       <div class="days">${days.map(d => { const on = home.some(h => String(h.d) === d), dt = new Date(d); return `<button class="${on ? "on" : ""}" aria-pressed="${on}" onclick="homeTick('${d}')">${dt.toLocaleDateString(LOC(), { weekday: "short" })}<br>${dt.getDate()}${on ? "<br>✓" : ""}</button>`; }).join("")}</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><label for="hmins" class="hint" style="margin:0">Minutes each time</label><select id="hmins" style="width:auto">${[10, 15, 20, 30].map(m => `<option ${m === 15 ? "selected" : ""}>${m}</option>`).join("")}</select><span class="hint" style="margin-left:auto">${n} of the last 7 days</span></div>` : ""}</div>`; }
+/* Nest Sounds: the child's stars, and sounds to practise together (FS1 and FS2 only). Tapping a letter plays its sound. */
+const SND_W = {"m": "moon", "a": "ant", "s": "sun", "d": "duck", "t": "teddy", "i": "igloo", "n": "nest", "p": "pig", "g": "goat", "o": "octopus", "c": "cat", "k": "kite", "u": "up", "b": "bus", "f": "fish", "e": "elephant", "l": "lion", "h": "hat", "r": "rabbit", "j": "jam", "v": "van", "y": "yo-yo", "w": "web", "z": "zebra", "x": "fox", "sh": "ship", "th": "three", "ch": "chick", "qu": "queen", "ng": "ring", "nk": "pink", "ay": "play", "ee": "tree", "igh": "night", "ow": "snow", "oo": "moon", "oo2": "book", "ar": "car", "or": "fork", "air": "chair", "ir": "bird", "ou": "cloud", "oy": "boy", "ear": "ear"}, SND_ONE = 25;
+let sndAu = null;
+function sndPlay(s){ try{ if(!sndAu) sndAu = new Audio(); sndAu.src = `snd/sonia/${s === "k" ? "c" : s}.mp3?v=1`; sndAu.play().catch(() => {}); }catch(e){} }
+function soundsCard(name){ const y = yearOf(me.grade); if(y === null || y > 0) return "";
+  const A = LANG === "ar", l = y === 0 ? 2 : 1, ids = Object.keys(SND_W).slice(0, l === 2 ? 44 : SND_ONE), D = snd.filter(x => x.l === l && ids.includes(x.s)).sort((a, b) => ids.indexOf(a.s) - ids.indexOf(b.s));
+  const won = D.filter(x => x.n === 15), hard = D.filter(x => x.t >= 2), going = D.filter(x => x.n !== 15 && x.t < 2).sort((a, b) => String(b.d).localeCompare(String(a.d))), again = hard.concat(going).slice(0, 5);
+  const chip = (x, w) => `<button class="snd" onclick="sndPlay('${x.s}')" aria-label="${A ? "استمع إلى الصوت" : "Listen to the sound"} ${x.s.replace("oo2", "oo")}"><b>${x.s.replace("oo2", "oo")}</b>${w ? `<small>${SND_W[x.s]}</small>` : ""}<i aria-hidden="true">🔊</i></button>`, row = L => `<div class="snds" dir="ltr" lang="en">${L}</div>`;
+  return `<div class="card" id="sounds"><div class="lbl">${A ? "أصوات اللغة الإنجليزية · Nest Sounds" : "Nest Sounds"}</div>
+    <p><b>${A ? `⭐ النجوم: ${won.length} من ${ids.length}` : `⭐ ${won.length} of ${ids.length} sounds finished`}</b></p><div class="sndbar"><i style="width:${Math.round(won.length / ids.length * 100)}%"></i></div>
+    <p class="hint">${!D.length ? (A ? "لا توجد نجوم بعد. ستظهر هنا عند التدرّب على بطاقات الأصوات." : `${esc(name)}'s stars will appear here once they practise the sound cards.`) : A ? "النجمة تعني إتمام الخطوات الأربع لهذا الصوت." : "A star means all four steps are done for that sound."}</p>
+    ${won.length ? `<div class="lbl" style="margin-top:14px">${A ? "أصوات مكتملة" : "Finished"}</div>${row(won.map(x => chip(x)).join(""))}` : ""}
+    ${again.length ? `<div class="lbl" style="margin-top:14px">${A ? "تدرّبوا معًا في البيت" : "Practise together at home"}</div>${row(again.map(x => chip(x, 1)).join(""))}` : ""}
+    ${D.length ? `<p class="hint" style="margin-top:10px">${A ? "اضغطوا على الحرف لسماع صوته، ثم قولوه معًا. قولوا صوت الحرف وليس اسمه." : "Tap a letter to hear its sound, then say it together. Use the sound, not the letter's name."}</p>` : ""}</div>`; }
 function planCard(name){ if(!plan || !(plan.targets || []).length) return "";
   const T = plan.targets.filter(t => t.kid), tips = [...new Set(plan.targets.filter(t => t.type === "skill" && t.skill && typeof NEXT_STEPS !== "undefined" && NEXT_STEPS[t.skill]).map(t => NEXT_STEPS[t.skill].parent))].slice(0, 3);
   return `<div class="card" id="plancard" style="border:2px solid #BFD8F2;background:#F3F8FE"><div class="lbl">Reading plan</div><p>At school, ${esc(name)} has a reading plan with extra support. ${esc(name)} is working on:</p>
@@ -284,7 +300,7 @@ function draw2(){
   const tasks = groups.flatMap(g => (g.items || []).map(it => ({ it, g })));
   const done = (it, since) => it.kind === "grammar" ? gram.some(x => x.topic === it.id && x.created_at >= since) : reads.some(x => x.text_id === it.id && x.created_at >= since);
   $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><span class="hint">For parents</span><span class="sp"></span><button class="lang" onclick="setLang(LANG === 'ar' ? 'en' : 'ar')" aria-label="${LANG === "ar" ? "English" : "العربية"}">${LANG === "ar" ? "English" : "العربية"}</button>${famHome() ? `<a class="link" href="app.html">My children</a>` : `<button class="link" onclick="signOut()">Sign out</button>`}</div></div>
-  <div class="main"><div class="phead"><div><h1 style="margin-bottom:4px">${esc(name)}'s reading</h1><p class="hint" style="margin-bottom:16px">Updated ${fmtDate(new Date())}</p></div>${b || arHas() ? `<button class="btn soft" onclick="printReport()">🖨️ Reading report</button>` : ""}</div>${parentNext(name, b, tasks, done)}${weekCard(name)}${planCard(name)}
+  <div class="main"><div class="phead"><div><h1 style="margin-bottom:4px">${esc(name)}'s reading</h1><p class="hint" style="margin-bottom:16px">Updated ${fmtDate(new Date())}</p></div>${b || arHas() ? `<button class="btn soft" onclick="printReport()">🖨️ Reading report</button>` : ""}</div>${parentNext(name, b, tasks, done)}${soundsCard(name)}${weekCard(name)}${planCard(name)}
     ${!b ? `<div class="card"><h2>The reading test is still to come</h2><p class="hint" style="margin-top:6px">${esc(name)} hasn't taken the Nestory reading test yet. Once they have, you'll see their reading age, colour band and progress here.</p></div>` : `
     <div class="kpis"><div class="kpi"><small>Colour band</small><b><span class="sw" style="background:${bandColour(b)}"></span>${bandName(b)}</b><span>${esc(BANDS[b][3])} level</span></div>
       <div class="kpi"><small>Reading age</small><b>${last ? ageWords(last.reading_age) : "—"}</b><span>${last ? "Tested " + fmtDate(last.created_at) : ""}</span></div>
