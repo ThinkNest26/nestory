@@ -34,4 +34,6 @@ const PICS = {
   "li1-30": [["What is happening to the sun?", "The sun is going down. It is evening on the farm."], ["What is the cow doing?", "The cow is fast asleep. Goodnight, Cow!"], ["Who is asleep now?", "The hen is asleep. Her chicks are asleep too."], ["Where is the pig sleeping?", "The pig is sleeping on the straw."], ["What can you see in the sky?", "I can see the moon and the stars. Goodnight, farm!"]]
 };
 const TEST_PICS = { "🐶⚽🌳": "dog", "👧🎂🎈": "party", "🐱🥛": "cat", "👦🌧️☂️": "boy", "🐦🪺🥚": "nest", "👩‍🍳🍪": "bake", "🚌👧👦🏫": "bus", "🐸🪷💦": "frog" };
-const picSrc = (id, n) => `img/books/${id}-${n}.webp`;
+const picSrc = (id, n) => `img/books/${id}-${n}.webp?v=2`;
+/* The picture reading checks: number of pictures only. No sentences here, because the child must tell the story alone. */
+const CHECK_PICS = { "as1-1": 5, "as1-2": 5, "as1-3": 5, "as1-4": 4, "as1-5": 5, "as1-6": 5 };

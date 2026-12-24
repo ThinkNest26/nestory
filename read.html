@@ -10,7 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>if(location.hash === "#selftest" && (location.protocol === "file:" || location.hostname === "localhost")) document.write('<script src="selftest-mock.js"><\/script>');</script>
 <script src="content.js?v=3"></script>
-<script src="pictures.js?v=4"></script>
+<script src="pictures.js?v=5"></script>
 <script src="grammar.js?v=2"></script>
 <script src="writing.js"></script>
 <script src="writing-units.js"></script>
@@ -452,6 +452,14 @@ function assessView(){
   const t = A.item, early = ns.band <= 4, fs = early ? Math.max(prefs.size, 28) : prefs.size;
   const tools = `<div class="tools">${early ? `<button onclick="readText(A.item.title, A.item.text.join(' '), true)">🔊 Read to me</button><button onclick="stopRead()">⏹ Stop</button>` : ""}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))" aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button></div>`;
   const textHTML = sz => `<div class="reader ${prefs.easy || early ? "easy" : ""}" style="font-size:${sz}px">${t.text.map(p => ns.band === 1 ? `<div class="pagepic">${esc(p)}</div>` : `<p>${esc(p)}</p>`).join("")}</div>`;
+  const CP = typeof CHECK_PICS !== "undefined" ? CHECK_PICS[t.id] : 0, cpi = A.pg || 0;
+  if(CP && A.step === "read"){
+    if(cpi < CP - 1) new Image().src = picSrc(t.id, cpi + 2);
+    return head(esc(t.title), "Reading check: look carefully", "") + `<div class="body"><div class="card"><img class="pbimg" src="${picSrc(t.id, cpi + 1)}" alt="Picture ${cpi + 1}">
+      <h2 class="pbq">What is happening? Tell the story. <button class="say" onclick="speak('What is happening? Tell the story.')" aria-label="Read the question to me">🔊</button></h2>
+      <div class="adult"><b>For the adult:</b> let the child tell the story alone. Please don't help.</div>
+      <div class="pbnav"><button onclick="A.pg=${cpi - 1};go('assess')" ${cpi ? "" : "disabled"}>◀ Back</button><span>Picture ${cpi + 1} of ${CP}</span>${cpi === CP - 1 ? `<button class="nx" onclick="A.step='q';go('assess')">Finished ➜</button>` : `<button class="nx" onclick="A.pg=${cpi + 1};go('assess')">Next ▶</button>`}</div></div></div>`;
+  }
   if(A.step === "intro") return head(esc(A.win.title || "Reading check"), "Reading check", "home") + `<div class="body"><div class="card center"><div style="font-size:56px">📝</div><h2 class="big">It's reading check time!</h2>
       <p class="sub">You will read a new ${esc((t.type || "text").toLowerCase())} and answer some questions. You won't see if you're right: just do your best. It helps your⁠ teacher know what to teach you next.</p>
       ${early ? `<div class="adult" style="text-align:left"><b>For the adult:</b> please sit with the child, read the questions to them if needed, but don't help with the answers.</div>` : ""}
@@ -462,7 +470,7 @@ function assessView(){
   return head(esc(t.title), A.step === "q" ? `Question ${i + 1} of ${list.length}` : `Grammar ${i + 1} of ${list.length}`, "") + `<div class="body"><div class="prog"><i style="width:${(A.qi + A.gi) / (t.questions.length + (t.grammar || []).length) * 100}%"></i></div>
     <div class="card q"><div class="row"><div class="lbl">${A.step === "q" ? "Think about the text" : "Grammar"}</div><button class="speak" onclick="speak(${esc(JSON.stringify(q[0]))})">🔊</button></div><h2>${esc(q[0])}</h2>
       <div class="opts">${A.order.map((k, n) => `<button onclick="pickA(${n})">${esc(q[1][k])}${early ? `<span class="say" onclick="event.stopPropagation();speak(${esc(JSON.stringify(String(q[1][k]).replace(/[^\w\s'.,!?-]/g, "").trim()))})">🔊</span>` : ""}</button>`).join("")}</div></div>
-    ${A.step === "q" ? `<details class="card"><summary style="font-weight:900;color:var(--navy);cursor:pointer">📖 Look at the text again</summary><div style="margin-top:10px">${textHTML(Math.max(17, fs - 3))}</div></details>` : ""}</div>`;
+    ${A.step === "q" ? `<details class="card"><summary style="font-weight:900;color:var(--navy);cursor:pointer">📖 Look at the ${CP ? "pictures" : "text"} again</summary><div style="margin-top:10px">${CP ? `<div class="pbgrid">${Array.from({ length: CP }, (_, k) => `<img class="pbimg" src="${picSrc(t.id, k + 1)}" alt="Picture ${k + 1}">`).join("")}</div>` : textHTML(Math.max(17, fs - 3))}</div></details>` : ""}</div>`;
 }
 async function pickA(n){
   const t = A.item;
