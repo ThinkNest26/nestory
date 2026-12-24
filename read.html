@@ -20,6 +20,7 @@
 <script src="papers.js"></script>
 <script src="objectives.js"></script>
 <script src="family-kids.js?v=1"></script>
+<script src="voice.js?v=1"></script>
 <script src="buddies.js?v=1"></script>
 <script src="quest-card.js?v=1"></script>
 <style>
@@ -93,6 +94,7 @@
   .myr .sheet{background:#fff;border-radius:24px 24px 0 0;width:min(620px,100%);padding:22px;max-height:88vh;overflow:auto}
   .myr h2{font-size:22px;margin-bottom:4px}.myr .opt{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px;font-weight:800;color:var(--navy);width:100%;text-align:left;background:#fff;min-height:56px}
   .myr .opt.on{border-color:var(--navy);background:var(--sky)}.myr .opt .tk{margin-left:auto;font-size:20px}.myr .opt small{display:block;color:var(--muted);font-weight:700}
+  .myr .vc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.myr .vc button{min-height:54px;border-radius:16px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-weight:900;font-size:18px}.myr .vc button.on{border:3px solid var(--navy);background:var(--sky)}
   .myr .sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.myr .sw button{width:52px;height:52px;border-radius:14px;border:2px solid var(--line)}.myr .sw button.on{border:3px solid var(--navy)}
   .nfkind{display:block;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--blue2);margin-top:6px}
   .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.steps3>div{background:#F7F9FB;border:1.5px solid var(--line);border-radius:14px;padding:8px 10px}.steps3>div.now{border-color:var(--sun);background:#FFFBEE}.steps3>div.ok{border-color:#C6E4D2;background:#F1F9F4}
@@ -216,8 +218,10 @@ try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
 function mkU(text){ if(!VOICE) pickVoice(); const u = new SpeechSynthesisUtterance(text);
   if(VOICE){ u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = "en-GB";
   u.rate = supv("slow") ? .68 : .86; u.pitch = 1; u.volume = 1; return u; }
-function speak(text, nocap){ text = famText(text); HL.token++; clearHL(); if(!nocap) caption(text); try{ speechSynthesis.cancel(); speechSynthesis.speak(mkU(text)); }catch(e){} }
-function stopRead(){ HL.token++; clearHL(); try{ speechSynthesis.cancel(); }catch(e){} const c = document.getElementById("cap"); if(c) c.style.display = "none"; }
+/* the natural voice reads (voice.js); the device's own voice is only used if it can't be reached */
+function deviceSay(text){ try{ speechSynthesis.cancel(); speechSynthesis.speak(mkU(text)); }catch(e){} }
+function speak(text, nocap){ text = famText(text); HL.token++; clearHL(); if(!nocap) caption(text); try{ speechSynthesis.cancel(); }catch(e){} NVoice.sayAll(text, { slow: supv("slow"), fail: rest => deviceSay(rest) }); }
+function stopRead(){ HL.token++; clearHL(); NVoice.stop(); try{ speechSynthesis.cancel(); }catch(e){} const c = document.getElementById("cap"); if(c) c.style.display = "none"; }
 function clearHL(){ document.querySelectorAll(".reader .hw.on").forEach(x => x.classList.remove("on")); document.querySelectorAll(".reader p.hp").forEach(x => x.classList.remove("hp")); }
 /* read aloud paragraph by paragraph (only the paragraphs on screen): words light up and the reading ruler follows the voice, when they are switched on */
 function wrapWords(p){ if(p._words) return p._words; const words = []; let pos = 0;
@@ -233,17 +237,20 @@ function readHL(title, noHL){ const all = () => [...document.querySelectorAll("#
   const show = (k, at) => { const p = live(k); if(!p) return; const W = wrapWords(p), w = W.find(x => at >= x.a && at < x.b) || W.find(x => x.a >= at); if(!w) return;
     if(hl){ p.querySelectorAll(".hw.on").forEach(x => x.classList.remove("on")); w.el.classList.add("on"); } rulFollow(w.el); };
   const next = () => { if(tok !== HL.token) return; clearHL(); if(i >= n) return; const k = i++, p = live(k); if(!p) return stopRead(); const txt = texts[k]; if(hl) p.classList.add("hp");
-    if(!supv("ruler")) p.scrollIntoView({ block: "nearest", behavior: "smooth" }); caption(txt); show(k, 0);
-    const u = mkU(txt); let t0 = 0, heard = false, tick = 0;
+    if(hl && !supv("ruler")) p.scrollIntoView({ block: "nearest", behavior: "smooth" }); caption(txt); show(k, 0);
+    if(texts[i]) NVoice.warm(texts[i], supv("slow"));
+    NVoice.say(txt, { slow: supv("slow"), done: () => setTimeout(next, 500), fail: () => { if(tok === HL.token) device(k, txt); }, at: c => { if(tok !== HL.token) return; if(!live(k)) return stopRead(); show(k, Math.min(txt.length - 1, c)); } }); };
+  const device = (k, txt) => { const u = mkU(txt); let t0 = 0, heard = false, tick = 0;
     /* some voices don't say which word they are on: then the ruler moves at the speed of the voice */
     u.onstart = () => { t0 = performance.now(); tick = setInterval(() => { if(tok !== HL.token || !live(k)){ clearInterval(tick); if(tok === HL.token) stopRead(); return; } const ms = performance.now() - t0; if(!heard && ms > 1200) show(k, Math.min(txt.length - 1, ms / 1000 * cps)); }, 200); };
     u.onboundary = e => { if(tok !== HL.token || (e.name && e.name !== "word")) return; if(e.charIndex > 0) heard = true; if(heard) show(k, e.charIndex); };
     u.onend = () => { clearInterval(tick); if(tok !== HL.token) return; const sec = (performance.now() - t0) / 1000; if(t0 && sec > 1.5) cps = Math.max(5, Math.min(25, txt.length / sec)); setTimeout(next, 250); };
     u.onerror = () => { clearInterval(tick); if(tok === HL.token) clearHL(); };
     HL.u = u; try{ speechSynthesis.speak(u); }catch(e){} };
-  if(title){ show(0, 0); const u = mkU(famText(title)); u.onend = () => setTimeout(next, 250); u.onerror = () => {}; HL.u = u; try{ speechSynthesis.speak(u); }catch(e){} } else next(); }
+  if(title){ show(0, 0); NVoice.warm(texts[0], supv("slow")); const dev = () => { if(tok !== HL.token) return; const u = mkU(famText(title)); u.onend = () => setTimeout(next, 250); u.onerror = () => {}; HL.u = u; try{ speechSynthesis.speak(u); }catch(e){} };
+    NVoice.say(famText(title) + ".", { slow: supv("slow"), done: () => setTimeout(next, 600), fail: dev }); } else next(); }
 /* Read to me: follows the text when the ruler or the word lights are on */
-function readText(title, text, noHL){ if(supv("ruler") || (supv("highlight") && !noHL)) readHL(supv("highlight") && !noHL ? "" : title, noHL); else speak((title ? title + ". " : "") + text); }
+function readText(title, text, noHL){ if(document.querySelector("#app .reader p")) readHL(supv("highlight") && !noHL ? "" : title, noHL); else speak((title ? title + ". " : "") + text); }
 /* reading ruler: a band on one line, the rest softly dimmed. Tap a line, or use the arrows. */
 function rulTops(el){ const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.75, tops = [];
   [...el.children].filter(c => !c.classList.contains("rbar")).forEach(c => { const n = Math.max(1, Math.round(c.offsetHeight / lh)); for(let i = 0; i < n; i++) tops.push(c.offsetTop + i * lh); });
@@ -270,9 +277,12 @@ const MYR_TINTS = [["", "White", "#FFFFFF"], ["cream", "Cream", "#FBF3DF"], ["bl
 function myReading(open){ MYR = open; draw(); if(open) setTimeout(() => { const h = document.querySelector(".myr h2"); if(h){ h.setAttribute("tabindex", "-1"); h.focus(); } }, 30); }
 function myrToggle(k){ if(SUP[k]) return; prefs["s_" + k] = !prefs["s_" + k]; localStorage.setItem("ns_prefs", JSON.stringify(prefs)); draw(); }
 function myrTint(v){ if(SUP.tint) return; prefs.s_tint = v; localStorage.setItem("ns_prefs", JSON.stringify(prefs)); draw(); }
+function myrVoice(v){ stopRead(); prefs.voice = v; try{ localStorage.setItem("ns_prefs", JSON.stringify(prefs)); }catch(e){} draw(); speak(`Hello! I'm ${NVoice.NAMES[v]}. Let's read a story together.`, true); }
 function myrView(){ if(!MYR) return ""; const tint = supTint();
   return `<div class="myr" onclick="if(event.target===this)myReading(false)" role="dialog" aria-modal="true" aria-label="My reading"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Aa My reading</h2><button class="back" style="position:static" onclick="myReading(false)">Done</button></div>
     <p class="sub" style="text-align:left;margin:0">Choose what helps you read.${Object.keys(SUP).length ? " Your⁠ teacher has switched some on for you." : ""}</p>
+    <div style="margin-top:14px;font-weight:900;color:var(--navy)">Who reads to you?</div>
+    <div class="vc" role="group" aria-label="Who reads to you?">${Object.entries(NVoice.NAMES).map(([k, n]) => `<button class="${NVoice.voice() === k ? "on" : ""}" aria-pressed="${NVoice.voice() === k}" onclick="myrVoice('${k}')">🔊 ${n}</button>`).join("")}</div>
     <div style="margin-top:14px;font-weight:900;color:var(--navy)">Background colour${SUP.tint ? " · set by your⁠ teacher" : ""}</div>
     <div class="sw" role="group" aria-label="Background colour">${MYR_TINTS.map(([v, l, c]) => `<button class="${tint === v ? "on" : ""}" style="background:${c}" aria-label="${l}" aria-pressed="${tint === v}" ${SUP.tint ? "disabled" : ""} onclick="myrTint('${v}')"></button>`).join("")}</div>
     ${MYR_OPTS.map(([k, l, d]) => `<button class="opt ${supv(k) ? "on" : ""}" aria-pressed="${supv(k)}" onclick="myrToggle('${k}')"><span>${l}<small>${SUP[k] ? "Set by your⁠ teacher" : d}</small></span><span class="tk">${supv(k) ? "✅" : "⬜"}</span></button>`).join("")}
