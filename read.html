@@ -9,12 +9,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>if(location.hash === "#selftest" && (location.protocol === "file:" || location.hostname === "localhost")) document.write('<script src="selftest-mock.js"><\/script>');</script>
-<script src="content.js"></script>
-<script src="grammar.js"></script>
+<script src="content.js?v=2"></script>
+<script src="pictures.js?v=1"></script>
+<script src="grammar.js?v=2"></script>
 <script src="writing.js"></script>
 <script src="writing-units.js"></script>
-<script src="writing-genres.js"></script>
-<script src="scenes.js"></script>
+<script src="writing-genres.js?v=2"></script>
+<script src="scenes.js?v=2"></script>
 <script src="nonfiction.js"></script>
 <script src="arabic-vocab.js"></script>
 <script src="papers.js"></script>
@@ -134,6 +135,7 @@
   .marks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .marks button{border-radius:18px;padding:18px;font-size:22px;font-weight:900}
   .say{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--sky);margin-left:8px;font-size:16px;vertical-align:middle}
+  .pbimg{display:block;width:100%;aspect-ratio:3/2;border-radius:18px;background:#DCEEFA;object-fit:cover}.pbq{font-size:clamp(24px,5vw,32px);text-align:center;margin:18px 0 14px;line-height:1.25}.pbnav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px;font-weight:800;color:var(--navy)}.pbnav button{background:var(--sky);color:var(--navy);border-radius:999px;min-height:56px;padding:10px 24px;font-size:20px;font-weight:900}.pbnav button.nx{background:var(--green);color:var(--gink)}.pbnav button:disabled{opacity:.35}.pbnav button,.pbnav span{white-space:nowrap}@media(max-width:480px){.pbnav button{padding:10px 16px;font-size:18px}}.pbimg+h2{margin-top:16px}.pbgrid{margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.pbgrid img{border-radius:12px}
   .pagepic{font-size:64px;text-align:center;letter-spacing:6px;margin:6px 0 4px}
   .loading{display:grid;place-items:center;min-height:100vh}.loading img{width:110px;animation:bob 1.2s infinite}@keyframes bob{50%{transform:translateY(-8px)}}
   .wsteps{display:flex;gap:8px;margin-bottom:12px}.wsteps button{flex:1;padding:10px;border-radius:14px;background:#fff;border:2px solid var(--line);font-weight:900;color:var(--muted)}.wsteps button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -514,7 +516,7 @@ function earlyView(){
     <button class="btn green" onclick="E.phase='go';go('early')">An adult is with me ➜</button></div>`;
   const it = E.items[E.i];
   return head(title, `${X.title} · ${E.i + 1} of ${E.items.length}`, "") + `<div class="body"><div class="prog"><i style="width:${E.i / E.items.length * 100}%"></i></div>
-    <div class="card">${it.pic ? `<div class="early-pic">${it.pic}</div><h2 class="center">${esc(it.say)} <button class="say" onclick="speak(${esc(JSON.stringify(it.say))})">🔊</button></h2>` : `<p class="sub">Can you read this?</p><div class="early-word">${esc(it.word)}</div>`}</div>
+    <div class="card">${it.pic ? `${typeof TEST_PICS !== "undefined" && TEST_PICS[it.pic] ? `<img class="pbimg" src="${picSrc("test", TEST_PICS[it.pic])}" alt="">` : `<div class="early-pic">${it.pic}</div>`}<h2 class="center">${esc(it.say)} <button class="say" onclick="speak(${esc(JSON.stringify(it.say))})">🔊</button></h2>` : `<p class="sub">Can you read this?</p><div class="early-word">${esc(it.word)}</div>`}</div>
     <div class="adult"><b>For the adult:</b> ${it.pic ? "did the child answer in a sentence that makes sense?" : "did the child read it correctly?"}</div>
     <div class="marks"><button style="background:#C6E4D2;color:#24533D" onclick="earlyMark(true)">✓ Yes</button><button style="background:#FBEDE7;color:#9A4022" onclick="earlyMark(false)">✗ Not yet</button></div></div>`;
 }
@@ -690,7 +692,19 @@ function wordTip(w){ const m = RD.t.vocab[w], ar = supv("arabic") ? arOf(w) : ""
   d.innerHTML = `${esc(w)}: ${esc(m)}${ar ? `<span class="tipar" lang="ar" dir="rtl">${esc(ar)}</span>` : ""}`; document.body.appendChild(d); speak(`${w}. ${m}`, true); setTimeout(() => d.remove(), ar ? 6000 : 4000); }
 function setPref(k, v){ prefs[k] = v; localStorage.setItem("ns_prefs", JSON.stringify(prefs)); draw(); }
 function readAloud(){ if(supv("chunk") && RD.t.text.length > 1 && RD.t.band > 1) return readText("", RD.t.text[RD.part || 0]); readText(RD.t.title, RD.t.text.join(" ")); }
+const isPB = t => typeof PICS !== "undefined" && !!PICS[t.id];
+const pbGrid = t => `<div class="pbgrid">${PICS[t.id].map((p, i) => `<img class="pbimg" src="${picSrc(t.id, i + 1)}" alt="${esc(p[1])}">`).join("")}</div>`;
+function pbPage(d){ stopRead(); RD.pg = Math.max(0, Math.min(PICS[RD.t.id].length - 1, (RD.pg || 0) + d)); go("read"); }
+function picBookView(t){
+  const P = PICS[t.id], i = RD.pg || 0, [q, a] = P[i], last = i === P.length - 1;
+  if(!last) new Image().src = picSrc(t.id, i + 2);
+  return head(esc(t.title), `${bandName(t.band)} band · ${esc(t.type)}`) + `<div class="body"><div class="card"><img class="pbimg" src="${picSrc(t.id, i + 1)}" alt="${esc(a)}">
+      <h2 class="pbq">${esc(q)} <button class="say" onclick="speak(${esc(JSON.stringify(q))})" aria-label="Read the question to me">🔊</button></h2>
+      <div class="adult"><b>For the adult:</b> let the child answer first. Then say it in a full sentence together: “${esc(a)}” <button class="say" onclick="speak(${esc(JSON.stringify(a))})" aria-label="Hear the sentence">🔊</button></div>
+      <div class="pbnav"><button onclick="pbPage(-1)" ${i ? "" : "disabled"}>◀ Back</button><span>Page ${i + 1} of ${P.length}</span>${last ? `<button class="nx" onclick="stopRead();RD.step='q';go('read')">Finished ➜</button>` : `<button class="nx" onclick="pbPage(1)">Next ▶</button>`}</div></div>${objBox([...objTextCodes(t).reading, ...objTextCodes(t).grammar], "🎯 What I'm learning in this story")}</div>`;
+}
 function readView(){
+  if(RD.step === "read" && isPB(RD.t)) return picBookView(RD.t);
   const t = RD.t, tools = `<div class="tools">${t.band === 1 ? "" : `<button onclick="readAloud()">🔊 Read to me</button><button onclick="stopRead()">⏹ Stop</button>`}<button onclick="setPref('size',Math.max(16,prefs.size-2))" aria-label="A− smaller text">A−</button><button onclick="setPref('size',Math.min(32,prefs.size+2))" aria-label="A+ bigger text">A+</button><button class="${prefs.easy ? "on" : ""}" onclick="setPref('easy',!prefs.easy)">Easy-read font</button><button onclick="myReading(true)">Aa My reading</button></div>${supv("ruler") ? `<div class="rulnav"><span class="sub" style="margin:0">📏 Ruler:</span><button onclick="rulMove(-1)" aria-label="Move the ruler up a line">▲</button><button onclick="rulMove(1)" aria-label="Move the ruler down a line">▼</button><span class="sub" style="margin:0">or tap a line</span></div>` : ""}`;
   const early = t.band <= 4, fs = early ? Math.max(prefs.size, 28) : prefs.size;
   const VK = Object.keys(t.vocab || {});
@@ -708,11 +722,11 @@ function readView(){
       <div class="card q"><div class="row"><div class="lbl">Question ${RD.qi + 1} of ${t.questions.length}</div><button class="speak" onclick="speak(${esc(JSON.stringify(q[0]))})" aria-label="Read the question to me">🔊</button></div><h2 data-say="${esc(q[0])}">${esc(q[0])}</h2>
       <div class="opts">${RD.order.map((k, i) => `<button class="${RD.picked !== null ? (k === q[2] ? "right" : i === RD.picked ? "wrong" : "") : ""}" ${RD.picked !== null ? "disabled" : ""} onclick="pickQ(${i})">${esc(q[1][k])}${t.band <= 4 ? `<span class="say" onclick="event.stopPropagation();speak(${esc(JSON.stringify(q[1][k].replace(/[^\w\s'.,!?-]/g, "").trim()))})">🔊</span>` : ""}</button>`).join("")}</div>
       ${RD.picked !== null ? `<button class="btn" style="margin-top:14px" onclick="nextQ()">Next ➜</button>` : ""}</div>
-      <details class="card"><summary style="font-weight:900;color:var(--navy);cursor:pointer">📖 Look at the text again</summary><div class="reader ${prefs.easy ? "easy" : ""}" style="font-size:${Math.max(17, prefs.size - 3)}px;margin-top:10px">${t.text.map(p => `<p>${marked(p, t)}</p>`).join("")}</div></details></div>`;
+      <details class="card"><summary style="font-weight:900;color:var(--navy);cursor:pointer">📖 Look at the ${isPB(t) ? "pictures" : "text"} again</summary>${isPB(t) ? `<div style="margin-top:10px">${pbGrid(t)}</div>` : `<div class="reader ${prefs.easy ? "easy" : ""}" style="font-size:${Math.max(17, prefs.size - 3)}px;margin-top:10px">${t.text.map(p => `<p>${marked(p, t)}</p>`).join("")}</div>`}</details></div>`;
   }
   if(RD.step === "deep") return deepView();
   if(RD.step === "gspot") return head("Grammar spot", esc(t.grammar.focus)) + `<div class="body"><div class="gram"><b>✏️ ${esc(t.grammar.focus)}</b><p style="margin-top:6px;font-weight:700">${esc(t.grammar.explain)}</p></div>
-      <div class="card">${tools}<p class="lbl">Look for the highlighted parts</p><div class="reader ${prefs.easy ? "easy" : ""}" style="font-size:${prefs.size}px">${t.text.map(p => `<p>${marked(p, t, true)}</p>`).join("")}</div>
+      <div class="card">${isPB(t) ? `<p class="lbl">Tell the story with these pictures</p>${pbGrid(t)}` : `${tools}<p class="lbl">Look for the highlighted parts</p><div class="reader ${prefs.easy ? "easy" : ""}" style="font-size:${prefs.size}px">${t.text.map(p => `<p>${marked(p, t, true)}</p>`).join("")}</div>`}
       <button class="btn green" onclick="RD.step='g';go('read')">Let's practise ➜</button></div>${objBox(objTextCodes(t).grammar, "🎯 What I'm learning in this grammar")}</div>`;
   if(RD.step === "g"){
     const g = t.grammar.practice[RD.gi]; if(!RD.order) RD.order = shuffle(g[1].map((o, k) => k));

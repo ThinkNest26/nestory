@@ -115,7 +115,7 @@ Mix the eggs and _ the flour.|add|adds|added|A command tells someone what to do
 The _ dragon guarded the gold.|fierce|fiercely|quickly|Fierce describes the dragon
 She wore a _ blue coat.|bright|brightly|softly|Bright describes the coat
 How fast the horse runs_|!|?|,|It starts with How, but nobody is asking
-Did you see the rainbow_|?|.|!|It asks something: a question
+Did you see the kite_|?|.|!|It asks something: a question
 My _ is very soft.|pillow|quickly|sleepy|A noun names a person, place or thing
 The _ kitten slept in the sun.|sleepy|sleep|slept|Sleepy describes the kitten
 _ your hands before lunch.|Wash|Washed|Washes|A command tells someone what to do

@@ -506,7 +506,7 @@ GQ_TOPICS.push(
   qs: [
   ["Which sentence has a fronted adverbial?", ["After lunch, we went outside.", "We went outside after lunch.", "We went outside."]],
   ["Where does the comma go? \"Without a sound the fox crept away.\"", ["after \"sound\"", "after \"fox\"", "after \"crept\""]],
-  ["Which is the fronted adverbial? \"Later that day, I saw a rainbow.\"", ["Later that day", "I saw", "a rainbow"]],
+  ["Which is the fronted adverbial? \"Later that day, I saw a camel.\"", ["Later that day", "I saw", "a camel"]],
   ["Which sentence is punctuated correctly?", ["In the morning, we packed our bags.", "In the morning we, packed our bags.", "In, the morning we packed our bags."]],
   ["What does a fronted adverbial NOT tell us?", ["who did it", "when it happened", "where it happened"]],
   ["Which sentence has a fronted adverbial?", ["Under the bridge, a troll was waiting.", "A troll was waiting under the bridge.", "A troll was waiting."]],
