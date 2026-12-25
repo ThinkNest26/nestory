@@ -18,7 +18,8 @@
 <script src="objectives.js"></script>
 <script src="launch.js?v=4"></script>
 <script src="family.js?v=3"></script>
-<script src="teacher-nav.js?v=1"></script>
+<script src="teacher-nav.js?v=2"></script>
+<script src="teacher-tasks.js?v=1"></script>
 <style>
   .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.gcard.mine{box-shadow:0 0 0 3px #8FC9A8}.gcard a.btn{text-decoration:none}
   .homegrid{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}.stat.click{text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;font:inherit}.stat.click:hover{border-color:var(--blue)}.stat .hint{display:block;font-size:12px}
@@ -327,7 +328,7 @@ const chip = b => `<span class="chip"><i style="background:${bandColour(b)}"></i
 function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2200); }
 const errMsg = e => (e && e.message) || "Something went wrong. Please try again.";
 
-const S = { user: null, mode: "signin", tab: "start", school: null, schoolRole: "", schoolLoaded: false, classes: null, cls: null, kids: [], readers: [], tests: [], reads: [], moves: [], kid: null, error: "" };
+const S = { over: {}, user: null, mode: "signin", tab: "start", school: null, schoolRole: "", schoolLoaded: false, classes: null, cls: null, kids: [], readers: [], tests: [], reads: [], moves: [], kid: null, error: "" };
 
 /* ---------- sign in (same account as WonderNest) ---------- */
 async function init(){
@@ -412,7 +413,7 @@ async function createSchool(){
 async function loadClasses(){
   await loadSchool();
   if(S.user && !S.lk){ S.lk = true; LK.adult(db, S.user, FAM()); }
-  const { data, error } = await db.from("classes").select("id, name, grade, code").order("created_at");
+  const { data, error } = await db.from("classes").select("id, name, grade, code, created_by").order("created_at");
   if(error){ S.error = errMsg(error); }
   S.classes = data || [];
   if(FAM()){ await famLoad(); S.tab = "start"; S.schoolLoaded = true; return render(); }
@@ -421,13 +422,15 @@ async function loadClasses(){
   if(c) return openClass(c.id, true);
   S.tab = "start"; render();
 }
+/* every read, 1,000 at a time (the database sends at most 1,000 rows in one go) */
+async function readsAll(id){ let out = []; for(let i = 0; i < 30; i++){ const { data, error } = await db.from("ns_reads").select("id, student_id, band, text_id, comp, grammar, score, seconds, answers, created_at").eq("class_id", id).order("created_at").order("id").range(i * 1000, i * 1000 + 999); if(error) return { data: out, error }; out = out.concat(data || []); if(!data || data.length < 1000) break; } return { data: out, error: null }; }
 async function openClass(id, first){
   S.cls = S.classes.find(c => c.id === id); localStorage.setItem("ns_class", id); S.kid = null;
   const [k, r, t, rd, m, lg, gq, gst] = await Promise.all([
     db.from("students").select("id, first_name, last_name, picture, ext_ref").eq("class_id", id).order("first_name"),
     db.from("ns_readers").select("*").eq("class_id", id),
     db.from("ns_tests").select("*").eq("class_id", id).order("created_at"),
-    db.from("ns_reads").select("id, student_id, band, text_id, comp, grammar, score, seconds, answers, created_at").eq("class_id", id).order("created_at"),
+    readsAll(id),
     db.from("ns_moves").select("*").eq("class_id", id).order("created_at"),
     db.rpc("ns_class_logins", { p_class: id }),
     db.from("ns_grammar").select("student_id, topic, score, correct, total, created_at").eq("class_id", id).order("created_at"),
@@ -437,7 +440,7 @@ async function openClass(id, first){
   try{ const pc = await db.rpc("ns_class_parent_codes", { p_class: id }); S.pcodes = pc.error ? null : {}; if(S.pcodes) (pc.data || []).forEach(x => S.pcodes[x.student_id] = x.code); }catch(e){ S.pcodes = null; }
   S.kids = k.data || []; S.readers = r.data || []; S.tests = t.data || []; S.reads = rd.data || []; S.moves = m.data || [];
   await loadSupport(id); await loadPlans(id); await loadExtras(id);
-  if(first) S.tab = S.kids.length && S.kids.every(k => testsOf(k.id).length) ? "class" : "start";
+  if(first) S.tab = myClasses().length > 1 ? "classes" : S.kids.length && S.kids.every(k => testsOf(k.id).length) ? "class" : "start";
   render();
 }
 const reader = id => S.readers.find(r => r.student_id === id) || { band: 0, retest: true, rwi_group: "", birth_month: null, pending: null };
@@ -516,7 +519,7 @@ async function retestAll(){ if(!confirm("Ask every child in this class to take t
 /* the database only lets a teacher read a class once they are linked to it, which happens just after it is saved: so save first, then read */
 async function makeClass(name, grade){
   const id = crypto.randomUUID(), r = await db.from("classes").insert({ id, name, grade }); if(r.error) return r;
-  return db.from("classes").select("id, name, grade, code").eq("id", id).single();
+  return db.from("classes").select("id, name, grade, code, created_by").eq("id", id).single();
 }
 async function addClass(){
   const name = $("#cn").value.trim(), grade = $("#cg").value; if(!name) return;
@@ -711,8 +714,8 @@ function exportCSV(){
 
 /* ---------- views ---------- */
 // Top menu: main sections, each with its own pages
-const NAV_LABEL = { start: "Home", class: "Class overview", children: "Children and codes", alerts: "Alerts", progress: "Reading tracker", sounds: "Nest Sounds", objectives: "Curriculum objectives", reports: "Report comments", groups: "Groups", grammar: "Grammar quizzes", writing: "Writing", running: "Running records", library: "Text library", guides: "Guides", school: "Whole school" };
-function navGroups(){ return [["home", "Home", ["start"]], ["class", "My class", ["class", "children", "alerts"]], ["progress", "Progress", ["progress", ...(sndTab() ? ["sounds"] : []), "objectives", "reports"]], ["teach", "Teaching", ["groups", "grammar", "writing", "running", "library", "guides"]], ...(S.schoolRole === "admin" ? [["school", "Whole school", ["school"]]] : [])]; }
+const NAV_LABEL = { classes: "My classes", tasks: "Tasks", start: "Home", class: "Class overview", children: "Children and codes", alerts: "Alerts", progress: "Reading tracker", sounds: "Nest Sounds", objectives: "Curriculum objectives", reports: "Report comments", groups: "Groups", grammar: "Grammar quizzes", writing: "Writing", running: "Running records", library: "Text library", guides: "Guides", school: "Whole school" };
+function navGroups(){ return [["home", "", ["classes", "start"]], ["class", "My class", ["class", "tasks", "children", "alerts"]], ["progress", "Progress", ["progress", ...(sndTab() ? ["sounds"] : []), "objectives", "reports"]], ["teach", "Teaching", ["groups", "grammar", "writing", "running", "library", "guides"]], ...(S.schoolRole === "admin" ? [["school", "Whole school", ["school"]]] : [])]; }
 const navGroupOf = tab => (navGroups().find(g => g[2].includes(tab)) || ["home"])[0];
 function navGo(g){ const grp = navGroups().find(x => x[0] === g); if(!grp) return; S.navLast = S.navLast || {}; S.tab = grp[2].includes(S.navLast[g]) ? S.navLast[g] : grp[2][0]; S.kid = null; render(); }
 function render(){
@@ -724,11 +727,11 @@ function render(){
   if(S.mode === "newpass") return app.innerHTML = `<div class="login"><img src="logo.png" alt="Nestory"><div class="card"><h2>Choose a new password</h2>${S.error ? `<div class="err">${esc(S.error)}</div>` : ""}<label>New password</label><input type="password" id="np"><button class="btn" style="margin-top:12px;width:100%;justify-content:center" onclick="newPass()">Save password</button></div></div>`;
   if(FAM()) return famRender();
   const alerts = S.kids.filter(k => ["down", "ready", "slow", "hard"].includes(statusOf(k.id)[0])).length;
-  const G = navGroups(), pick = S.classes && S.classes.length ? `<select id="tnCls" onchange="if(S.tab==='school')S.tab='class';S.cq='';S.cf='all';S.cv='read';openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : "";
+  const G = navGroups(), pick = S.classes && S.classes.length ? `<select id="tnCls" onchange="if(['school','classes'].includes(S.tab)){S.tab='class';S.cv='read'}S.cq='';S.cf='all';openClass(this.value)">${clsOptions()}</select>` : "";
   app.innerHTML = `<div class="tshell">${TNav.html({ subject: "en", other: "arabic-teacher.html", picker: pick, cls: S.cls ? esc(S.cls.name) : "", title: NAV_LABEL[S.tab] || "", tab: S.tab, kid: ["read.html", "Children's page"], out: "signOut()",
-    groups: G.map(([g, l, tabs]) => [tabs.length > 1 ? l : "", tabs.map(k => ({ on: S.tab === k, icon: k === "start" ? "home" : k, label: NAV_LABEL[k], n: k === "alerts" ? alerts : 0, go: `S.tab='${k}';S.kid=null;render()` }))]) })}
-    <div class="main">${famBanner()}${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides"].includes(S.tab) ? `<div class="card empty">Start with <b>Home</b> to set up your class.</div>` : ({ start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView, groups: groupsView, reports: reportsView, running: runningView, library: libraryView, sounds: soundsView })[S.tab]()}</div></div>
-    ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}${S.cedit ? classEditView() : ""}${S.spEdit ? supView() : ""}${S.pw ? pwView() : ""}${S.pv ? pvView() : ""}${S.rrm ? rrMarkView() : ""}${S.guide ? guideView() : ""}`;
+    groups: G.map(([g, l, tabs]) => [tabs.length > 1 ? l : "", tabs.map(k => ({ on: S.tab === k, icon: k === "start" ? "home" : k, label: NAV_LABEL[k], n: k === "alerts" ? alerts : k === "tasks" && S.cls ? reviewCount() : 0, go: `S.tab='${k}';S.kid=null;render()` }))]) })}
+    <div class="main">${famBanner()}${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides", "classes"].includes(S.tab) ? `<div class="card empty">Start with <b>Home</b> to set up your class.</div>` : ({ classes: classesView, tasks: tasksView, start: startView, school: schoolView, class: classView, alerts: alertsView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, writing: writingView, objectives: objectivesView, groups: groupsView, reports: reportsView, running: runningView, library: libraryView, sounds: soundsView })[S.tab]()}</div></div>
+    ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}${S.cedit ? classEditView() : ""}${S.spEdit ? supView() : ""}${S.pw ? pwView() : ""}${S.pv ? pvView() : ""}${S.rrm ? rrMarkView() : ""}${S.guide ? guideView() : ""}${S.asg ? asgView() : ""}`;
 }
 /* ---------- National Curriculum objectives ---------- */
 async function loadPapers(){
@@ -886,27 +889,30 @@ function exportObjCSV(y){
 async function loadWriting(force){
   if(!S.cls) return; if(!force && S.wr && S.wrCls === S.cls.id) return;
   S.wrCls = S.cls.id; S.wr = null; const { data, error } = await db.rpc("ns_w_class", { p_class: S.cls.id });
-  S.wr = error ? [] : (data || []).filter(x => x.kind !== "ar" && !(x.kind === "paper" && /^arp/.test(x.ref))); if(error) S.error = "Couldn't load the writing. Has nest-writing.sql been run?"; if(["writing", "objectives", "groups", "reports"].includes(S.tab) || S.kid) render();
+  S.wr = error ? [] : (data || []).filter(x => x.kind !== "ar" && !(x.kind === "paper" && /^arp/.test(x.ref))); if(error) S.error = "Couldn't load the writing. Has nest-writing.sql been run?"; if(["writing", "objectives", "groups", "reports", "tasks"].includes(S.tab) || S.kid) render();
 }
 function wName(x){ return esc(x.first_name + (x.last_name ? " " + x.last_name : "")); }
+const wRowsMark = toMark => toMark.length ? toMark.map(x => `<div class="wtrow"><div><b>${wName(x)}</b><div class="hint">${esc(x.title || "")} · ${x.words} words · ${bandName(x.band)} band · ${fmtDate(x.updated_at)}</div></div><button class="btn small" onclick="S.wm='${x.id}';render()">Read and mark ➜</button></div>`).join("") : `<div class="empty">Nothing waiting. New compositions appear here when children hand them in.</div>`;
+const wRowsAns = aToMark => aToMark.length ? aToMark.map(x => `<div class="warow" id="wa-${x.id}"><div class="hint"><b>${wName(x)}</b> · ${esc(x.title || "")}</div><div class="wq">${esc(x.prompt || "")}</div><div class="wa">${esc(x.body)}</div>
+      <div class="row" style="gap:6px;margin-top:8px">${x.kind === "paper" ? (() => { const mx = +((String(x.prompt).match(/\((\d) marks?\)/) || [])[1] || 2); return Array.from({ length: mx + 1 }, (_, k) => mx - k).map(s => `<button class="btn small ${s === mx ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${s} / ${mx}</button>`).join(""); })() : [2, 1, 0].map(s => `<button class="btn small ${s === 2 ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${W_ANS[s][0]} ${W_ANS[s][1]}</button>`).join("")}<input placeholder="Optional comment" id="wc-${x.id}" style="flex:1;min-width:160px"></div></div>`).join("") : `<div class="empty">No written answers waiting.</div>`;
 function writingView(){
   if(!S.wr || S.wrCls !== S.cls.id){ loadWriting(); return `<div class="card empty">Loading the children's writing…</div>`; }
-  const f = S.wrf || "mark", comp = S.wr.filter(x => x.kind !== "answer" && x.kind !== "paper"), ans = S.wr.filter(x => x.kind === "answer" || x.kind === "paper");
+  const f = !FAM() && ["mark", "ans", undefined].includes(S.wrf) ? "done" : S.wrf || "mark", comp = S.wr.filter(x => x.kind !== "answer" && x.kind !== "paper"), ans = S.wr.filter(x => x.kind === "answer" || x.kind === "paper");
   const toMark = comp.filter(x => x.status === "submitted"), aToMark = ans.filter(x => x.status === "submitted");
   const marked = comp.filter(x => x.status === "marked");
   const chip = (k, l, n) => `<button class="${f === k ? "on" : ""}" onclick="S.wrf='${k}';render()">${l}${n ? ` <span class="n">${n}</span>` : ""}</button>`;
   let body = "";
-  if(f === "mark") body = toMark.length ? toMark.map(x => `<div class="wtrow"><div><b>${wName(x)}</b><div class="hint">${esc(x.title || "")} · ${x.words} words · ${bandName(x.band)} band · ${fmtDate(x.updated_at)}</div></div><button class="btn small" onclick="S.wm='${x.id}';render()">Read and mark ➜</button></div>`).join("") : `<div class="empty">Nothing waiting. New compositions appear here when children hand them in.</div>`;
-  if(f === "ans") body = aToMark.length ? aToMark.map(x => `<div class="warow" id="wa-${x.id}"><div class="hint"><b>${wName(x)}</b> · ${esc(x.title || "")}</div><div class="wq">${esc(x.prompt || "")}</div><div class="wa">${esc(x.body)}</div>
-      <div class="row" style="gap:6px;margin-top:8px">${x.kind === "paper" ? (() => { const mx = +((String(x.prompt).match(/\((\d) marks?\)/) || [])[1] || 2); return Array.from({ length: mx + 1 }, (_, k) => mx - k).map(s => `<button class="btn small ${s === mx ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${s} / ${mx}</button>`).join(""); })() : [2, 1, 0].map(s => `<button class="btn small ${s === 2 ? "" : "soft"}" onclick="markAns('${x.id}',${s})">${W_ANS[s][0]} ${W_ANS[s][1]}</button>`).join("")}<input placeholder="Optional comment" id="wc-${x.id}" style="flex:1;min-width:160px"></div></div>`).join("") : `<div class="empty">No written answers waiting.</div>`;
+  if(f === "mark") body = wRowsMark(toMark);
+  if(f === "ans") body = wRowsAns(aToMark);
   if(f === "done") body = marked.length ? marked.map(x => `<div class="wtrow"><div><b>${wName(x)}</b> <span class="wlv l${x.score}">Level ${x.score}</span><div class="hint">${esc(x.title || "")} · ${x.words} words · ${fmtDate(x.marked_at || x.updated_at)}${x.seen ? " · seen ✓" : ""}</div></div><button class="btn small soft" onclick="S.wm='${x.id}';render()">Open</button></div>`).join("") : `<div class="empty">Nothing marked yet.</div>`;
   if(f === "kids"){ const byKid = {}; comp.filter(x => x.status === "marked").forEach(x => (byKid[x.student_id] = byKid[x.student_id] || []).push(x.score));
     body = `<table class="codes"><tr><th style="text-align:left">Child</th><th>Pieces marked</th><th>Latest level</th><th>Average</th></tr>${S.kids.map(k => { const s = byKid[k.id] || [], last = comp.find(x => x.student_id === k.id && x.status === "marked");
       return `<tr><td>${esc(k.first_name)} ${esc(k.last_name || "")}</td><td style="text-align:center">${s.length}</td><td style="text-align:center">${last ? `<span class="wlv l${last.score}">${last.score}</span>` : "–"}</td><td style="text-align:center">${s.length ? (s.reduce((a, b) => a + b, 0) / s.length).toFixed(1) : "–"}</td></tr>`; }).join("")}</table>`; }
   if(f === "papers") body = papersTable();
   return `<div class="pagehead"><div><h1>Writing</h1><p class="hint">${esc(S.cls.name)}</p></div><button class="btn soft small" onclick="loadWriting(true)">Refresh</button></div>
+    ${!FAM() && toMark.length + aToMark.length ? `<div class="cltodo"><span>To mark</span><button onclick="S.tab='tasks';S.tk='review';render()"><b>${toMark.length + aToMark.length}</b> ${toMark.length + aToMark.length === 1 ? "piece of work" : "pieces of work"} waiting<i aria-hidden="true">›</i></button></div>` : ""}
     <div class="card"><p class="hint">Children write after their readings and in the Writing section. Mark each composition on the 1–7 scale and add a comment. Written comprehension answers are marked Correct, Partly or Not yet.</p>
-    <div class="tabs wfilter" style="margin:12px 0">${chip("mark", "Compositions to mark", toMark.length)}${chip("ans", "Written answers", aToMark.length)}${chip("done", "Marked", 0)}${FAM() ? "" : chip("kids", "By child", 0)}${chip("papers", "Reading papers", 0)}</div>${body}</div>
+    <div class="tabs wfilter" style="margin:12px 0">${FAM() ? chip("mark", "Compositions to mark", toMark.length) + chip("ans", "Written answers", aToMark.length) : ""}${chip("done", "Marked", 0)}${FAM() ? "" : chip("kids", "By child", 0)}${chip("papers", "Reading papers", 0)}</div>${body}</div>
     ${S.wm ? wMarkModal() : ""}`;
 }
 function wMarkModal(){
@@ -1222,7 +1228,8 @@ function classView(){
         <td><div class="shr">${x.s0 ? `<button class="btn small" onclick="event.stopPropagation();parentReport('${x.k.id}')">Parent report</button>` : `<span class="hint">Report after the test</span>`}${pc ? `<button class="btn small soft" onclick="event.stopPropagation();printParentLetters('${x.k.id}')" title="Letter with the parent code ${esc(pc)}">Parent letter</button>` : ""}</div></td>`; },
       foot: "For your parent meetings and messages. This list shows every child, so give each parent only their own child's <b>Parent report</b>. Parents can also follow their child on their own page with the code in the <b>Parent letter</b>." } }[view];
   const by = id => F.find(f => f[0] === id)[2].length, n1 = (n, one, many) => `<b>${n}</b> ${n === 1 ? one : many}`;
-  const todo = [[by("act"), n1(by("act"), "pupil needs you", "pupils need you"), "clGo({ cf: 'act', cv: 'read' })"], [need, n1(need, "reading test to take", "reading tests to take"), "clGo({ cf: 'test', cv: 'read' })"],
+  if(S.wrCls !== S.cls.id) setTimeout(() => loadWriting().then(() => { if(S.tab === "class") render(); }), 0);
+  const todo = [[reviewCount(), n1(reviewCount(), "piece of work to review", "pieces of work to review"), "S.tab='tasks';S.tk='review';render()"], [by("act"), n1(by("act"), "pupil needs you", "pupils need you"), "clGo({ cf: 'act', cv: 'read' })"], [need, n1(need, "reading test to take", "reading tests to take"), "clGo({ cf: 'test', cv: 'read' })"],
     [noDob.length, n1(noDob.length, "birth month to add", "birth months to add"), "S.tab='children';S.ctab='births';render()"], [by("quiet"), n1(by("quiet"), "pupil hasn't read this week", "pupils haven't read this week"), "clGo({ cf: 'quiet', cv: 'act' })"]].filter(x => x[0]);
   const search = `<input type="search" id="clq" placeholder="Find a pupil" aria-label="Find a pupil" value="${esc(S.cq || "")}" oninput="clFind(this.value)">`;
   const show = `<label class="clshow">Show <select onchange="S.cf=this.value;render()">${F.filter(f => f[0] === "all" || f[2].length).map(([id, l, L]) => `<option value="${id}" ${id === cur[0] ? "selected" : ""}>${l} (${L.length})</option>`).join("")}</select></label>`;
@@ -1238,7 +1245,7 @@ function classView(){
     <details class="clmean"><summary>${view === "par" ? "How to use this list" : "What do these mean?"}</summary><p>${V.foot} Select a pupil to open their profile.</p></details></div>` : "";
   const strip = nums ? `<div class="kpis kn${nums.length}">${nums.join("")}</div>` : "";
   return `<div class="pagehead"><div><h1>${esc(S.cls.name)}</h1><p class="hint">${esc(S.cls.grade || "")}${S.school ? " · " + esc(S.school.name) : ""} · ${K.length} ${K.length === 1 ? "pupil" : "pupils"}</p></div>
-    <div class="row"><button class="btn soft small" onclick="editClass()">Edit class</button><button class="btn soft small" onclick="retestAll()">Set reading test for all</button></div></div>
+    <div class="row"><button class="btn small" onclick="asgOpen(null,['${S.cls.id}'])">Assign a task</button><button class="btn soft small" onclick="editClass()">Edit class</button><button class="btn soft small" onclick="retestAll()">Set reading test for all</button></div></div>
   <div class="cltodo${todo.length ? "" : " done"}"><span>${todo.length ? "To do" : "All up to date. Nothing needs you right now."}</span>${todo.map(([, t, go]) => `<button onclick="${go}">${t}<i aria-hidden="true">›</i></button>`).join("")}</div>
   <div class="cltabs" role="group" aria-label="Class overview">${CVIEW.map(([id, l, sub]) => `<button class="${id === view ? "on" : ""}" aria-pressed="${id === view}" onclick="S.cv='${id}';S.cf='all';render()"><b>${l}</b><small>${sub}</small></button>`).join("")}</div>
   ${view === "bands" ? `<div class="cl2">${bandMap(all)}${teachCard(all)}</div>` : view === "act" ? `<div class="cl2 wk2">${weekCard(all)}${strip}</div>${list}` : strip + list}`;
@@ -1581,7 +1588,7 @@ async function loadGroups(force){
   S.grpCls = S.cls.id; S.groups = null;
   const { data, error } = await db.rpc("ns_group_class", { p_class: S.cls.id });
   S.groups = error ? [] : (data || []); S.grpErr = error ? "Groups can't be saved yet. Run nest-groups.sql in Supabase first." : "";
-  if(S.tab === "groups") render();
+  if(["groups", "tasks"].includes(S.tab)) render();
 }
 const gItemTitle = it => it.kind === "grammar" ? ((GQ_BY_ID[it.id] || {}).title || it.title || it.id) : ((objTextById(it.id) || {}).title || it.title || it.id);
 function gItemDone(sid, it, since){
@@ -1656,7 +1663,7 @@ function groupsView(){
   const needG = !S.groups || S.grpCls !== S.cls.id, needO = !S.obj || S.objCls !== S.cls.id, needW = !S.wr || S.wrCls !== S.cls.id;
   if(needG || needO || needW){ if(needG && S.grpCls !== S.cls.id) loadGroups(); if(needO && S.objCls !== S.cls.id) loadObj(); if(needW && S.wrCls !== S.cls.id) loadWriting(); return `<div class="card empty">Loading groups…</div>`; }
   S._oev = {};
-  const active = S.groups.filter(g => !g.archived), done = S.groups.filter(g => g.archived), sug = gSuggestions(), byId = id => S.kids.find(k => k.id === id);
+  const active = S.groups.filter(g => !g.archived && g.focus !== TK), done = S.groups.filter(g => g.archived && g.focus !== TK), sug = gSuggestions(), byId = id => S.kids.find(k => k.id === id);
   const groupCard = g => { const K = g.student_ids.map(byId).filter(Boolean), o = g.focus ? OBJ_BY_CODE[g.focus] : null;
     const allDone = K.filter(k => g.items.every(it => gItemDone(k.id, it, g.created_at))).length;
     return `<div class="card tablecard"><div class="tablehead"><div><div class="row" style="gap:8px"><b style="font-size:16px">${esc(g.name)}</b>${o ? `<button class="ochip" onclick="S.tab='objectives';S.oo='${o.code}';render()">${o.code}</button>` : ""}</div>

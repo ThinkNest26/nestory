@@ -2,6 +2,7 @@
    On a phone or an upright iPad the menu opens from a Menu button. It only arranges links; it holds no content of its own. */
 (function(){
 const ICON = {
+  classes: '<rect x="3.500" y="4" width="7" height="7" rx="1.500"/><rect x="13.500" y="4" width="7" height="7" rx="1.500"/><rect x="3.500" y="14" width="7" height="7" rx="1.500"/><rect x="13.500" y="14" width="7" height="7" rx="1.500"/>', tasks: '<path d="M8 4h8v3H8zM8 5.500H5V21h14V5.500h-3M8.500 13.500l2.500 2.500 4.500-5"/>',
   home: '<path d="M3 11l9-8 9 8M5 9.5V20h14V9.5M10 20v-6h4v6"/>', class: '<path d="M4 4h16v16H4zM4 9.5h16M10 9.5V20"/>', children: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.700 3.500 2.700 3.500 5.500"/>',
   alerts: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>', progress: '<path d="M4 4v16h16M8 15l4-5 3 3 5-7"/>', sounds: '<path d="M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/>',
   objectives: '<path d="M9 6h11M9 12h11M9 18h11M3.500 6l1.200 1.200L7 5M3.500 12l1.200 1.200L7 11M3.500 18l1.200 1.200L7 17"/>', reports: '<path d="M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5"/>', groups: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="17" r="3"/>',
@@ -52,6 +53,7 @@ body.tn-on #lkBar{margin-left:var(--tn);max-width:1240px}body.tn-on #lkBar .lk-s
 document.head.appendChild(st);
 let scroll = 0, last = null;
 window.TNav = {
+  icon: svg,
   /* o: { subject:"en"|"ar", other, picker, cls, title, tab, groups:[[heading,[{tab,label,sub,icon,n,go}]]], kid:[href,label], out } */
   html(o){
     const nav = document.querySelector(".tn-n"); if(nav) scroll = nav.scrollTop;
