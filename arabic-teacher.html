@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Arabic A tracker | Nestory</title>
 <link rel="icon" type="image/png" href="favicon.png">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>if(location.hash === "#selftest" && (location.protocol === "file:" || location.hostname === "localhost")) document.write('<script src="selftest-arabic.js"><\/script>');</script>
 <script src="arabic-content.js"></script>
@@ -20,6 +20,7 @@
 <script src="arabic-kg.js?v=2"></script>
 <script src="arabic-stretch.js"></script>
 <script src="qr.js"></script>
+<script src="teacher-nav.js?v=1"></script>
 <style>
   :root{--navy:#0B2A5B;--ink:#0A1F4D;--blue2:#1670B5;--sky:#E6F2FC;--line:#D6E7F5;--muted:#5A6679;--sun:#FBB800}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -55,6 +56,7 @@
   .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-weight:800;font-size:12px;background:#EEF2F7;color:var(--muted)}.pill.go{background:#DCEFE3;color:#24533D}.pill.help{background:#FBE0D8;color:#8C3B22}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;display:none;z-index:30}
   .back{margin-bottom:12px}
+  .tshell th{white-space:normal;line-height:1.25;vertical-align:bottom;font-size:13px}.tshell td:first-child{min-width:96px}
   ul.gaps{margin:6px 0 0 0;list-style:none}ul.gaps li{padding:6px 0;border-bottom:1px solid #EEF2F7}
   code{background:var(--sky);border-radius:6px;padding:1px 6px;font-size:12px;color:var(--navy)}
   .wlv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.wlv button{text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:4px}.wlv button.on{border-color:#4E9C70;background:#E2F1E8;box-shadow:0 0 0 2px #8FC9A8}.wlv small{color:var(--muted);font-size:12.5px}.wlv .ar{font-size:16px}
@@ -111,12 +113,14 @@ const name = k => esc(k.first_name + (k.last_name ? " " + k.last_name : ""));
 /* ---------- views ---------- */
 function render(){
   const grade = S.cls ? arGradeOf(S.cls.grade) : null;
-  $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="app.html"><img src="bird.png" alt="">Nestory</a>
-    <span class="sp"></span><div class="lang" role="group" aria-label="Subject"><a href="app.html" title="English reading">English</a><span class="on">Arabic A</span></div><a class="kidlink" href="arabic.html" target="_blank" rel="noopener" title="Opens the children's Arabic page in a new tab">Children's Arabic page ↗</a>
-    ${S.classes.length ? `<select onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : ""}</div>
-    <div class="in tabrow">${[["tracker", "Tracker (المتابعة)"], ["grammar", "Grammar (القواعد)"], ["writing", "Writing (الكتابة)"], ["papers", "Reading papers (أوراق القراءة)"], ["overview", "Class overview (نظرة على الصف)"], ["reports", "Report comments (تعليقات التقارير)"], ["guide", "How it works (طريقة العمل)"]].map(([t, l]) => `<button class="${S.tab === t && !S.kid ? "on" : ""}" onclick="S.kid=null;S.flu=null;S.wo=null;S.tab='${t}';render()">${l}</button>`).join("")}</div></div>
+  const on = t => S.tab === t && !S.kid, go = t => `S.kid=null;S.flu=null;S.wo=null;S.tab='${t}';render()`, it = (t, icon, label, sub) => ({ on: on(t), icon, label, sub, go: go(t) });
+  const G = [["My class", [it("overview", "class", "Class overview", "نظرة على الصف")]],
+    ["Progress", [it("tracker", "progress", "Tracker", "المتابعة"), it("reports", "reports", "Report comments", "تعليقات التقارير")]],
+    ["Teaching", [it("grammar", "grammar", "Grammar", "القواعد"), it("writing", "writing", "Writing", "الكتابة"), it("papers", "papers", "Reading papers", "أوراق القراءة"), it("guide", "guides", "How it works", "طريقة العمل")]]];
+  $("#app").innerHTML = `<div class="tshell">${TNav.html({ subject: "ar", other: "app.html", cls: S.cls ? esc(S.cls.name) : "", title: S.kid ? "Child" : (G.flatMap(g => g[1]).find(x => x.on) || {}).label || "Arabic A", tab: S.tab + (S.kid || ""), kid: ["arabic.html", "Children's Arabic page"], groups: G,
+    picker: S.classes.length ? `<select id="tnCls" onchange="openClass(this.value)">${S.classes.map(c => `<option value="${c.id}" ${S.cls && S.cls.id === c.id ? "selected" : ""}>${esc(c.name)} · ${esc(c.grade)}</option>`).join("")}</select>` : "" })}
     <div class="main">${!S.cls ? `<div class="card"><h1>Arabic A tracker</h1><p class="hint">You don't have a class yet. Add one on the teacher page.</p></div>` :
-      S.flu ? fluencyView() : S.kid ? kidView() : S.tab === "overview" ? overviewView() : S.tab === "reports" ? reportsView() : S.tab === "grammar" ? grammarView(grade) : S.tab === "writing" ? writingView() : S.tab === "papers" ? papersTView(grade) : S.tab === "guide" ? guideView(grade) : trackerView(grade)}</div>`;
+      S.flu ? fluencyView() : S.kid ? kidView() : S.tab === "overview" ? overviewView() : S.tab === "reports" ? reportsView() : S.tab === "grammar" ? grammarView(grade) : S.tab === "writing" ? writingView() : S.tab === "papers" ? papersTView(grade) : S.tab === "guide" ? guideView(grade) : trackerView(grade)}</div></div>`;
 }
 function trackerView(grade){
   const ready = AR_READY_GRADES.includes(grade);
