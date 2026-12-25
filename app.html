@@ -16,10 +16,10 @@
 <script src="nonfiction.js"></script>
 <script src="papers.js"></script>
 <script src="objectives.js"></script>
-<script src="launch.js?v=4"></script>
+<script src="launch.js?v=5"></script>
 <script src="family.js?v=3"></script>
 <script src="teacher-nav.js?v=2"></script>
-<script src="teacher-tasks.js?v=3"></script>
+<script src="teacher-tasks.js?v=4"></script>
 <style>
   .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.gcard.mine{box-shadow:0 0 0 3px #8FC9A8}.gcard a.btn{text-decoration:none}
   .homegrid{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}.stat.click{text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;font:inherit}.stat.click:hover{border-color:var(--blue)}.stat .hint{display:block;font-size:12px}
@@ -372,6 +372,15 @@ async function loadSchool(){
         const plan = nf.plan === "single" ? "single" : "family";
         const r = await db.rpc("create_school", { p_name: nf.name, p_settings: { school: nf.name, account: "family", product: "nestory", plan, contact: nf.contact || "", trial_start: new Date().toISOString() } });
         if(!r.error && r.data && r.data.ok) return loadSchool(); }
+      const so = S.user && S.user.user_metadata && S.user.user_metadata.ns_solo;
+      if(so && so.name && !S.famTried){ S.famTried = true;
+        const r = await db.rpc("create_school", { p_name: so.name, p_settings: { school: so.name, account: "solo", product: "nestory", plan: "trial", contact: so.contact || "", trial_start: new Date().toISOString() } });
+        if(!r.error && r.data && r.data.ok) return loadSchool(); }
+      const jn = S.user && S.user.user_metadata && S.user.user_metadata.ns_join;
+      if(jn && jn.code && !S.famTried){ S.famTried = true;
+        const r = await db.rpc("join_school", { p_code: jn.code });
+        if(!r.error && r.data && r.data.ok) return loadSchool();
+        S.error = r.error ? "We couldn't join your school just now. Please type your school code below to try again." : `We couldn't find the school code ${jn.code}. Please check it with your coordinator and type it below.`; }
       const sf = S.user && S.user.user_metadata && S.user.user_metadata.ns_school;
       if(sf && sf.name && !S.famTried){ S.famTried = true;
         const r = await db.rpc("create_school", { p_name: sf.name, p_settings: { school: sf.name, product: "nestory", plan: "trial", contact: sf.contact || "", trial_start: new Date().toISOString() } });
@@ -381,6 +390,8 @@ async function loadSchool(){
   S.schoolLoaded = true;
 }
 /* ---------- family plans (One child / Family) ---------- */
+/* a teacher who isn't in a school: her own classes, with every teacher tool and no school code */
+const SOLO = () => !!(S.school && S.school.settings && S.school.settings.account === "solo");
 const FAM = () => !!(S.school && S.school.settings && S.school.settings.account === "family");
 const famLimit = () => FAM() ? (S.school.settings.plan === "single" ? 1 : 4) : Infinity;
 const famPlanName = () => S.school.settings.plan === "single" ? "One child" : "Family";
@@ -719,7 +730,7 @@ function exportCSV(){
 const NAV_LABEL = { classes: "My classes", tasks: "Tasks", start: "Get started", class: "Overview", children: "Children and codes", alerts: "Overview", progress: "Reading checks", sounds: "Nest Sounds", objectives: "Curriculum objectives", reports: "Report comments", groups: "Groups", grammar: "Grammar quizzes", writing: "Writing", running: "Running records", library: "Text library", guides: "Guides", school: "Whole school" };
 /* the menu: everything for one class is in five places. Older page names lead to where that work now lives. */
 const PROG = () => [["progress", "Reading", "Checks and skills"], ["grammar", "Grammar", "Quiz results"], ...(sndTab() ? [["sounds", "Nest Sounds", "Phonics cards"]] : []), ["objectives", "Objectives", "National Curriculum"], ["reports", "Report comments", "Levels and drafts"]];
-const MENU = () => [["", [["classes", "My classes", ["classes", "start"]]]], ["My class", [["class", "Overview", ["class"]], ["tasks", "Tasks", ["tasks"]], ["progress", "Progress", PROG().map(x => x[0])], ["groups", "Teaching groups", ["groups"]], ["children", "Children and codes", ["children"]]]], ["Resources", [["library", "Text library", ["library"]], ["guides", "Guides", ["guides"]]]], ...(S.schoolRole === "admin" ? [["School", [["school", "Whole school", ["school"]]]]] : [])];
+const MENU = () => [["", [["classes", "My classes", ["classes", "start"]]]], ["My class", [["class", "Overview", ["class"]], ["tasks", "Tasks", ["tasks"]], ["progress", "Progress", PROG().map(x => x[0])], ["groups", "Teaching groups", ["groups"]], ["children", "Children and codes", ["children"]]]], ["Resources", [["library", "Text library", ["library"]], ["guides", "Guides", ["guides"]]]], ...(S.schoolRole === "admin" ? [[SOLO() ? "All classes" : "School", [["school", SOLO() ? "All my pupils" : "Whole school", ["school"]]]]] : [])];
 function tabFix(){ const t = S.tab;
   if(t === "start" && S.school && S.cls && S.kids.length && !S.setup) S.tab = "class";
   if(t === "alerts"){ S.tab = "class"; S.cv = "help"; }
@@ -735,11 +746,11 @@ function render(){
   if(!S.user) return app.innerHTML = loginView();
   if(S.mode === "newpass") return app.innerHTML = `<div class="login"><img src="logo.png" alt="Nestory"><div class="card"><h2>Choose a new password</h2>${S.error ? `<div class="err">${esc(S.error)}</div>` : ""}<label>New password</label><input type="password" id="np"><button class="btn" style="margin-top:12px;width:100%;justify-content:center" onclick="newPass()">Save password</button></div></div>`;
   if(FAM()) return famRender();
-  tabFix(); if(S.cls) document.title = "Nestory · " + (S.tab === "school" ? "Whole school" : S.tab === "classes" ? "My classes" : S.cls.name);
+  tabFix(); if(S.cls) document.title = "Nestory · " + (S.tab === "school" ? (SOLO() ? "All my pupils" : "Whole school") : S.tab === "classes" ? "My classes" : S.cls.name);
   const pick = S.classes && S.classes.length ? `<select id="tnCls" onchange="if(['school','classes'].includes(S.tab)){S.tab='class';S.cv='read'}S.cq='';S.cf='all';openClass(this.value)">${clsOptions()}</select>` : "";
   app.innerHTML = `<div class="tshell">${TNav.html({ subject: "en", other: "arabic-teacher.html", picker: pick, cls: S.cls ? esc(S.cls.name) : "", title: NAV_LABEL[S.tab] || "", tab: S.tab, kid: ["read.html", "Children's page"], out: "signOut()",
     groups: MENU().map(([h, L]) => [h, L.map(([k, l, tabs]) => ({ on: tabs.includes(S.tab), icon: k, label: l, n: !S.cls ? 0 : k === "class" ? helpCount() : k === "tasks" ? reviewCount() : 0, go: `S.tab='${k}';S.kid=null;S.setup=false;render()` }))]) })}
-    <div class="main">${famBanner()}${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides", "classes"].includes(S.tab) ? `<div class="card empty">Create your class first, on <button class="link" onclick="S.tab='classes';render()">My classes</button>.</div>` : ({ classes: classesView, tasks: tasksView, start: startView, school: schoolView, class: classView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, objectives: objectivesView, groups: groupsView, reports: reportsView, library: libraryView, sounds: soundsView })[S.tab]()}</div></div>
+    <div class="main">${famBanner()}${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides", "classes"].includes(S.tab) ? `<div class="card empty">Create your class first, on <button class="link" onclick="S.tab='classes';render()">My classes</button>.</div>` : ({ classes: classesView, tasks: tasksView, start: startView, school: () => SOLO() ? schoolView().replace(/Whole-school tracker/g, "All my pupils").replace(/Whole school/g, "All my pupils").replace(/the whole school/g, "all my pupils").replace(/across the school/g, "across my classes").replace(/Teachers see the deadline and their untested pupils in/g, "You see the deadline and your untested pupils in") : schoolView(), class: classView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, objectives: objectivesView, groups: groupsView, reports: reportsView, library: libraryView, sounds: soundsView })[S.tab]()}</div></div>
     ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}${S.cedit ? classEditView() : ""}${S.spEdit ? supView() : ""}${S.pw ? pwView() : ""}${S.pv ? pvView() : ""}${S.rrm ? rrMarkView() : ""}${S.guide ? guideView() : ""}${S.asg ? asgView() : ""}`;
   progStrip();
 }
@@ -1048,17 +1059,20 @@ function guidesView(){
     <div class="lbl" style="margin:18px 4px 8px">Grammar quizzes · Years 1 to 6</div><div class="ggrid"><div class="gcard" style="border-top:8px solid #DDD0F2"><b style="font-size:17px">Grammar quiz guide</b><p class="hint" style="margin:4px 0 10px">All 39 National Curriculum topics: Remember cards and every question with its answer.</p><div class="row"><a class="btn small" href="Nestory-Grammar-Quizzes.pdf" target="_blank" rel="noopener">View</a><a class="btn small soft" href="Nestory-Grammar-Quizzes.docx" download>Word</a></div></div></div>
     ${stages.map(([t, a, z]) => `<div class="lbl" style="margin:18px 4px 8px">${t}</div><div class="ggrid">${Array.from({ length: z - a + 1 }, (_, i) => card(a + i)).join("")}</div>`).join("")}`;
 }
-let LOGIN_AS = (() => { try{ return new URLSearchParams(location.search).get("as") === "parent" ? "parent" : "school"; }catch(e){ return "school"; } })();
+const LOGINS = { parent: ["Parent sign in", "For parents reading at home. Use the email you signed up with."], teacher: ["Teacher sign in", "For teachers who aren't in a school, such as tutors. Use the email you signed up with."], school: ["School sign in", "For school leaders and their teachers. If you use WonderNest, it's the same email and password."] };
+let LOGIN_AS = (() => { try{ return new URLSearchParams(location.search).get("as") || "school"; }catch(e){ return "school"; } })();
 function loginAs(w){ const v = ($("#em") || {}).value || ""; LOGIN_AS = w; S.error = ""; render(); if($("#em")) $("#em").value = v; }
 function loginView(){
+  if(!LOGINS[LOGIN_AS]) LOGIN_AS = "school";
   const P = LOGIN_AS === "parent", tab = (w, t) => `<button type="button" class="btn small ${LOGIN_AS === w ? "" : "soft"}" style="flex:1;justify-content:center" aria-pressed="${LOGIN_AS === w}" onclick="loginAs('${w}')">${t}</button>`;
-  return `<div class="login"><img src="logo.png" alt="Nestory"><div class="card"><div class="row" style="gap:8px;margin-bottom:16px;flex-wrap:nowrap" role="group" aria-label="Who is signing in?">${tab("parent", "Parents")}${tab("school", "Schools")}</div>
-    <h2 style="margin-bottom:4px">${P ? "Parent sign in" : "School sign in"}</h2><p class="hint" style="margin-bottom:14px">${P ? "For one child and family accounts. Use the email you signed up with." : "For teachers and school leaders. If you use WonderNest, it's the same email and password."}</p>
+  return `<div class="login"><img src="logo.png" alt="Nestory"><div class="card"><div class="row" style="gap:8px;margin-bottom:16px;flex-wrap:nowrap" role="group" aria-label="Who is signing in?">${tab("parent", "Parents")}${tab("teacher", "Teachers")}${tab("school", "Schools")}</div>
+    <h2 style="margin-bottom:4px">${LOGINS[LOGIN_AS][0]}</h2><p class="hint" style="margin-bottom:14px">${LOGINS[LOGIN_AS][1]}</p>
     ${S.error ? `<div class="err">${esc(S.error)}</div>` : ""}<label for="em">Email</label><input id="em" type="email" autocomplete="username"><label for="pw" style="margin-top:10px">Password</label><input id="pw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')signIn()">
     <button class="btn" style="margin-top:14px;width:100%;justify-content:center" onclick="signIn()">Sign in</button>
     <p class="hint" style="margin-top:12px;text-align:center"><button class="link" onclick="forgot()">Forgot your password?</button></p></div>
     ${P ? `<p class="hint" style="text-align:center;margin-bottom:6px">New to Nestory? <a class="link" href="signup.html?plan=family">Start a free trial</a></p><p class="hint" style="text-align:center;margin-bottom:6px">Did school give you a parent code? <a class="link" href="parent.html">Use my parent code</a></p>`
-      : `<p class="hint" style="text-align:center;margin-bottom:6px">New school? <a class="link" href="signup.html?plan=school">Start a free trial</a></p><p class="hint" style="text-align:center;margin-bottom:6px">Joining a school that uses Nestory? <a class="link" href="https://wondernest.thinknest.education">Create a teacher account</a></p>`}
+      : LOGIN_AS === "teacher" ? `<p class="hint" style="text-align:center;margin-bottom:6px">New to Nestory? <a class="link" href="signup.html?plan=solo">Start a free trial</a></p>`
+      : `<p class="hint" style="text-align:center;margin-bottom:6px">New school? <a class="link" href="signup.html?plan=school">Start a free trial</a></p><p class="hint" style="text-align:center;margin-bottom:6px">Joining a school that uses Nestory? <a class="link" href="signup.html?plan=join">Join with your school code</a></p>`}
     <p class="hint" style="text-align:center">Children sign in at <a class="link" href="read.html">the readers' page</a> with their own reading code or QR card.</p></div>`;
 }
 /* next-step guide: one short message at the top, hidden for today with ✕ (comes back when the message changes) */
@@ -1091,6 +1105,7 @@ function setupView(){
   const done = [!!S.school, hasClass, kids.length > 0, hasClass && kids.length > 0 && tested > 0, kids.length > 0 && tested === kids.length];
   const step = (i, title, body) => `<div class="step ${done[i] ? "done" : ""}"><div class="tick">${done[i] ? "✓" : i + 1}</div><div class="bd"><h3>${title}</h3>${body}</div></div>`;
   const s1 = FAM() ? `<p>Your family account: <b>${esc(S.school.name)}</b> · ${famPlanName()} plan.</p><p class="hint" style="margin-top:6px">Create a class for your ${famLimit() === 1 ? "child's" : "children's"} year group in step 2 (for example "Sara, Year 3"). If your children are in different year groups, make one for each year group.</p>`
+    : SOLO() ? `<p>Your own classes: <b>${esc(S.school.name)}</b>.</p><p class="hint" style="margin-top:6px">Make a class for each group you teach. For one-to-one teaching, make a class for each year group.</p>`
     : S.school ? `<p>You belong to <b>${esc(S.school.name)}</b>${S.schoolRole === "admin" ? " (school admin)" : ""}.</p><div class="row" style="margin-top:8px"><div class="codebox"><small class="hint">School code for teachers</small><b style="font-size:22px">${esc(S.school.code || "")}</b></div><p class="hint" style="flex:1;min-width:200px">Share this code with other teachers at your school so they can join. Children don't need it.</p></div>`
     : `<p class="hint" style="margin-bottom:10px">Your school code connects you to your school, so leaders can see reading across the school. Ask your coordinator for it. It's the same code as WonderNest.</p>
       <div class="grid2"><div><label>School code (8 characters)</label><div class="row"><input id="sc" placeholder="ABCD1234" style="flex:1;text-transform:uppercase;letter-spacing:2px"><button class="btn" onclick="joinSchool()">Join</button></div></div>
@@ -1102,7 +1117,7 @@ function setupView(){
       <div class="prog-sm" style="height:10px;background:#EEF2F7;border-radius:8px;overflow:hidden;margin:8px 0"><i style="display:block;height:100%;width:${kids.length ? tested / kids.length * 100 : 0}%;background:#8FC9A8"></i></div>
       <p class="hint">The test takes about 10 to 15 minutes. Children see some example questions first, so they know what to do.</p>${tested ? `<button class="btn soft small" style="margin-top:8px" onclick="S.tab='progress';render()">Open the tracker</button>` : ""}`;
   const wsY = yearWindows(S.windows, pickYear(S.windows));
-  const s6 = `<p class="hint" style="margin-bottom:8px">Mid-term: a band check on an unseen text. End of term: the reading-age test again. Children see each check on their home page while it is open.</p>${wsY.length ? `<table>${wsY.map(w => `<tr><td><b>${esc(w.title)}</b></td><td class="hint">${fmtDate(w.opens)} – ${fmtDate(w.closes)}</td><td>${todayISO() > w.closes ? "✓ closed" : todayISO() >= w.opens ? `<span class="pill mid">open now</span>` : "coming"}</td></tr>`).join("")}</table>` : `<p>${S.schoolRole === "admin" ? `Set the dates in the <button class="link" onclick="S.tab='school';render()">Whole school</button> tab.` : "Your school admin will set the dates."}</p>`}`;
+  const s6 = `<p class="hint" style="margin-bottom:8px">Mid-term: a band check on an unseen text. End of term: the reading-age test again. Children see each check on their home page while it is open.</p>${wsY.length ? `<table>${wsY.map(w => `<tr><td><b>${esc(w.title)}</b></td><td class="hint">${fmtDate(w.opens)} – ${fmtDate(w.closes)}</td><td>${todayISO() > w.closes ? "✓ closed" : todayISO() >= w.opens ? `<span class="pill mid">open now</span>` : "coming"}</td></tr>`).join("")}</table>` : `<p>${S.schoolRole === "admin" ? `Set the dates in <button class="link" onclick="S.tab='school';S.sv='checks';render()">${SOLO() ? "All my pupils" : "Whole school"} › Tests and dates</button>.` : "Your school admin will set the dates."}</p>`}`;
   done.push(wsY.length > 0);
   return `<div class="card hero"><img src="bird.png" alt=""><div><h1 style="margin-bottom:6px">Welcome to Nestory</h1>
       <p>Nestory finds each child's <b>reading age</b> and <b>colour band</b> with a short reading test. Children then read texts at their band, answer questions and learn the National Curriculum grammar for their level. As they improve, they move up the colour bands, and you can see their progress over time.</p></div></div>
@@ -1112,7 +1127,7 @@ function setupView(){
       <div><span class="n">3</span><b>Move up or down</b><p class="hint">80% over 5 texts unlocks a band check (70% to pass). Below 50% over 4 texts sends you an alert.</p></div>
       <div><span class="n">4</span><b>Track progress</b><p class="hint">The tracker shows each child's starting point, their reading age now, and their band colour.</p></div></div></div>
     <div class="card"><div class="row between"><div class="lbl">Get started: follow these steps</div>${S.setup ? `<button class="link" onclick="S.setup=false;render()">← Back to my class</button>` : ""}</div>
-      ${step(0, FAM() ? "Your family account" : "Join your school", s1)}${step(1, "Create your class", s2)}${step(2, "Add your children", s3)}${step(3, "Give each child their reading card", s4)}${step(4, "Children take the reading test (their baseline)", s5)}${step(5, "Reading checks: twice a term", s6)}</div>`;
+      ${step(0, FAM() ? "Your family account" : SOLO() ? "Your teacher account" : "Join your school", s1)}${step(1, "Create your class", s2)}${step(2, "Add your children", s3)}${step(3, "Give each child their reading card", s4)}${step(4, "Children take the reading test (their baseline)", s5)}${step(5, "Reading checks: twice a term", s6)}</div>`;
 }
 /* ---------- Class overview (data table) ---------- */
 const kFull = k => k.first_name + (k.last_name ? " " + k.last_name : "");

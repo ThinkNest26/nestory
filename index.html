@@ -34,22 +34,28 @@
   .links .btn{padding:10px 20px;font-size:15px;color:#fff}
   .links .only-m{display:none}.navr{display:flex;align-items:center;gap:10px}.navr .links{margin-right:10px}
   .acct{position:relative}.acct-b{font:800 15px Nunito,sans-serif;border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer;white-space:nowrap}.acct.up .acct-b{background:var(--navy);color:#fff}
-  .acct-m{display:none;position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 36px rgba(11,42,91,.18);padding:6px;width:272px;max-width:calc(100vw - 32px)}.acct.open .acct-m{display:block}
+  .acct-m{display:none;position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 36px rgba(11,42,91,.18);padding:6px;width:318px;max-width:calc(100vw - 32px)}.acct.open .acct-m{display:block}
   .acct-m a{display:block;text-decoration:none;padding:10px 14px;border-radius:12px}.acct-m a:hover,.acct-m a:focus-visible{background:var(--sky)}.acct-m b{display:block;color:var(--navy);font-size:16px;line-height:1.3}.acct-m small{color:var(--muted);font-weight:700;font-size:14px}
   @media (max-width:1180px){.links{gap:16px}}
 
   /* hero */
-  .hero{position:relative;overflow:hidden;padding:70px 0 80px}
+  .hero{position:relative;overflow:hidden;padding:38px 0 60px}
   .hero::before{content:"";position:absolute;width:620px;height:620px;border-radius:50%;background:var(--sky);right:-120px;top:-80px;z-index:0}
-  .hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+  .hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.1fr .9fr;gap:26px 40px;align-items:center}
   .hero h1{font-size:58px;margin-bottom:18px}
   .hero h1 span{color:var(--blue2);text-decoration:underline;text-decoration-color:var(--sun);text-decoration-thickness:6px;text-underline-offset:10px;text-decoration-skip-ink:none}
-  .hero p.lead{font-size:20px;color:var(--muted);max-width:540px;margin-bottom:28px}
+  .hero p.lead{font-size:20px;color:var(--muted);max-width:560px;margin-bottom:0}
   .hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+  .doors{display:grid;grid-template-columns:1fr 1fr;gap:14px}.herolow{grid-column:1/-1}@media (min-width:961px){.doors{grid-template-columns:repeat(4,1fr)}.hero .herolow .facts{margin-top:26px;gap:44px}}@media (max-width:960px){.herolow{order:1}.hero .wrap .logo{order:2}}
+  .door{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column}.door>b{font:600 20px/1.2 Fredoka,Nunito,sans-serif;color:var(--navy)}.door p{color:var(--muted);font-weight:700;font-size:15px;line-height:1.35;margin:4px 0 10px;flex:1}
+  .door>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.door a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px;font-weight:800;font-size:15px;color:var(--blue2);text-decoration:none;white-space:nowrap}.door a:hover{text-decoration:underline}.door a.go{background:var(--navy);color:#fff;padding:0 18px}
+  .door.kid{background:#FFF8E0;border-color:var(--sun)}.door.kid a.go{background:var(--sun);color:var(--navy)}
+  .acct-m a.acct-x{border-top:1px solid var(--line);border-radius:0 0 12px 12px;margin-top:4px;color:var(--blue2);font-weight:800;font-size:14px}
+  @media (max-width:400px){.doors{gap:10px}.door{padding:12px}.door a.go{padding:0 14px}.door a{padding:0 8px}}
   .hero .facts{display:flex;gap:26px;margin-top:34px;flex-wrap:wrap}
   .hero .facts div{font-size:14px;color:var(--muted);font-weight:700}
   .hero .facts b{display:block;font-family:"Fredoka",sans-serif;font-size:26px;color:var(--navy);font-weight:600}
-  .hero .logo{width:100%;max-width:440px;justify-self:center;filter:drop-shadow(0 20px 30px rgba(11,42,91,.12));animation:float 5s ease-in-out infinite}
+  .hero .logo{width:100%;max-width:370px;justify-self:center;filter:drop-shadow(0 20px 30px rgba(11,42,91,.12));animation:float 5s ease-in-out infinite}
   @keyframes float{50%{transform:translateY(-10px)}}
 
   section{padding:84px 0}
@@ -228,17 +234,18 @@
   <div class="navr">
   <div class="links" id="navLinks">
     <a href="#how">How it works</a><a href="#test">The test</a><a href="#bands">Bands</a><a href="#arabic">Arabic</a><a href="#progress">Progress</a><a href="#parents">Parents</a><a href="#plans">Plans</a><a href="#schools">Schools</a>
-    <a class="only-m" href="signup.html?plan=family">Sign up: one child or family</a><a class="only-m" href="signup.html?plan=school">Sign up: my school</a>
+    <a class="only-m" href="signup.html?plan=family">Sign up: parents at home</a><a class="only-m" href="signup.html?plan=solo">Sign up: teachers not in a school</a><a class="only-m" href="signup.html?plan=school">Sign up: schools and their teachers</a>
   </div>
   <div class="acct"><button type="button" class="acct-b in" aria-haspopup="true" aria-expanded="false">Sign in <span aria-hidden="true">▾</span></button><div class="acct-m">
-    <a href="app.html?as=parent"><b>Parents</b><small>One child or family account</small></a>
-    <a href="app.html?as=school"><b>Schools and teachers</b><small>Classes, trackers and reports</small></a>
-    <a href="parent.html"><b>Parents with a school code</b><small>The code from your child's teacher</small></a>
-    <a href="read.html"><b>Readers</b><small>Children with a reading code</small></a></div></div>
+    <a href="app.html?as=parent"><b>Parents</b><small>Reading at home with your children</small></a>
+    <a href="app.html?as=teacher"><b>Teachers</b><small>Not in a school: tutors and small groups</small></a>
+    <a href="app.html?as=school"><b>Schools</b><small>School leaders and their teachers</small></a>
+    <a href="read.html"><b>Children</b><small>With a reading code or QR card</small></a>
+    <a class="acct-x" href="parent.html">Parents: have a code from school?</a></div></div>
   <div class="acct up"><button type="button" class="acct-b" aria-haspopup="true" aria-expanded="false">Sign up <span aria-hidden="true">▾</span></button><div class="acct-m">
-    <a href="signup.html?plan=single"><b>For one child</b><small>Free trial</small></a>
-    <a href="signup.html?plan=family"><b>For my family</b><small>Free trial for up to 4 children</small></a>
-    <a href="signup.html?plan=school"><b>For my school</b><small>Free trial for your school</small></a></div></div>
+    <a href="signup.html?plan=family"><b>Parents</b><small>One child, or up to 4 children</small></a>
+    <a href="signup.html?plan=solo"><b>Teachers</b><small>Not in a school: tutors and small groups</small></a>
+    <a href="signup.html?plan=school"><b>Schools</b><small>Set up your school, or join it with a code</small></a></div></div>
   <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </div></nav>
@@ -249,16 +256,18 @@
     <span class="eyebrow">FS1 to Year 6 · English and Arabic A</span>
     <h1>Every child reading at <span>the right level</span></h1>
     <p class="lead">Nestory finds each child's reading age with a carefully designed test, then grows their reading and their grammar, one book band at a time. In English, following the National Curriculum, and in Arabic A, following the UAE MOE framework.</p>
-    <div class="ctas">
-      <a class="btn main" href="app.html?as=school">Teacher sign in</a>
-      <a class="btn soft" href="read.html">I'm a reader</a>
-    </div>
-    <p class="small" style="margin-top:14px;font-weight:700">Reading at home? <a href="signup.html?plan=family" style="color:var(--blue2);font-weight:800"><span class="paid-only">Start a free 7-day family trial →</span><span class="free-only">Start your free trial →</span></a></p>
-<p class="small" style="margin-top:6px;font-weight:700">Already have an account? <a href="app.html?as=parent" style="color:var(--blue2);font-weight:800">Parent sign in →</a></p>
-<p class="small" style="margin-top:6px;font-weight:700">Have a parent code from school? <a href="parent.html" style="color:var(--blue2);font-weight:800">Open the parent page →</a></p>
-    <div class="facts"><div><b>20</b>book bands</div><div><b>1,140</b>English and Arabic texts</div><div><b>Year 1–6</b>grammar built in</div><div><b>15+</b>reading age ceiling</div></div>
   </div>
   <img class="logo" src="logo.png" alt="Nestory logo: a blue bird singing and reading a book">
+  <div class="herolow">
+    <div class="doors" role="group" aria-label="Who are you?">
+      <div class="door"><b>Parents</b><p>Practise reading at home with your children</p><div><a class="go" href="signup.html?plan=family">Free trial</a><a href="app.html?as=parent">Sign in</a></div></div>
+      <div class="door"><b>Teachers</b><p>Not in a school? Teach your own pupils</p><div><a class="go" href="signup.html?plan=solo">Free trial</a><a href="app.html?as=teacher">Sign in</a></div></div>
+      <div class="door"><b>Schools</b><p>For school leaders and their teachers</p><div><a class="go" href="signup.html?plan=school">Free trial</a><a href="app.html?as=school">Sign in</a></div></div>
+      <div class="door kid"><b>Children</b><p>Have your reading code or QR card ready</p><div><a class="go" href="read.html">Start reading</a></div></div>
+    </div>
+    <p class="small" style="margin-top:12px;font-weight:700">Parents, do you have a code from school? <a href="parent.html" style="color:var(--blue2);font-weight:800">Open the parent page →</a></p>
+    <div class="facts"><div><b>20</b>book bands</div><div><b>1,140</b>English and Arabic texts</div><div><b>Year 1–6</b>grammar built in</div><div><b>15+</b>reading age ceiling</div></div>
+  </div>
 </div></header>
 
 <section id="how"><div class="wrap center">
@@ -437,6 +446,7 @@
   </div>
   <p class="small free-only" style="margin-top:18px"><b>Subscriptions are coming soon.</b> Nestory is free to use for now, and no card is needed. We'll email you before anything changes, and you won't be charged automatically. Questions? <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a></p>
   <p class="small paid-only" id="nscurnote" style="margin-top:18px">Prices in US dollars.</p>
+  <p class="small free-only" style="margin-top:10px;font-weight:700">A teacher who isn't in a school? <a href="signup.html?plan=solo" style="color:var(--blue2);font-weight:800">Start your free trial →</a></p>
   <p class="small paid-only" style="margin-top:6px">Subscribe to start your free 7-day trial. After the trial, family plans are paid monthly or yearly, and you can cancel any time. Questions? <a href="mailto:info@thinknesthub.com">info@thinknesthub.com</a></p>
 </div></section>
 
