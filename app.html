@@ -567,6 +567,8 @@ function wizView(){
 }
 /* ---------- edit a class: new name, or delete ---------- */
 function editClass(){ if(!S.cls) return; S.cedit = { step: "name", msg: "" }; render(); setTimeout(() => { const i = $("#ecn"); if(i){ i.focus(); i.select(); } }, 50); }
+/* the database checks this too (ns_can_delete_class) */
+const canDelClass = () => { const by = S.cls.created_by || (S.classes.find(c => c.id === S.cls.id) || {}).created_by; return !by || by === S.user.id || S.schoolRole === "admin"; };
 function classEditView(){
   const E = S.cedit, n = esc(S.cls.name), K = (S.kids || []).length;
   const close = `<button class="link" onclick="S.cedit=null;render()">✕ Close</button>`;
@@ -580,7 +582,7 @@ function classEditView(){
     <p class="hint" style="margin-top:6px">The new name also shows in WonderNest.</p>
     ${E.msg ? `<div class="err" style="margin-top:10px" role="alert">${esc(E.msg)}</div>` : ""}
     <div class="row" style="margin-top:16px"><button class="btn" onclick="renameClass()">Save name</button><button class="btn soft" onclick="S.cedit=null;render()">Cancel</button></div>
-    <div style="border-top:1px solid var(--line);margin-top:22px;padding-top:14px"><p class="hint" style="margin-bottom:8px">Don't need this class any more?</p><button class="btn soft small" style="color:var(--rink)" onclick="S.cedit={step:'delete',msg:''};render();setTimeout(()=>$('#ecd')&&$('#ecd').focus(),50)">Delete this class…</button></div>`;
+    ${canDelClass() ? `<div style="border-top:1px solid var(--line);margin-top:22px;padding-top:14px"><p class="hint" style="margin-bottom:8px">Don't need this class any more?</p><button class="btn soft small" style="color:var(--rink)" onclick="S.cedit={step:'delete',msg:''};render();setTimeout(()=>$('#ecd')&&$('#ecd').focus(),50)">Delete this class…</button></div>` : `<p class="hint" style="border-top:1px solid var(--line);margin-top:22px;padding-top:14px">Only the teacher who made this class or the school admin can delete it.</p>`}`;
   return `<div class="modal" onclick="if(event.target===this){S.cedit=null;render()}"><div class="box" style="max-width:560px"><div class="row between" style="margin-bottom:14px"><span></span>${close}</div><div class="card">${body}</div></div></div>`;
 }
 function classErr(error, data){
@@ -600,7 +602,7 @@ async function deleteClass(){
   if(($("#ecd").value || "").trim().toLowerCase() !== name.trim().toLowerCase()) return;
   const b = $("#ecgo"); if(b){ b.disabled = true; b.textContent = "Deleting…"; }
   const { data, error } = await db.rpc("ns_class_delete", { p_class: id });
-  if(error || !data || data.error){ S.cedit.msg = classErr(error, data || {}); return render(); }
+  if(error || !data || data.error){ S.cedit.msg = data && data.error === "not_allowed" ? "Only the teacher who made this class or the school admin can delete it." : classErr(error, data || {}); return render(); }
   S.cedit = null; S.classes = S.classes.filter(x => x.id !== id); S.cls = null; S.kids = [];
   try{ if(localStorage.getItem("ns_class") === id) localStorage.removeItem("ns_class"); }catch(e){}
   toast(`${name} has been deleted`); delete S.over[id];
