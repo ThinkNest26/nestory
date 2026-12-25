@@ -28,6 +28,8 @@ async function overAll(force){
 }
 const overWait = o => o.comp + o.ans + o.rr + o.down;
 async function classGo(id, tab, more){ Object.assign(S, more || {}); S.kid = null; S.cq = ""; S.cf = "all"; if(S.cls && S.cls.id === id && S.kids){ S.tab = tab; return render(); } S.going = id; render(); try{ await openClass(id); }finally{ S.going = null; } S.tab = tab; render(); }
+/* rename or delete a class straight from its card */
+async function clsEdit(id){ if(!S.cls || S.cls.id !== id){ S.going = id; render(); try{ await openClass(id); }finally{ S.going = null; } } if(S.cls && S.cls.id === id) editClass(); else render(); }
 /* ---------- My classes ---------- */
 function classesView(){
   const M = myClasses(), O = (S.classes || []).filter(c => !M.includes(c)); overAll();
@@ -35,7 +37,7 @@ function classesView(){
   const grades = [...new Set(M.map(c => c.grade))], gf = grades.includes(S.cgf) ? S.cgf : "", show = gf ? M.filter(c => c.grade === gf) : M, ready = M.filter(c => S.over[c.id] && !S.over[c.id].error), wait = ready.reduce((n, c) => n + overWait(S.over[c.id]), 0), kids = ready.reduce((n, c) => n + S.over[c.id].kids.length, 0), all = ready.length === M.length;
   const num = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
   const card = c => { const o = S.over[c.id], go = `classGo('${c.id}','class',{cv:'read'})`, W = o && !o.error ? [[o.comp, "piece of writing", "pieces of writing"], [o.ans, "written answer", "written answers"], [o.rr, "recording to hear", "recordings to hear"], [o.down, "band decision", "band decisions"]].filter(x => x[0]) : [];
-    return `<section class="mc${S.cls && S.cls.id === c.id ? " now" : ""}" aria-label="${esc(c.name)}"><header><button class="mcn" onclick="${go}">${esc(c.name)}</button><span class="mcg">${esc(c.grade)}</span></header>
+    return `<section class="mc${S.cls && S.cls.id === c.id ? " now" : ""}" aria-label="${esc(c.name)}"><header><button class="mcn" onclick="${go}">${esc(c.name)}</button><span class="mcg">${esc(c.grade)}</span><button class="link mce" aria-label="Edit or delete ${esc(c.name)}" onclick="clsEdit('${c.id}')">Edit or delete</button></header>
       ${!o ? `<p class="hint mcl">Loading…</p>` : o.error ? `<p class="hint mcl">This class couldn't load. <button class="link" onclick="delete S.over['${c.id}'];render()">Try again</button></p>` : !o.kids.length ? `<p class="hint mcl">No children yet.</p>`
         : `<div class="mcs">${num(o.kids.length, o.kids.length === 1 ? "pupil" : "pupils")}${num(`${o.tested}/${o.kids.length}`, "tested")}${num(`${o.read}/${o.kids.length}`, "read this week")}${num(o.tasks, o.tasks === 1 ? "task set" : "tasks set")}</div>
         <div class="mcw">${W.length ? W.map(([n, a, b]) => `<button onclick="classGo('${c.id}','tasks',{tk:'review'})"><b>${n}</b> ${n === 1 ? a : b}</button>`).join("") : `<span class="mcok">✓ Nothing to review</span>`}</div>`}
@@ -138,6 +140,7 @@ async function asgSave(){
 (function(){ const st = document.createElement("style"); st.textContent = `
 .mcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}.mc{background:#fff;border:1.5px solid var(--line);border-radius:20px;display:flex;flex-direction:column;overflow:hidden}.mc.now{border-color:var(--blue2)}
 .mc header{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}.mcn{font:600 21px/1.2 Fredoka,Nunito,sans-serif;color:var(--navy);text-align:left;min-width:0;overflow-wrap:anywhere}.mcn:hover{color:var(--blue2)}.mcg{margin-left:auto;background:var(--sky);color:var(--navy);border-radius:999px;padding:3px 12px;font-weight:800;font-size:13px;white-space:nowrap}
+.mce{font-size:13.5px;white-space:nowrap;min-height:32px;padding:4px 0}@media (pointer:coarse){.mce{min-height:44px}}
 .mcs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 18px 12px}.mcs b{display:block;font-weight:900;font-size:20px;color:var(--ink)}.mcs span{font-size:12.5px;line-height:1.25;display:block;color:var(--muted)}.mcl{padding:0 18px 14px}
 .mcw{display:flex;flex-wrap:wrap;gap:7px;align-items:center;align-content:flex-start;padding:12px 18px;background:var(--sky2);border-top:1px solid #E6EEF6;flex:1}.mcw button{background:#fff;border:1.5px solid #BBD9F2;border-radius:999px;padding:4px 12px 4px 5px;min-height:34px;font-weight:700;font-size:14px}.mcw button:hover{border-color:var(--blue2)}.mcw b,.tkn{background:var(--sun);color:var(--ink);border-radius:999px;padding:1px 8px;font-weight:900}.mcok{color:var(--gink);font-weight:800;font-size:14px}
 .mc footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px 14px;border-top:1px solid #E6EEF6;margin-top:auto}.mc footer .link{padding:6px 4px}.mcp{margin-left:auto}

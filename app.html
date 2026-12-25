@@ -19,7 +19,7 @@
 <script src="launch.js?v=4"></script>
 <script src="family.js?v=3"></script>
 <script src="teacher-nav.js?v=2"></script>
-<script src="teacher-tasks.js?v=1"></script>
+<script src="teacher-tasks.js?v=2"></script>
 <style>
   .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.gcard.mine{box-shadow:0 0 0 3px #8FC9A8}.gcard a.btn{text-decoration:none}
   .homegrid{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}.stat.click{text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;font:inherit}.stat.click:hover{border-color:var(--blue)}.stat .hint{display:block;font-size:12px}
@@ -572,11 +572,11 @@ function classEditView(){
   const close = `<button class="link" onclick="S.cedit=null;render()">✕ Close</button>`;
   let body;
   if(E.step === "delete") body = `<h2>Delete ${n}?</h2>
-    <p class="hint" style="margin:6px 0 10px">This deletes the class and its ${K} ${K === 1 ? "child" : "children"}, with all their reading codes, tests, texts read, grammar, writing and progress. This class is shared with WonderNest, so it will be deleted there too. This can't be undone.</p>
+    <p class="hint" style="margin:6px 0 10px">${K ? `This deletes the class and its ${K} ${K === 1 ? "child" : "children"}, with all their reading codes, tests, texts read, grammar, writing and progress.` : "This class has no children in it."} This class is shared with WonderNest, so it will be deleted there too. This can't be undone.</p>
     <label>Type the class name to confirm: <b>${n}</b></label><input id="ecd" autocomplete="off" oninput="$('#ecgo').disabled = this.value.trim().toLowerCase() !== S.cls.name.trim().toLowerCase()" onkeydown="if(event.key==='Enter' && !$('#ecgo').disabled)deleteClass()">
     ${E.msg ? `<div class="err" style="margin-top:10px" role="alert">${esc(E.msg)}</div>` : ""}
     <div class="row" style="margin-top:16px"><button class="btn" id="ecgo" style="background:var(--rink)" disabled onclick="deleteClass()">Delete this class</button><button class="btn soft" onclick="S.cedit={step:'name',msg:''};render()">Keep the class</button></div>`;
-  else body = `<h2>Edit class</h2><label for="ecn">Class name</label><input id="ecn" maxlength="60" value="${n}" onkeydown="if(event.key==='Enter')renameClass()">
+  else body = `<h2>Edit or delete class</h2><label for="ecn">Class name</label><input id="ecn" maxlength="60" value="${n}" onkeydown="if(event.key==='Enter')renameClass()">
     <p class="hint" style="margin-top:6px">The new name also shows in WonderNest.</p>
     ${E.msg ? `<div class="err" style="margin-top:10px" role="alert">${esc(E.msg)}</div>` : ""}
     <div class="row" style="margin-top:16px"><button class="btn" onclick="renameClass()">Save name</button><button class="btn soft" onclick="S.cedit=null;render()">Cancel</button></div>
@@ -603,8 +603,8 @@ async function deleteClass(){
   if(error || !data || data.error){ S.cedit.msg = classErr(error, data || {}); return render(); }
   S.cedit = null; S.classes = S.classes.filter(x => x.id !== id); S.cls = null; S.kids = [];
   try{ if(localStorage.getItem("ns_class") === id) localStorage.removeItem("ns_class"); }catch(e){}
-  toast(`${name} has been deleted`);
-  if(S.classes.length) return openClass(S.classes[0].id, true);
+  toast(`${name} has been deleted`); delete S.over[id];
+  if(S.classes.length){ const stay = S.tab === "classes"; await openClass((myClasses()[0] || S.classes[0]).id, true); if(stay){ S.tab = "classes"; render(); } return; }
   S.tab = "start"; render();
 }
 function readUrl(){ return location.origin + location.pathname.replace(/app\.html$/, "") + "read.html"; }
@@ -1245,7 +1245,7 @@ function classView(){
     <details class="clmean"><summary>${view === "par" ? "How to use this list" : "What do these mean?"}</summary><p>${V.foot} Select a pupil to open their profile.</p></details></div>` : "";
   const strip = nums ? `<div class="kpis kn${nums.length}">${nums.join("")}</div>` : "";
   return `<div class="pagehead"><div><h1>${esc(S.cls.name)}</h1><p class="hint">${esc(S.cls.grade || "")}${S.school ? " · " + esc(S.school.name) : ""} · ${K.length} ${K.length === 1 ? "pupil" : "pupils"}</p></div>
-    <div class="row"><button class="btn small" onclick="asgOpen(null,['${S.cls.id}'])">Assign a task</button><button class="btn soft small" onclick="editClass()">Edit class</button><button class="btn soft small" onclick="retestAll()">Set reading test for all</button></div></div>
+    <div class="row"><button class="btn small" onclick="asgOpen(null,['${S.cls.id}'])">Assign a task</button><button class="btn soft small" onclick="editClass()">Edit or delete class</button><button class="btn soft small" onclick="retestAll()">Set reading test for all</button></div></div>
   <div class="cltodo${todo.length ? "" : " done"}"><span>${todo.length ? "To do" : "All up to date. Nothing needs you right now."}</span>${todo.map(([, t, go]) => `<button onclick="${go}">${t}<i aria-hidden="true">›</i></button>`).join("")}</div>
   <div class="cltabs" role="group" aria-label="Class overview">${CVIEW.map(([id, l, sub]) => `<button class="${id === view ? "on" : ""}" aria-pressed="${id === view}" onclick="S.cv='${id}';S.cf='all';render()"><b>${l}</b><small>${sub}</small></button>`).join("")}</div>
   ${view === "bands" ? `<div class="cl2">${bandMap(all)}${teachCard(all)}</div>` : view === "act" ? `<div class="cl2 wk2">${weekCard(all)}${strip}</div>${list}` : strip + list}`;
