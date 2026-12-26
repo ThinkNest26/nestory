@@ -11,7 +11,7 @@
 <script src="content.js?v=3"></script>
 <script src="grammar.js?v=2"></script>
 <script src="objectives.js"></script>
-<script src="parent-ar.js"></script>
+<script src="parent-ar.js?v=2"></script>
 <script src="launch.js?v=4"></script>
 <style>
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue:#5FB3F2;--blue2:#1670B5;--sky:#E6F2FC;--sky2:#F5F9FD;--green:#E2F1E8;--gink:#2D6248;--amber:#FFF4DE;--aink:#8A5A12;--rose:#FBEDE7;--rink:#9A4022;--muted:#5A6679;--line:#D6E7F5}
@@ -46,6 +46,7 @@
 .phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.btn.soft{background:var(--sky);color:var(--navy)}
 .nextstep{display:flex;gap:12px;align-items:center;background:#FFF6D6;border:1px solid #F5DB8B;border-left:6px solid #FBB800;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#0A1F4D}.nextstep .nsx{flex:1;min-width:0}.nextstep small{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7A5A00}.nextstep b{font-size:16px;line-height:1.35}.nextstep .nshide{background:none;border:0;font-size:20px;line-height:1;color:#5A6679;cursor:pointer;min-width:44px;min-height:44px}.nextstep .nshide:focus-visible{outline:3px solid #1670B5;border-radius:8px}@media(max-width:560px){.nextstep{flex-wrap:wrap}.nextstep .nsx{flex-basis:calc(100% - 60px)}}
   .snds{display:flex;flex-wrap:wrap;gap:8px}[dir=rtl] .snds{justify-content:flex-end}.snd{font:inherit;color:var(--navy,#0B2A5B);background:#EAF4FD;border:0;border-radius:14px;min-height:48px;padding:6px 12px;display:flex;align-items:center;gap:8px;cursor:pointer}.snd b{font-size:22px;font-weight:900;line-height:1.2}.snd small{font-size:14px;font-weight:700}.snd i{font-style:normal;font-size:14px}.snd:focus-visible{outline:3px solid #0B2A5B;outline-offset:2px}.sndbar{height:10px;background:#EAF1F7;border-radius:9px;overflow:hidden;margin:8px 0}.sndbar i{display:block;height:100%;background:#FBB800}
+.doing h2{font-size:19px;margin-bottom:10px}.doing dl>div{padding:9px 0;border-top:1px solid #EEF2F7}.doing dl>div:first-child{border-top:0;padding-top:0}.doing dt{font-weight:800;font-size:14px;color:var(--muted)}.doing dd{margin:1px 0 0;line-height:1.5}.doing .grid2{gap:28px}
 </style>
 </head>
 <body>
@@ -63,7 +64,7 @@ const HOME_TIPS = b => b <= 4 ? ["Share picture books every day and talk about t
   : b <= 10 ? ["Listen to your child read for 10 minutes every day, and praise their effort.", "Ask questions as you read: who, what, where, when and why?", "Keep reading aloud to them too. Stories above their level build vocabulary."]
   : b <= 16 ? ["Make time for reading for pleasure every day, including comics, magazines and non-fiction.", "Talk about books: favourite characters, predictions and new words.", "Visit the library together and let them choose."]
   : ["Offer challenging and varied reading: novels, non-fiction, poetry and news.", "Discuss the writer's choices: why this word, why this ending?", "Encourage them to share their opinions about what they read and back them up."];
-let arW = [], arP = [], arab = null, plan = null, me = null, ns = null, reads = [], tests = [], groups = [], gram = [], home = [], homeOk = true, err = "", snd = [];
+let info = {}, moves = [], enW = [], arW = [], arP = [], arab = null, plan = null, me = null, ns = null, reads = [], tests = [], groups = [], gram = [], home = [], homeOk = true, err = "", snd = [];
 let LANG = (() => { try{ return localStorage.getItem("ns-parent-lang") || "en"; }catch(e){ return "en"; } })();
 function setLang(l){ LANG = l; try{ localStorage.setItem("ns-parent-lang", l); }catch(e){} draw(); }
 /* Arabic for the parent page: headings, labels, buttons and home tips (exact phrases), plus a few sentences with the child's name */
@@ -73,7 +74,7 @@ const AR = {
  "Too many tries. Please wait a while, or ask your child's teacher.": "محاولات كثيرة. يرجى الانتظار قليلًا أو سؤال معلّم طفلك.", "Please wait a minute and try again.": "يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.",
  "Reading journey": "رحلة القراءة", "Shown after the first check.": "يظهر بعد أول اختبار.", "day": "يوم", "days": "أيام", "Home reading in the last 4 weeks": "القراءة في البيت في آخر 4 أسابيع", "Notes": "ملاحظات",
  "Colour bands show the level of books your child is reading. Reading age is an estimate from the Nestory reading test and band checks.": "تُظهر مستويات الألوان مستوى الكتب التي يقرؤها طفلك. العمر القرائي تقدير من اختبار القراءة واختبارات المستوى في Nestory.", "Sign out": "تسجيل الخروج", "Colour band": "مستوى اللون", "Reading age": "العمر القرائي", "Progress": "التقدّم", "Stories this term": "قصص هذا الفصل",
- "Reading age over time": "العمر القرائي عبر الوقت", "Reading skills": "مهارات القراءة", "How you can help at home": "كيف تساعد في البيت", "Set by the teacher": "مهام من المعلّم",
+ "Reading age over time": "العمر القرائي عبر الوقت", "Reading skills": "مهارات القراءة", "How you can help at home": "كيف تساعد في البيت", "Nothing set at the moment.": "لا توجد مهام حاليًا.", "Set by the teacher": "مهام من المعلّم",
  "See my child's reading": "عرض قراءة طفلي", "Grammar quiz": "اختبار القواعد", "Story": "قصة", "Done": "تمّ", "To do": "لم يُنجز بعد",
  "This week": "هذا الأسبوع", "Ask your child": "اسأل طفلك", "Home reading": "القراءة في البيت", "Tap each day your child read at home.": "اضغط على كل يوم قرأ فيه طفلك في البيت.",
  "Minutes each time": "الدقائق في كل مرة", "Saved": "تمّ الحفظ", "No stories read this week yet.": "لم يقرأ طفلك قصصًا هذا الأسبوع بعد.",
@@ -131,28 +132,66 @@ async function load(){
     db.from("ns_grammar").select("topic, score, created_at").eq("student_id", me.student_id).order("created_at")]);
   try{ const pp = await db.rpc("ns_my_plan"); plan = !pp.error && pp.data && typeof pp.data === "object" ? pp.data : null; }catch(e){ plan = null; }
   try{ const a = await db.rpc("ns_ar_me"); arab = !a.error && a.data && typeof a.data === "object" ? a.data : null; }catch(e){ arab = null; }
-  if(arab){ try{ const [w, pp] = await Promise.all([db.rpc("ns_w_mine"), db.rpc("ns_paper_mine")]);
-    arW = !w.error && Array.isArray(w.data) ? w.data.filter(x => x.kind === "ar" && x.status !== "draft") : [];
-    arP = !pp.error && Array.isArray(pp.data) ? pp.data.filter(x => /^arp/.test(x.paper || "")) : []; }catch(e){ arW = []; arP = []; } }
+  try{ const [rr, mv, w] = await Promise.all([db.from("ns_readers").select("birth_month").eq("student_id", me.student_id), db.from("ns_moves").select("from_band, to_band, reason, created_at").eq("student_id", me.student_id).order("created_at"), db.rpc("ns_w_mine")]);
+    info = (!rr.error && rr.data && rr.data[0]) || {}; moves = !mv.error && Array.isArray(mv.data) ? mv.data : []; const W = !w.error && Array.isArray(w.data) ? w.data : [];
+    enW = W.filter(x => x.kind !== "ar" && x.kind !== "answer" && x.kind !== "paper" && x.status !== "draft"); arW = W.filter(x => x.kind === "ar" && x.status !== "draft"); }catch(e){ info = {}; moves = []; enW = []; arW = []; }
+  if(arab){ try{ const pp = await db.rpc("ns_paper_mine");
+    arP = !pp.error && Array.isArray(pp.data) ? pp.data.filter(x => /^arp/.test(x.paper || "")) : []; }catch(e){ arP = []; } }
   try{ const h = await db.rpc("ns_home_mine"); homeOk = !h.error; home = !h.error && Array.isArray(h.data) ? h.data : []; }catch(e){ homeOk = false; home = []; }
   const fy = yearOf(me.grade); snd = []; if(fy !== null && fy <= 0) try{ const sn = await db.rpc("ns_my_sounds"); snd = !sn.error && Array.isArray(sn.data) ? sn.data : []; }catch(e){}
   ns = a.data || { band: 0 }; reads = b.data || []; tests = c.data || []; groups = !g.error && Array.isArray(g.data) ? g.data : []; gram = q.data || [];
 }
+/* the same reading journey the teacher sees: the first test, then every later test or band move */
+function parentJourney(){
+  const ev = tests.filter(t => t.kind === "test").map(t => ({ created_at: t.created_at, band: t.band, reading_age: t.reading_age, test: true }))
+    .concat(moves.filter(m => m.reason !== "test" && m.from_band !== m.to_band && m.to_band).map(m => ({ created_at: m.created_at, band: m.to_band }))).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  let ra = null, bd = 0; const out = [];
+  ev.forEach(e => { if(e.reading_age == null){ const B = BANDS[e.band]; if(!B) return; if(ra == null) ra = B[4]; e.reading_age = e.band > bd ? Math.max(ra, B[4]) : Math.min(ra, B[5] - 1); } ra = e.reading_age; bd = e.band; out.push(e); });
+  return out;
+}
+const ageMonths = () => { if(!info.birth_month) return null; const b = new Date(info.birth_month), n = new Date(); return (n.getFullYear() - b.getFullYear()) * 12 + n.getMonth() - b.getMonth(); };
+const parentAnalysis = (name, b) => analyseChild({ first_name: name, band: b, grade: me.grade, tests: tests.map(t => ({ kind: t.kind, skills: t.skills, at: t.created_at })), reads: reads.map(r => Object.assign({ at: r.created_at }, r)), journey: parentJourney().map(e => ({ at: e.created_at, ra: e.reading_age, band: e.band })) });
+const barCol = v => v >= 80 ? "#1670B5" : v >= 60 ? "#5FB3F2" : "#FBB800";
+const inAr = (g, t) => LANG === "ar" && typeof PAR !== "undefined" && PAR[g] && PAR[g][t] ? PAR[g][t] : t;
+/* a short plain-language summary: where the child is, what is going well, what to work on */
+function parentSummary(name, b, an){
+  const A = LANG === "ar", n = esc(name), J = parentJourney(), now = J[J.length - 1], a = ageMonths(), exp = expectedBand(me.grade), L = [], sk = x => inAr("skill", SKILL_NAMES[x.skill] || x.skill), join = X => X.map(sk).join(A ? " و" : " and ");
+  if(exp){ const far = exp - b, eb = inAr("band", bandName(exp)), gr = esc(me.grade);
+    L.push([A ? "المستوى" : "Level", far <= 0 ? (A ? `تمّ بلوغ هدف نهاية العام للصف (المستوى ${eb})${far < 0 ? " وتجاوزه" : ""}.` : `${n} has ${far < 0 ? "gone past" : "reached"} the end-of-year goal for ${gr} (${bandName(exp)} band).`)
+      : (A ? `هدف نهاية العام للصف هو المستوى ${eb}. ` : `The end-of-year goal for ${gr} is ${bandName(exp)} band. `) + (far > 2 ? (A ? "نتقدّم نحوه خطوة بخطوة، مستوى بعد مستوى." : `${n} is working towards it, one band at a time.`) : A ? `المتبقّي: ${far === 1 ? "مستوى واحد" : "مستويان"}.` : `${n} is ${far} ${far === 1 ? "band" : "bands"} away.`)]); }
+  if(now && a != null){ const g = now.reading_age - a, m = Math.abs(g), mo = A ? (m === 1 ? "شهر واحد" : m === 2 ? "شهرين" : `${m} ${m <= 10 ? "أشهر" : "شهرًا"}`) : `${m} ${m === 1 ? "month" : "months"}`;
+    L.push([A ? "مقارنةً بالعمر" : "For their age", m <= 3 ? (A ? `العمر القرائي قريب من العمر الفعلي (${ageWords(a)}).` : `Reading age is in line with ${n}'s actual age (${ageWords(a)}).`) : g > 0 ? (A ? `العمر القرائي أعلى من العمر الفعلي (${ageWords(a)}) بـ${mo}.` : `Reading age is ${mo} above ${n}'s actual age (${ageWords(a)}).`) : (A ? `العمر القرائي أقل من العمر الفعلي (${ageWords(a)}) بـ${mo}. القراءة القصيرة اليومية تساعد كثيرًا.` : `Reading age is ${mo} below ${n}'s actual age (${ageWords(a)}). Short daily reading helps most.`)]); }
+  if(an.strengths.length) L.push([A ? "نقاط القوة" : "Going well", join(an.strengths.slice(0, 2)) + "."]);
+  if(an.next.length) L.push([A ? "نعمل على" : "Working on", join(an.next) + "."]);
+  return L;
+}
+function parentTips(name, b, an){ const f = an.flags.filter(x => x.parent && x.key !== "fast").map(x => esc(inAr("tip", x.parent)));
+  return [...an.next.map(n => `<b>${SKILL_NAMES[n.skill]}:</b> ${esc(n.parent)}`), ...f, ...HOME_TIPS(b).map(esc)].slice(0, 4); }
+/* English grammar quizzes and marked writing, with the comment the child was given */
+function workCard(name){
+  const A = LANG === "ar", seen = {}, G = gram.filter(g => !/^a[rk]\d-/.test(g.topic || "") && GQ_TOPICS.some(t => t.id === g.topic)); G.forEach(g => seen[g.topic] = g);
+  const g3 = Object.values(seen).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 4), M = enW.filter(x => x.status === "marked" && x.score).sort((a, b) => String(b.marked_at || b.updated_at || "").localeCompare(String(a.marked_at || a.updated_at || ""))).slice(0, 2), wait = enW.filter(x => x.status === "submitted").length;
+  if(!g3.length && !M.length && !wait) return "";
+  return `<div class="card" id="work"><div class="lbl">${A ? "القواعد والكتابة" : "Grammar and writing"}</div><div class="grid2"><div>
+      <b>${A ? "اختبارات القواعد" : "Grammar quizzes"}</b>${g3.length ? g3.map(g => `<div class="task"><span>${esc((GQ_TOPICS.find(t => t.id === g.topic) || {}).title)}</span><b>${g.score}%</b></div>`).join("") + (g3.some(g => g.score < 60) ? `<p class="hint" style="margin-top:8px">${A ? "أقل من 60٪ يعني أن الموضوع يحتاج إلى تدريب إضافي." : "Below 60% means this topic needs more practice."}</p>` : "") : `<p class="hint">${A ? "لا توجد اختبارات بعد." : "No quizzes yet."}</p>`}</div>
+    <div><b>${A ? "الكتابة" : "Writing"}</b>${M.map(x => `<div class="task"><span>${esc(x.title || (A ? "كتابة" : "Writing"))}<br><span class="hint">${A ? `المستوى ${x.score} من 7` : `Level ${x.score} of 7`} · ${fmtDate(x.marked_at || x.updated_at)}</span>${x.comment ? `<br><span dir="auto">“${esc(x.comment)}”</span>` : ""}</span></div>`).join("") || `<p class="hint">${A ? "لا توجد كتابة مُقيّمة بعد." : "No marked writing yet."}</p>`}${wait ? `<p class="hint" style="margin-top:6px">${A ? `بانتظار القراءة: ${wait}` : `${wait} ${wait === 1 ? "piece" : "pieces"} waiting to be read.`}</p>` : ""}</div></div></div>`;
+}
 /* one-page reading report for parents to print or save (same information as the page) */
 function printReport(){
   const name = me.first_name, b = ns.band; if(!b && !arHas()) return;
-  const ts = tests.filter(t => t.kind === "test").sort((a, c) => String(a.created_at).localeCompare(String(c.created_at))), first = ts[0], last = ts[ts.length - 1];
-  const an = b ? analyseChild({ first_name: name, band: b, grade: me.grade, tests: tests.map(t => ({ kind: t.kind, skills: t.skills, at: t.created_at })), reads: reads.map(r => Object.assign({ at: r.created_at }, r)), journey: [] }) : { next: [], profile: {} };
+  const ts = parentJourney(), first = ts[0], last = ts[ts.length - 1];
+  const an = b ? parentAnalysis(name, b) : { next: [], profile: {}, strengths: [], flags: [] }, sum = b ? parentSummary(name, b, an) : [];
   const since = dayISO(27), hd = home.filter(h => String(h.d) >= since), last5 = reads.slice(-5), avg = last5.length ? Math.round(last5.reduce((a, x) => a + (x.comp || 0), 0) / last5.length) : null;
-  const tips = !b ? [] : [...an.next.map(n => `<b>${SKILL_NAMES[n.skill]}:</b> ${esc(n.parent)}`), ...HOME_TIPS(b).map(esc)].slice(0, 4);
+  const tips = !b ? [] : parentTips(name, b, an);
   const box = (label, val, sub) => `<div class="b"><small>${label}</small><b>${val}</b><em>${sub}</em></div>`;
   const body = `<div class="top"><img src="logo.png" alt="Nestory"><div><h1>Reading report: ${esc(name)}</h1><div class="muted">${esc(me.class_name || "")} · ${esc(me.grade || "")} · ${fmtDate(new Date())}</div></div></div>
     ${b ? `<h2>Reading journey</h2><div class="boxes">${box("Colour band", `<span class="sw" style="background:${bandColour(b)}"></span>${bandName(b)}`, `${esc(BANDS[b][3])} level`)}
-      ${box("Reading age", last ? ageWords(last.reading_age) : "—", last ? "Tested " + fmtDate(last.created_at) : "")}
+      ${box("Reading age", last ? ageWords(last.reading_age) : "—", last ? (last.test ? "Tested " : LANG === "ar" ? "منذ " : "Since ") + fmtDate(last.created_at) : "")}
       ${box("Progress", first && last && ts.length > 1 ? (last.reading_age - first.reading_age >= 0 ? "+" : "") + (last.reading_age - first.reading_age) + " months" : "—", ts.length > 1 ? "Since the first test in " + new Date(first.created_at).toLocaleDateString(LOC(), { month: "long", year: "numeric" }) : "")}
       ${box("Stories this term", (() => { const m = new Date().getMonth() + 1, y = m >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1, st = m >= 8 ? `${y}-08-01` : m <= 3 ? `${y + 1}-01-01` : `${y + 1}-04-01`; return reads.filter(r => r.created_at >= st).length; })(), `${reads.length} in total`)}</div>
+    ${sum.length ? `<h2>${LANG === "ar" ? `كيف حال ${esc(name)} في القراءة` : `How ${esc(name)} is doing`}</h2><ul>${sum.map(([h, t]) => `<li><b>${h}:</b> ${t}</li>`).join("")}</ul>` : ""}
     <h2>Reading age over time</h2>${chart(ts)}
-    <div class="two"><div><h2>Reading skills</h2>${Object.keys(an.profile).length ? `<div class="bars">${Object.entries(an.profile).sort((a, c) => SKILL_ORDER.indexOf(a[0]) - SKILL_ORDER.indexOf(c[0])).map(([s2, v]) => `<div><span>${SKILL_NAMES[s2] || s2}</span><span class="t"><i style="width:${v}%;background:${v >= 80 ? "#8FC9A8" : v >= 60 ? "#F1C27D" : "#E6A595"}"></i></span><span>${v}%</span></div>`).join("")}</div>` : `<p class="muted">Shown after the first check.</p>`}
+    <div class="two"><div><h2>Reading skills</h2>${Object.keys(an.profile).length ? `<div class="bars">${Object.entries(an.profile).sort((a, c) => SKILL_ORDER.indexOf(a[0]) - SKILL_ORDER.indexOf(c[0])).map(([s2, v]) => `<div><span>${SKILL_NAMES[s2] || s2}</span><span class="t"><i style="width:${v}%;background:${barCol(v)}"></i></span><span>${v}%</span></div>`).join("")}</div>` : `<p class="muted">Shown after the first check.</p>`}
       ${avg != null ? `<p style="margin-top:8px">Understanding in the last ${last5.length} stories: <b>${avg}%</b></p>` : ""}
       <h2>Home reading in the last 4 weeks</h2><p><b>${hd.length}</b> ${hd.length === 1 ? "day" : "days"} · ${hd.reduce((a, h) => a + (h.minutes || 0), 0)} min</p></div>
       <div><h2>How you can help at home</h2><ul>${tips.map(x => `<li>${x}</li>`).join("")}</ul>
@@ -290,8 +329,8 @@ function draw2(){
       <input id="code" maxlength="14" placeholder="P-XXXX-0000" onkeydown="if(event.key==='Enter')login(this.value)" autocomplete="off">
       <button class="btn" style="width:100%;margin-top:12px" onclick="login($('#code').value)">See my child's reading</button>${err ? `<div class="err">${esc(err)}</div>` : ""}
       <p class="hint" style="margin-top:14px">You see the same information as your child's teacher shares in their reading report. Nothing can be changed from this page.</p><p class="hint" style="margin-top:12px"><b>Signed up with your email?</b> <a class="link" style="font-weight:800" href="app.html?as=parent">Go to parent sign in</a></p></div></div>`;
-  const name = me.first_name, b = ns.band, ts = tests.filter(t => t.kind === "test").sort((a, c) => String(a.created_at).localeCompare(String(c.created_at))), first = ts[0], last = ts[ts.length - 1];
-  const an = b ? analyseChild({ first_name: name, band: b, grade: me.grade, tests: tests.map(t => ({ kind: t.kind, skills: t.skills, at: t.created_at })), reads: reads.map(r => Object.assign({ at: r.created_at }, r)), journey: [] }) : null;
+  const name = me.first_name, b = ns.band, ts = parentJourney(), first = ts[0], last = ts[ts.length - 1];
+  const an = b ? parentAnalysis(name, b) : null, sum = b ? parentSummary(name, b, an) : [];
   const m = new Date().getMonth() + 1, y = m >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1, termStart = m >= 8 ? `${y}-08-01` : m <= 3 ? `${y + 1}-01-01` : `${y + 1}-04-01`;
   const termReads = reads.filter(r => r.created_at >= termStart).length;
   const recentTexts = reads.slice(-3).map(r => TEXTS.find(t => t.id === r.text_id)).filter(Boolean), nextText = b ? TEXTS.filter(t => t.band === b).find(t => !reads.some(r => r.text_id === t.id)) : null;
@@ -300,19 +339,21 @@ function draw2(){
   const tasks = groups.flatMap(g => (g.items || []).map(it => ({ it, g })));
   const done = (it, since) => it.kind === "grammar" ? gram.some(x => x.topic === it.id && x.created_at >= since) : reads.some(x => x.text_id === it.id && x.created_at >= since);
   $("#app").innerHTML = `<div class="top"><div class="in"><a class="brand" href="index.html"><img src="bird.png" alt="">Nestory</a><span class="hint">For parents</span><span class="sp"></span><button class="lang" onclick="setLang(LANG === 'ar' ? 'en' : 'ar')" aria-label="${LANG === "ar" ? "English" : "العربية"}">${LANG === "ar" ? "English" : "العربية"}</button>${famHome() ? `<a class="link" href="app.html">My children</a>` : `<button class="link" onclick="signOut()">Sign out</button>`}</div></div>
-  <div class="main"><div class="phead"><div><h1 style="margin-bottom:4px">${esc(name)}'s reading</h1><p class="hint" style="margin-bottom:16px">Updated ${fmtDate(new Date())}</p></div>${b || arHas() ? `<button class="btn soft" onclick="printReport()">🖨️ Reading report</button>` : ""}</div>${parentNext(name, b, tasks, done)}${soundsCard(name)}${weekCard(name)}${planCard(name)}
+  <div class="main"><div class="phead"><div><h1 style="margin-bottom:4px">${esc(name)}'s reading</h1><p class="hint" style="margin-bottom:16px">Updated ${fmtDate(new Date())}</p></div>${b || arHas() ? `<button class="btn soft" onclick="printReport()">🖨️ Reading report</button>` : ""}</div>${parentNext(name, b, tasks, done)}
+    ${b ? `<div class="card doing"><div class="grid2"><div><h2>${LANG === "ar" ? `كيف حال ${esc(name)} في القراءة` : `How ${esc(name)} is doing`}</h2><dl>${sum.map(([h, t]) => `<div><dt>${h}</dt><dd>${t}</dd></div>`).join("") || `<div><dd>${LANG === "ar" ? "يظهر الملخّص بعد قراءة بضع قصص." : "The summary appears after a few stories."}</dd></div>`}</dl></div>
+      <div><h2>How you can help at home</h2><ul class="list">${parentTips(name, b, an).map(x => `<li>${x}</li>`).join("")}</ul></div></div></div>` : ""}${soundsCard(name)}${weekCard(name)}${planCard(name)}
     ${!b ? `<div class="card"><h2>The reading test is still to come</h2><p class="hint" style="margin-top:6px">${esc(name)} hasn't taken the Nestory reading test yet. Once they have, you'll see their reading age, colour band and progress here.</p></div>` : `
     <div class="kpis"><div class="kpi"><small>Colour band</small><b><span class="sw" style="background:${bandColour(b)}"></span>${bandName(b)}</b><span>${esc(BANDS[b][3])} level</span></div>
-      <div class="kpi"><small>Reading age</small><b>${last ? ageWords(last.reading_age) : "—"}</b><span>${last ? "Tested " + fmtDate(last.created_at) : ""}</span></div>
+      <div class="kpi"><small>Reading age</small><b>${last ? ageWords(last.reading_age) : "—"}</b><span>${last ? (last.test ? "Tested " : LANG === "ar" ? "منذ " : "Since ") + fmtDate(last.created_at) : ""}</span></div>
       <div class="kpi"><small>Progress</small><b>${first && last && ts.length > 1 ? (last.reading_age - first.reading_age >= 0 ? "+" : "") + (last.reading_age - first.reading_age) + " months" : "—"}</b><span>${ts.length > 1 ? "Since the first test in " + new Date(first.created_at).toLocaleDateString(LOC(), { month: "long" }) : "Shown after the next test"}</span></div>
       <div class="kpi"><small>Stories this term</small><b>${termReads}</b><span>${reads.length} in total</span></div></div>
     <div class="card"><div class="lbl">Reading age over time</div>${chart(ts)}</div>
     <div class="grid2"><div class="card"><div class="lbl">What ${esc(name)} is learning now</div>${learning.length ? `<ul class="list">${learning.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="hint">Shown once ${esc(name)} has read a few stories.</p>`}
         <p class="hint" style="margin-top:10px">Grammar in this band: ${esc(BANDS[b][6])}</p></div>
-      <div class="card"><div class="lbl">Reading skills</div>${an && Object.keys(an.profile).length ? `<div class="bars">${Object.entries(an.profile).sort((a, b2) => SKILL_ORDER.indexOf(a[0]) - SKILL_ORDER.indexOf(b2[0])).map(([s, v]) => `<div class="b"><span>${SKILL_NAMES[s] || s}</span><div class="t"><i style="width:${v}%;background:${v >= 80 ? "#8FC9A8" : v >= 60 ? "#F1C27D" : "#E6A595"}"></i></div><span>${v}%</span></div>`).join("")}</div>` : `<p class="hint">Shown after a few stories.</p>`}</div></div>
-    <div class="grid2"><div class="card"><div class="lbl">How you can help at home</div><ul class="list">${[...(an ? an.next.map(n => `<b>${SKILL_NAMES[n.skill]}:</b> ${esc(n.parent)}`) : []), ...HOME_TIPS(b).map(esc)].slice(0, 4).map(x => `<li>${x}</li>`).join("")}</ul></div>
+      <div class="card"><div class="lbl">Reading skills</div>${an && Object.keys(an.profile).length ? `<div class="bars">${Object.entries(an.profile).sort((a, b2) => SKILL_ORDER.indexOf(a[0]) - SKILL_ORDER.indexOf(b2[0])).map(([s, v]) => `<div class="b"><span>${SKILL_NAMES[s] || s}</span><div class="t"><i style="width:${v}%;background:${barCol(v)}"></i></div><span>${v}%</span></div>`).join("")}</div>` : `<p class="hint">Shown after a few stories.</p>`}</div></div>
+    ${workCard(name)}
       ${famHome() ? "" : `<div class="card" id="tasks"><div class="lbl">Set by the teacher</div>${tasks.length ? tasks.map(({ it, g }) => { const t = it.kind === "grammar" ? (GQ_TOPICS.find(x => x.id === it.id) || {}).title : (TEXTS.find(x => x.id === it.id) || {}).title;
-          return t ? `<div class="task"><span><b>${esc(t)}</b><br><span class="hint">${it.kind === "grammar" ? "Grammar quiz" : "Story"}${g.due ? " · by " + fmtDate(g.due) : ""}</span></span>${done(it, g.created_at) ? `<span class="pos">Done</span>` : `<span class="mut">To do</span>`}</div>` : ""; }).join("") : `<p class="hint">Nothing set at the moment.</p>`}</div>`}</div>`}
+          return t ? `<div class="task"><span><b>${esc(t)}</b><br><span class="hint">${it.kind === "grammar" ? "Grammar quiz" : "Story"}${g.due ? " · by " + fmtDate(g.due) : ""}</span></span>${done(it, g.created_at) ? `<span class="pos">Done</span>` : `<span class="mut">To do</span>`}</div>` : ""; }).join("") : `<p class="hint">Nothing set at the moment.</p>`}</div>`}`}
     ${arabCard(name)}
     ${famHome() ? "" : `<p class="hint" style="text-align:center;margin-top:10px">Questions about ${esc(name)}'s reading? Please speak to their class teacher.</p>`}</div>`;
 }

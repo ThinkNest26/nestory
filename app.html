@@ -1862,9 +1862,9 @@ function svgReading(id){
 }
 function insightHTML(c){
   const an = c.an; if(!an.enough && !an.flags.length) return `<p class="hint">Appears after the first check or a few texts.</p>`;
-  const line = (ic, title, text) => `<div class="sn"><div style="font-size:20px">${ic}</div><div><b>${title}</b>${text ? `<br><span class="hint">${esc(text)}</span>` : ""}</div></div>`;
+  const line = (ic, title, text) => `<div class="sn">${ic ? `<div style="font-size:20px">${ic}</div>` : ""}<div>${title ? `<b>${title}</b>` : ""}${text ? `${title ? "<br>" : ""}<span class="hint">${esc(text)}</span>` : ""}</div></div>`;
   return (an.strengths.length ? line("", "Strengths: " + an.strengths.slice(0, 3).map(x => `${SKILL_NAMES[x.skill]} (${x.pct}%)`).join(", "), "") : "")
-    + an.next.map(n => line("", `${SKILL_NAMES[n.skill]} (${n.pct}%)`, n.teacher) + (SKILL_GUIDES[n.skill] ? `<button class="link" style="margin:-4px 0 6px 34px" onclick="S.guide='${n.skill}';render()">How to teach it (2-minute guide)</button>` : "")).join("")
+    + an.next.map(n => line("", `${SKILL_NAMES[n.skill]} (${n.pct}%)`, n.teacher) + (SKILL_GUIDES[n.skill] ? `<button class="link" style="margin:-4px 0 6px" onclick="S.guide='${n.skill}';render()">How to teach it (2-minute guide)</button>` : "")).join("")
     + an.flags.map(f => line(f.level === "good" ? "" : f.level === "high" ? "" : "", "", f.teacher)).join("");
 }
 function checksTable(c){
@@ -2252,18 +2252,27 @@ async function planReviewSave(){ const V = S.pv, R = V.review, P = S.plans.find(
 async function planSession(){ const V = S.pv, P = S.plans.find(x => x.id === V.id), el = $("#pvsess"), pl = JSON.parse(JSON.stringify(P.plan));
   pl.sessions = (pl.sessions || []).concat([{ d: locISO(Date.now()), note: el ? el.value.trim() : "" }]);
   const m = await planWrite(P.id, P.student_id, "active", pl); if(m){ V.msg = m; return render(); } toast("Session logged ✓"); render(); }
+/* grammar quizzes and writing for one child, so the profile shows all their work */
+function kidWorkCard(k){
+  const last = {}; (S.gram || []).filter(g => g.student_id === k.id && GQ_BY_ID[g.topic]).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).forEach(g => last[g.topic] = g);
+  const G = Object.values(last).sort((a, b) => a.score - b.score), low = G.filter(g => g.score < 60), avg = G.length ? avgOf(G.map(g => g.score)) : null, ready = S.wr && S.wrCls === S.cls.id;
+  const W = ready ? S.wr.filter(x => x.student_id === k.id && x.kind !== "answer" && x.kind !== "paper" && x.kind !== "ar") : [], M = W.filter(x => x.status === "marked" && x.score).sort((a, b) => String(b.marked_at || b.updated_at || "").localeCompare(String(a.marked_at || a.updated_at || ""))), wait = W.filter(x => x.status === "submitted").length;
+  return `<div class="card"><div class="lbl">Grammar and writing</div>
+    <p><b>Grammar quizzes:</b> ${G.length ? `${G.length} ${G.length === 1 ? "topic" : "topics"} · average ${avg}%` : "none yet"}</p>${low.length ? `<p class="hint" style="margin-top:3px">To teach again (below 60%): ${low.slice(0, 3).map(g => `${esc(GQ_BY_ID[g.topic].title)} (${g.score}%)`).join(", ")}</p>` : ""}
+    <p style="margin-top:12px"><b>Writing:</b> ${!ready ? "loading…" : M.length ? `last marked level ${M[0].score} · ${W_LEVELS[M[0].score][1]}` : "none marked yet"}${wait ? ` · ${wait} to mark` : ""}</p>${M.length ? `<p class="hint" style="margin-top:3px">${esc(M[0].title || "")}${M[0].comment ? `: “${esc(M[0].comment)}”` : ""}</p>` : ""}</div>`;
+}
 function kidModal(){
   const k = S.kids.find(x => x.id === S.kid); if(!k) return "";
   const cc = classChild(k), r = reader(k.id), t = lastTest(k.id), a = ageNow(r), mv = S.moves.filter(m => m.student_id === k.id).slice().reverse(), rd = S.reads.filter(x => x.student_id === k.id).slice().reverse(), pr = progressRate(k.id);
   return `<div class="modal" onclick="if(event.target===this){S.kid=null;render()}"><div class="box">
     <div class="row between" style="margin-bottom:14px"><h1>${esc(kFull(k))}</h1><div class="row"><button class="btn small" onclick="parentReport('${k.id}')">Parent report</button><button class="btn soft small" onclick="S.kid=null;render()">Close</button></div></div>
     ${(() => { const s0 = startOf(k.id), n0 = nowOf(k.id), gr = grewOf(k.id), g = gapNow(k.id); return `<div class="stats"><div class="stat"><small>Starting point${s0 ? " · " + fmtDate(s0.at) : ""}</small><b style="font-size:18px">${s0 ? raTag(s0) : "Not tested"}</b></div><div class="stat"><small>Now</small><b style="font-size:18px">${n0 ? raTag(n0) : "–"}</b></div><div class="stat"><small>Progress since start</small><b>${gr == null ? "–" : (gr > 0 ? "+" : "") + gr + "m"}</b></div><div class="stat"><small>Actual age</small><b>${fmtAge(a)}</b></div><div class="stat"><small>Gap now</small><b>${g == null ? "–" : (g >= 0 ? "+" : "") + g + "m"}</b></div><div class="stat"><small>Forecast for June</small>${fcHTML(k.id, true)}</div></div>`; })()}
+    <div class="card"><div class="lbl">Strengths and next steps</div>${insightHTML(cc)}</div>
     ${planCard(k)}
     <div class="grid2">${supCard(k)}${inBandHTML(k.id) || `<div class="card"><div class="lbl">Progress in band</div><p class="hint">Appears after the first reading test.</p></div>`}</div>
     <div class="grid2"><div class="card"><div class="lbl">Reading age and band over time</div>${svgReading(k.id)}</div>
       <div class="card"><div class="lbl">Reading skills</div>${skillBars(cc.an.profile)}<p class="hint" style="margin-top:6px">From the reading test, band checks and the questions in their texts.</p></div></div>
-    <div class="grid2"><div class="card"><div class="lbl">Strengths and next steps</div>${insightHTML(cc)}</div>
-      <div class="card" style="overflow-x:auto"><div class="lbl">Checks this year</div>${checksTable(cc)}</div></div>
+    <div class="grid2">${kidWorkCard(k)}<div class="card" style="overflow-x:auto"><div class="lbl">Checks this year</div>${checksTable(cc)}</div></div>
     ${supUsedCard(k.id)}
     ${sndKidCard(k)}
     <div class="grid2">${homeCard(k)}${rrCard(k)}</div>
