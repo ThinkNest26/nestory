@@ -21,6 +21,7 @@
 <script src="papers.js"></script>
 <script src="objectives.js"></script>
 <script src="family-kids.js?v=1"></script>
+<script src="keep.js?v=1"></script>
 <script src="voice.js?v=1"></script>
 <script src="buddies.js?v=1"></script>
 <script src="quest-card.js?v=2"></script>
@@ -178,6 +179,7 @@
   .wg-n{background:#FFF4DE}.wg-adj{background:#F3E5F7}.wg-v{background:#E2F1E8}.wg-ph{background:#E6F2FC}
 .nextstep{display:flex;gap:12px;align-items:center;background:#FFF6D6;border:1px solid #F5DB8B;border-left:6px solid #FBB800;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#0A1F4D}.nextstep .nsx{flex:1;min-width:0}.nextstep small{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7A5A00}.nextstep b{font-size:19px;line-height:1.35}.nextstep .nshide{background:none;border:0;font-size:20px;line-height:1;color:#5A6679;cursor:pointer;min-width:44px;min-height:44px}.nextstep .nshide:focus-visible{outline:3px solid #1670B5;border-radius:8px}@media(max-width:560px){.nextstep{flex-wrap:wrap}.nextstep .nsx{flex-basis:calc(100% - 60px)}}
 .nscard{display:flex;flex-direction:column;align-items:center;gap:4px;background:#FFE9B8;border-radius:26px;padding:20px 16px;margin:0 0 16px;text-decoration:none;color:var(--navy,#0B2A5B);text-align:center}.nscard span{display:flex;gap:10px;margin-bottom:6px}.nscard i{font-style:normal;font-weight:900;font-size:40px;line-height:1;color:#fff;width:64px;height:68px;border-radius:18px;display:grid;place-items:center;padding-bottom:8px}.nscard b{font-size:28px;font-weight:900}.nscard small{font-size:16px;font-weight:800}.nscard:active{transform:scale(.98)}.nscard:focus-visible{outline:4px solid #0B2A5B;outline-offset:3px}
+.keepmsg{background:#E6F2FC;border-left:5px solid #FBB800;border-radius:12px;padding:10px 14px;margin:12px 0;font-weight:800;color:#0B2A5B;text-align:left}
 </style>
 </head>
 <body>
@@ -304,9 +306,9 @@ async function start(){
     if(!session){ const r = await db.auth.signInAnonymously(); if(r.error) throw r.error; }
     const k = new URLSearchParams(location.hash.slice(1)).get("k");
     if(k){ history.replaceState(null, "", location.pathname); return codeLogin(k); }
-    const { data } = await db.rpc("me_student");
+    const { data, error: off } = await db.rpc("me_student"); if(off) throw off;
     if(data){ let L = ""; try{ L = localStorage.getItem("ns_lang") || ""; }catch(e){} if(L === "ar"){ location.replace("arabic.html"); return; }
-      me = data; await loadMe(); return go("home"); }
+      me = data; await loadMe(); return carryOn(); }
     go("code");
   }catch(e){ $("#app").innerHTML = `<div class="body center"><h2 class="big">Oops!</h2><p class="sub">Nestory can't connect right now. Please ask your teacher.</p></div>`; }
 }
@@ -314,27 +316,38 @@ async function start(){
 async function codeLogin(code){
   code = String(code || "").trim(); if(!code){ const m = $(".msg"); if(m) m.textContent = "Type the code from your card first."; const i = $("#cc"); if(i) i.focus(); return; }
   const { data, error } = await db.rpc("ns_code_login", { p_code: code });
-  if(!error && data && data.ok){ const r = await db.rpc("me_student"); me = r.data; await loadMe(); go("home"); return; }
+  if(!error && data && data.ok){ try{ const r = await db.rpc("me_student"); me = r.data; await loadMe(); carryOn(); return; }catch(e){ go("code"); $("#cc").value = code.toUpperCase(); $(".msg").textContent = "Nestory can't connect right now. Please try again in a minute."; return; } }
   go("code"); $("#cc").value = code.toUpperCase();
   const why = (data && data.reason) || "";
   $(".msg").textContent = why === "locked" ? "Too many tries. Please ask your teacher for help." : why === "busy" ? "Please wait a minute and try again." : "I can't find that code. Check your card or ask your teacher.";
 }
 window.addEventListener("hashchange", () => { const k = new URLSearchParams(location.hash.slice(1)).get("k"); if(k){ history.replaceState(null, "", location.pathname); codeLogin(k); } });
-let myGroups = [];
+let myGroups = [], KEPT_FOR = null;
+/* how many of each kind of work the child has on the server: tells us if something sent before really arrived */
+const rowsOf = async (t, c) => { const q = await db.from(t).select(c).eq("student_id", me.student_id).order("created_at"); return q.error ? null : q.data || []; };
+const COUNTS = { test: async () => { const L = await rowsOf("ns_tests", "kind, created_at"); return L && L.length; },
+  read: async j => { const L = await rowsOf("ns_reads", "text_id, created_at"); return L && L.filter(x => x.text_id === j.args.p_text).length; },
+  grammar: async j => { const L = await rowsOf("ns_grammar", "topic, created_at"); return L && L.filter(x => x.topic === j.args.p_topic).length; },
+  paper: async j => { const q = await db.rpc("ns_paper_mine"); return q.error || !Array.isArray(q.data) ? null : q.data.filter(x => x.paper === j.args.p_paper).length; } };
+const HELD_MSG = "📶 No internet right now. Your answers are safe on this device and will be sent when the internet is back.";
+const sendWork = (kind, fn, args, had) => Keep.send(db, "en", me.student_id, { kind, fn, args, had }, COUNTS, () => toast("Saving… please wait"));
+async function sendWaiting(){ const n = await Keep.flush(db, "en", me.student_id, COUNTS); if(n) setTimeout(() => toast("Your work from before has been sent ✓"), 600); return n; }
+window.addEventListener("online", async () => { if(me && await sendWaiting()){ await loadMe(); if(screen === "home") draw(); } });
 async function loadMe(){
-  await famCheck();
+  await famCheck(); if(KEPT_FOR !== me.student_id){ ns = null; reads = []; myTests = []; gRes = []; myPapers = []; } await sendWaiting();
   const [a, b, c, w, gr, gs] = await Promise.all([db.rpc("ns_me"), db.from("ns_reads").select("text_id, band, score, comp, grammar, seconds, answers, created_at").eq("student_id", me.student_id).order("created_at"),
     db.from("ns_tests").select("kind, band, reading_age, skills, created_at").eq("student_id", me.student_id).order("created_at"), db.rpc("ns_my_window"), db.from("ns_grammar").select("topic, score, correct, total, created_at").eq("student_id", me.student_id).order("created_at"),
     db.from("ns_grammar_set").select("topic, set_at").eq("class_id", me.class_id)]);
-  gRes = (gr && gr.data) || []; gSet = ((gs && gs.data) || []).filter(x => GQ_BY_ID[x.topic]);
+  if(a.error && !ns) throw new Error("offline"); KEPT_FOR = me.student_id;
+  if(gr && !gr.error) gRes = gr.data || []; gSet = ((gs && gs.data) || []).filter(x => GQ_BY_ID[x.topic]);
   try{ const g = await db.rpc("ns_my_groups"); myGroups = !g.error && Array.isArray(g.data) ? g.data : []; }catch(e){ myGroups = []; }
   try{ const rq = await db.rpc("ns_my_rr"); RRQ = !rq.error && rq.data ? rq.data : { requested: false }; }catch(e){ RRQ = { requested: false }; }
   try{ const pp = await db.rpc("ns_my_plan"); PLAN = !pp.error && pp.data && typeof pp.data === "object" ? pp.data : null; }catch(e){ PLAN = null; }
   try{ const sp = await db.rpc("ns_my_support"); SUP = !sp.error && sp.data && typeof sp.data === "object" ? sp.data : {}; }catch(e){ SUP = {}; }
   const fy = yearOf(me && me.grade); SND = []; if(fy !== null && fy <= 0) try{ const sn = await db.rpc("ns_my_sounds"); SND = !sn.error && Array.isArray(sn.data) ? sn.data : []; }catch(e){}
-  await loadMyWriting(); await loadMyPapers(); ns = a.data || { band: 0, retest: true }; reads = b.data || []; myTests = c.data || []; testsTaken = myTests.filter(t => t.kind === "test").length; myWin = w && !w.error ? w.data || null : null;
+  await loadMyWriting(); await loadMyPapers(); if(!a.error) ns = a.data || { band: 0, retest: true }; if(!b.error) reads = b.data || []; if(!c.error) myTests = c.data || []; testsTaken = myTests.filter(t => t.kind === "test").length; myWin = w && !w.error ? w.data || null : null;
 }
-async function bye(){ if(!confirm("Leave Nestory?")) return; await db.rpc("student_logout"); me = null; ns = null; go("code"); }
+async function bye(){ if(!confirm("Leave Nestory?")) return; Keep.drop("en", me.student_id); await db.rpc("student_logout"); me = null; ns = null; go("code"); }
 
 /* ---------- screens ---------- */
 const SCREENS = {
@@ -345,7 +358,17 @@ const SCREENS = {
     <button class="btn" id="go" style="margin-top:14px" onclick="codeLogin($('#cc').value)">Let's go ➜</button><p class="msg" role="alert" aria-live="polite"></p></div></div>`,
   rr: rrView, home: homeView, papers: papersView, paper: paperView, workshop: workshopView, write: writeView, mywriting: myWritingView, wpiece: pieceView, grammar: grammarView, gintro: gIntroView, gquiz: gQuizView, gresult: gResultView, intro: introView, assess: assessView, early: earlyView, test: testView, read: readView, check: checkView, result: resultView
 };
-function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)() + myrView(); famWords($("#app")); afterDraw(); }
+/* the test or check in progress is kept after every answer */
+const IN_TEST = { test: () => T && { T }, early: () => E && { E, T: E.fromMain ? T : null }, assess: () => A && A.step !== "intro" && { A }, check: () => CK && { CK } };
+function keepPlace(){ if(!me || screen === "load" || screen === "code") return; const o = IN_TEST[screen] && IN_TEST[screen](); if(o) Keep.hold("en", me.student_id, Object.assign({ screen, band: ns.band }, o)); else Keep.drop("en", me.student_id); }
+/* after a refresh: go back to the same question, if that test is still waiting to be done */
+function carryOn(){ const o = Keep.held("en", me.student_id), win = o && ((o.A && o.A.win) || (o.E && o.E.win));
+  const still = o && o.band === ns.band && (o.screen === "test" ? ns.retest || !ns.band || ageWin() : o.screen === "early" ? (o.E.check ? ns.ready_check : ns.retest || !ns.band || ageWin()) : o.screen === "assess" ? myWin && win && myWin.id === win.id : ns.ready_check);
+  if(!still || heldTest()) return go("home");
+  if(o.T) T = o.T; if(o.E) E = o.E; if(o.A) A = o.A; if(o.CK) CK = o.CK; go(o.screen); toast("Welcome back! Carry on from where you stopped."); }
+const heldTest = () => !!(me && Keep.waiting("en", me.student_id, ["test"]));
+async function tryNow(){ toast("Sending…"); const n = await sendWaiting(); if(n){ await loadMe(); return go("home"); } toast("Still no internet. Your answers are safe. Try again later."); }
+function draw(){ keepPlace(); $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)() + myrView(); famWords($("#app")); afterDraw(); }
 
 function bandPath(b){ return `<div class="path" aria-label="My reading journey">${BANDS.slice(1).map(x => `<span class="${x[0] === b ? "on" : x[0] < b ? "done" : ""}" style="background:${x[2]}" title="${x[1]}"></span>`).join("")}</div>`; }
 /* next-step guide: one short message at the top, hidden for today with ✕ (comes back when the message changes) */
@@ -353,7 +376,7 @@ function nsHidden(who, id){ try{ return localStorage.getItem("ns-next-" + who) =
 function nsHide(who, id){ try{ localStorage.setItem("ns-next-" + who, new Date().toDateString() + "|" + id); }catch(e){} const el = document.getElementById("nextstep"); if(el) el.remove(); }
 function nsScroll(sel){ const el = document.querySelector(sel); if(el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }
 function kidNext(b){
-  if(!b || ns.retest || ageWin()) return "";
+  if(!b || ns.retest || ageWin() || heldTest()) return "";
   const L = [];
   if(myWin && myWin.kind === "band") L.push(["check", "It's reading check time! Read a new text and answer the questions.", "Start", "startAssess()"]);
   if(ns.ready_check) L.push(["band" + b, `You're ready for a band check! Do well and you move up.`, "Start", "startCheck()"]);
@@ -375,9 +398,10 @@ function homeView(){
   const b = ns.band, needTest = ns.retest || !b, here = TEXTS.filter(t => t.band === b), doneIds = reads.filter(r => r.band === b).map(r => r.text_id);
   return `<div class="head"><img src="bird.png" alt=""><div><div class="hi">Hello,</div><h1>${esc(me.first_name)}'s reading nest</h1></div><button class="back" onclick="bye()">👋 Bye</button></div><div class="body"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 10px"><div class="lang" role="group" aria-label="Language"><b aria-current="true">English</b><a href="arabic.html" lang="ar" dir="rtl" onclick="setLang('ar')">الْعَرَبِيَّةُ</a></div><button class="mic" style="margin:0" onclick="myReading(true)">Aa My reading</button></div>
     ${soundsCard()}
+    ${heldTest() ? `<div class="card center" style="background:#E6F2FC"><div style="font-size:54px">📶</div><h2 class="big">Your answers are safe</h2><p class="sub">You finished your reading test, but there was no internet. It's kept on this device and will be sent when the internet is back. You don't need to do it again.</p><button class="btn green" onclick="tryNow()">Send it now ➜</button></div>` : ""}
     ${kidNext(b)}
-    ${myWin && myWin.kind === "band" && b ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:54px">📝</div><h2 class="big">It's reading check time!</h2><p class="sub">${esc(myWin.title || "Your reading check")} is open. Read a new text and answer the questions.</p><button class="btn green" onclick="startAssess()">Start my reading check ➜</button></div>` : ""}
-    ${(needTest || ageWin()) ? `<div class="card center"><div style="font-size:54px">🗺️</div><h2 class="big">${ageWin() ? esc(ageWin().title || "Reading quest time!") : b ? "Time for a new reading quest!" : "Your reading quest"}</h2><p class="sub">Read some sentences and short stories. Nestory will find the books that are just right for you. Take your time; there's no rush.</p><button class="btn green" onclick="EX={a:null,b:null};go('intro')">Start my reading quest ➜</button></div>` : ""}
+    ${myWin && myWin.kind === "band" && b && !heldTest() ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:54px">📝</div><h2 class="big">It's reading check time!</h2><p class="sub">${esc(myWin.title || "Your reading check")} is open. Read a new text and answer the questions.</p><button class="btn green" onclick="startAssess()">Start my reading check ➜</button></div>` : ""}
+    ${(needTest || ageWin()) && !heldTest() ? `<div class="card center"><div style="font-size:54px">🗺️</div><h2 class="big">${ageWin() ? esc(ageWin().title || "Reading quest time!") : b ? "Time for a new reading quest!" : "Your reading quest"}</h2><p class="sub">Read some sentences and short stories. Nestory will find the books that are just right for you. Take your time; there's no rush.</p><button class="btn green" onclick="EX={a:null,b:null};go('intro')">Start my reading quest ➜</button></div>` : ""}
     ${b ? `<div class="card"><div class="bandcard"><div class="dot" style="background:${bandColour(b)}"></div><div><small>I'm ${aBand(b)}</small><b>${bandName(b)} reader</b><small>${reads.length} ${reads.length === 1 ? "reading" : "readings"} done</small></div></div>${bandPath(b)}${(() => { const n = TEXTS.filter(t => t.band === b).length, d = new Set(reads.filter(r => r.band === b).map(r => r.text_id)).size; return n ? `<div class="bandprog"><small>${d} of ${n} ${bandName(b)} readings</small><div class="prog"><i style="width:${Math.round(d / n * 100)}%"></i></div></div>` : ""; })()}${stepsHTML(b)}</div>${workingOnHTML()}${RRQ.requested ? `<div class="card center" style="background:#FFF4DE"><div style="font-size:48px">🎤</div><h2 class="big">Read aloud for your⁠ teacher</h2><p class="sub">Your⁠ teacher would like to hear you read. It only takes a few minutes.</p><button class="btn green" onclick="rrStart()">Let's read ➜</button></div>` : ""}` : ""}
     ${b && !needTest ? teacherTasksCard() : ""}
     ${b && !needTest ? journeyCard() : ""}
@@ -448,22 +472,15 @@ function oneTap(names){ names.forEach(n => { const f = window[n]; if(typeof f !=
   window[n] = function(){ const gap = window.__tapGap ?? TAP_GAP; if(tapBusy || Date.now() - tapAt < gap) return; tapAt = Date.now(); let r; r = f.apply(this, arguments);
     if(r && r.then){ tapBusy = true; const free = () => { tapBusy = false; tapAt = Date.now(); }; r.then(free, free); } return r; }; }); }
 const waitMs = n => new Promise(r => setTimeout(r, n));
-/* sends a result up to 3 times. Before sending again it looks whether the first one arrived, so nothing is saved twice */
-async function sendSafe(send, arrived){
-  for(let k = 0; k < 3; k++){ let r = null; try{ r = await send(); }catch(e){}
-    if(r && !r.error && r.data && r.data.ok) return r.data;
-    if(k === 2) break; if(!k) toast("Saving… please wait"); await waitMs(window.__tapGap != null ? 20 : k ? 3500 : 1200);
-    try{ const a = await arrived(); if(a) return a; }catch(e){} }
-  return null; }
-const sendRead = (id, p) => { const had = reads.filter(x => x.text_id === id).length; return sendSafe(() => db.rpc("ns_save_read", p), async () => { const q = await db.from("ns_reads").select("text_id, created_at").eq("student_id", me.student_id).order("created_at");
-  return !q.error && (q.data || []).filter(x => x.text_id === id).length > had ? { ok: true } : null; }); };
-const sendCheck = (score, answers) => { const b0 = ns.band; return sendSafe(() => db.rpc("ns_save_check", { p_score: score, p_answers: answers }), async () => { const q = await db.rpc("ns_me");
-  return q.error || !q.data ? null : q.data.band > b0 ? { ok: true, up: true } : !q.data.ready_check ? { ok: true, up: false } : null; }); };
+/* sends a result up to 3 times, looking first whether an earlier try arrived; if there is no internet it is kept and sent later (keep.js) */
+const sendRead = p => sendWork("read", "ns_save_read", p, reads.filter(x => !x.local && x.text_id === p.p_text).length);
+const sendCheck = async (score, answers) => { const b0 = ns.band, r = await Keep.send(db, "en", me.student_id, { kind: "check", fn: "ns_save_check", args: { p_score: score, p_answers: answers }, had: 0, noqueue: true }, { check: async () => { const q = await db.rpc("ns_me"); return q.error || !q.data ? 0 : q.data.band > b0 || !q.data.ready_check ? 1 : 0; } }, () => toast("Saving… please wait"));
+  if(!r.ok) return null; if(!r.data.again) return r.data; const q = await db.rpc("ns_me"); return { ok: true, up: !!(q.data && q.data.band > b0) }; };
 async function checkSaved(d, score){ await loadMe(); if(d){ R = { kind: "check", up: d.up, score }; return go("result"); }
   toast("I couldn't save your band check. Please try it again."); go("home"); }
 async function saveResult(band, ra, score, skills, answers, form, win){
-  if(win) return db.rpc("ns_save_window", { p_window: win.id, p_band: band, p_reading_age: ra, p_score: score, p_skills: skills, p_answers: answers, p_form: form });
-  return db.rpc("ns_save_test", { p_band: band, p_reading_age: ra, p_score: score, p_skills: skills, p_answers: answers, p_form: form });
+  if(win) return sendWork("test", "ns_save_window", { p_window: win.id, p_band: band, p_reading_age: ra, p_score: score, p_skills: skills, p_answers: answers, p_form: form }, myTests.length);
+  return sendWork("test", "ns_save_test", { p_band: band, p_reading_age: ra, p_score: score, p_skills: skills, p_answers: answers, p_form: form }, myTests.length);
 }
 let A = null;
 function assessText(band, idx){
@@ -509,8 +526,8 @@ async function pickA(n){
   const skills = Object.fromEntries(Object.entries(sk).map(([k, v]) => [k, Math.round(v[0] / v[1] * 100)]));
   const score = Math.round(A.answers.filter(a => a.ok).length / A.answers.length * 100);
   go("load");
-  const { data, error } = await saveResult(ns.band, null, score, skills, A.answers, t.id, A.win);
-  if(error || !data || !data.ok){ toast("I couldn't save that. Ask your⁠ teacher."); return go("home"); }
+  const S = await saveResult(ns.band, null, score, skills, A.answers, t.id, A.win);
+  if(!S.ok){ go("home"); return toast(S.queued ? HELD_MSG : "I couldn't save that. Ask your⁠ teacher."); }
   await loadMe(); R = { kind: "assess" }; go("result");
 }
 function nextStepCard(){
@@ -576,8 +593,8 @@ async function finishEarly(){
   const skills = { early: Math.round(E.answers.filter(a => a.ok).length / E.answers.length * 100) };
   if(E.fromMain && T && T.skills.sentences) skills.sentences = Math.round(T.skills.sentences[0] / T.skills.sentences[1] * 100);
   go("load");
-  const { data, error } = await saveResult(band, ra, score, skills, all, "E", E.win);
-  if(error || !data || !data.ok){ toast("I couldn't save that. Ask your⁠ teacher."); return go("home"); }
+  const S = await saveResult(band, ra, score, skills, all, "E", E.win);
+  if(!S.ok){ go("home"); return toast(S.queued ? HELD_MSG : "I couldn't save that. Ask your⁠ teacher."); }
   await loadMe(); R = { kind: "test", band, early: true }; go("result");
 }
 async function finishEarlyCheck(){
@@ -632,8 +649,9 @@ async function finishTest(){
   const ra = Math.round(B[4] + (B[5] - B[4]) * frac);
   const right = T.answers.filter(a => a.ok).length, score = Math.round(right / T.answers.length * 100);
   const skills = Object.fromEntries(Object.entries(T.skills).map(([k, v]) => [k, Math.round(v[0] / v[1] * 100)]));
-  const { data, error } = await saveResult(band, ra, score, skills, T.answers, T.pre ? "E" + (T.form || "A") : (T.form || "A"), ageWin());
-  if(error || !data || !data.ok){ toast("I couldn't save that. Ask your⁠ teacher."); return go("home"); }
+  go("load");
+  const S = await saveResult(band, ra, score, skills, T.answers, T.pre ? "E" + (T.form || "A") : (T.form || "A"), ageWin());
+  if(!S.ok){ go("home"); return toast(S.queued ? HELD_MSG : "I couldn't save that. Ask your⁠ teacher."); }
   await loadMe(); R = { kind: "test", band, early: T.bandA < 5 }; go("result");
 }
 function testView(){
@@ -782,9 +800,9 @@ async function nextG(){
   RD.comp += RD.dRight || 0;
   const comp = Math.round(RD.comp / nq * 100), gram = Math.round(RD.gram / ng * 100), score = Math.round((RD.comp + RD.gram) / (nq + ng) * 100);
   go("load");
-  const data = await sendRead(t.id, { p_text: t.id, p_comp: comp, p_grammar: gram, p_score: score, p_answers: RD.answers, p_seconds: Math.round((Date.now() - RD.start) / 1000) });
-  if(!data) toast("I couldn't save that. Try again later.");
-  await loadMe(); R = { kind: "read", comp, gram, score, ready: data && data.ready_check }; go("result");
+  const S = await sendRead({ p_text: t.id, p_band: t.band, p_comp: comp, p_grammar: gram, p_score: score, p_answers: RD.answers, p_seconds: Math.round((Date.now() - RD.start) / 1000) });
+  await loadMe(); if(S.queued) reads.push({ text_id: t.id, band: t.band, score, comp, grammar: gram, answers: RD.answers, created_at: new Date().toISOString(), local: true });
+  R = { kind: "read", comp, gram, score, held: !S.ok, queued: S.queued, ready: S.ok && ns.ready_check }; go("result");
 }
 
 /* ---------- grammar quizzes (National Curriculum, separate from reading) ---------- */
@@ -834,13 +852,13 @@ async function gNext(){
   GQ.picked = null; GQ.i++;
   if(GQ.i < GQ.items.length) return go("gquiz");
   GQ.score = Math.round(GQ.right / GQ.items.length * 100); go("gresult");
-  const { error } = await db.rpc("ns_save_grammar", { p_topic: GQ.t.id, p_correct: GQ.right, p_total: GQ.items.length, p_answers: GQ.answers });
-  GQ.saved = !error; if(!error) gRes.push({ topic: GQ.t.id, score: GQ.score, correct: GQ.right, total: GQ.items.length, created_at: new Date().toISOString() });
+  const Q = GQ, S = await sendWork("grammar", "ns_save_grammar", { p_topic: Q.t.id, p_correct: Q.right, p_total: Q.items.length, p_answers: Q.answers }, gRes.filter(x => x.topic === Q.t.id).length);
+  Q.saved = S.ok; Q.queued = S.queued; if(!S.ok && screen === "gresult" && GQ === Q) draw(); if(S.ok) gRes.push({ topic: Q.t.id, score: Q.score, correct: Q.right, total: Q.items.length, created_at: new Date().toISOString() });
 }
 function gResultView(){
   const sc = GQ.score, wrong = GQ.answers.filter(a => !a.ok), msg = sc >= 80 ? "Brilliant! You've got this." : sc >= 60 ? "Good work. A little more practice and you'll have it." : "Keep practising. Read the Remember card again and have another go.";
   return head("Quiz finished!", esc(GQ.t.title), "grammar") + `<div class="body"><div class="card center"><div style="font-size:54px">${sc >= 80 ? "🌟" : sc >= 60 ? "👍" : "💪"}</div>
-    <h2 class="big">${GQ.right} out of ${GQ.items.length}</h2><p class="sub">${msg}</p>
+    <h2 class="big">${GQ.right} out of ${GQ.items.length}</h2><p class="sub">${msg}</p>${GQ.saved === false ? `<p class="sub keepmsg" role="status">${GQ.queued ? HELD_MSG : "I couldn't save that. Please tell your⁠ teacher."}</p>` : ""}
     <div style="display:grid;gap:10px;margin-top:14px"><button class="btn green" onclick="gStart('${GQ.t.id}')">Try again ➜</button><button class="btn" onclick="go('grammar')">More grammar quizzes</button><button class="btn" style="background:#fff;border:2px solid var(--line)" onclick="go('home')">Back home</button></div></div>
     ${wrong.length ? `<div class="card"><div class="lbl">Look again at these</div>${wrong.map(a => { const it = GQ.items.find(x => x.q === a.q); return `<p style="margin:10px 0"><b>${esc(a.q)}</b><br><span style="color:#9A4022">You chose: ${esc(a.chose)}</span><br><span style="color:var(--gink)">Answer: ${esc(it ? it.opts[0] : "")}</span></p>`; }).join("")}</div>` : ""}</div>`;
 }
@@ -885,7 +903,7 @@ function resultView(){
       <h2 class="big">${R.up ? `Welcome to ${bandName(ns.band)} band!` : "Keep reading, you're getting closer!"}</h2><p class="sub">${R.up ? "You have new books on your bookshelf." : "Read a few more books and you can try again."}</p>${bandPath(ns.band)}
       <button class="btn green" style="margin-top:18px" onclick="go('home')">${R.up ? "Start my new reading journey ➜" : "Back to my reading journey ➜"}</button></div></div>`; }
   const msg = R.score >= 80 ? "Brilliant reading!" : R.score >= 50 ? "Good reading!" : "You kept going. Well done!";
-  return head("Book finished!", esc(RD.t.title)) + `<div class="body"><div class="card center"><div class="confetti">📗</div><h2 class="big">${msg}</h2>
+  return head("Book finished!", esc(RD.t.title)) + `<div class="body"><div class="card center"><div class="confetti">📗</div><h2 class="big">${msg}</h2>${R.held ? `<p class="sub keepmsg" role="status">${R.queued ? HELD_MSG : "I couldn't save that. Please tell your⁠ teacher."}</p>` : ""}
     <div class="row" style="justify-content:center;gap:26px;margin:14px 0"><div><div class="score">${R.comp}%</div><p class="sub">Understanding</p></div><div><div class="score">${R.gram}%</div><p class="sub">Grammar</p></div></div>
     ${(() => { const wt = writeTaskFor(RD.t); return `<div class="card wlike"><div style="font-size:38px">${GENRES[wt.genre].icon}</div><div style="flex:1;text-align:left"><b>Write like a writer!</b><p class="sub" style="text-align:left;margin:2px 0 0">${esc(wt.prompt)}</p></div><button class="btn" onclick="openWrite(writeTaskFor(RD.t))">✍️ Write</button></div>`; })()}
     ${R.ready ? `<div class="card" style="background:var(--green);margin:14px 0 10px"><p style="font-weight:900;color:var(--gink);margin-bottom:10px">🌟 You're ready for a band check! If you do well, you'll move up a band.</p>
@@ -895,7 +913,7 @@ function resultView(){
 }
 /* ---------- 📄 Reading papers: practice or timed test ---------- */
 let myPapers = [], PP = null, PPT = null, PY = null;
-async function loadMyPapers(){ const { data, error } = await db.rpc("ns_paper_mine"); myPapers = !error && Array.isArray(data) ? data : []; }
+async function loadMyPapers(){ const { data, error } = await db.rpc("ns_paper_mine"); if(!error) myPapers = Array.isArray(data) ? data : []; }
 function papersCard(){ return `<div class="card wcard" style="background:#EEF4FC"><div style="font-size:46px">📄</div><div style="flex:1"><h2>Reading papers</h2><p class="sub" style="text-align:left;margin:2px 0 0">Longer texts and test-style questions. Practise, or try it timed!</p></div><button class="btn" onclick="PY=null;go('papers')">Open ➜</button></div>`; }
 function papersView(){
   const my = myWYear(), y = PY ?? my, list = PAPERS.filter(p => p.year === y), best = id => { const r = myPapers.filter(x => x.paper === id); return r.length ? r.reduce((a, b) => (b.score / b.max_auto > a.score / a.max_auto ? b : a)) : null; };
@@ -958,19 +976,19 @@ async function finishPaper(){
   for(const [ti, t] of p.texts.entries()) for(const [qi, q] of t.qs.entries()){
     const key = ti + "-" + qi, a = PP.ans[key];
     if(q.t === "write"){ maxW += q.m; const v = String(a || "").trim();
-      if(v){ sent++; await db.rpc("ns_w_save", { p_kind: "paper", p_ref: `${p.id}#${key}`, p_band: WU_BAND[p.year], p_title: `${p.title} · ${t.title}`, p_prompt: `${q.q} (${q.m} ${q.m === 1 ? "mark" : "marks"})`, p_plan: [], p_body: v, p_checklist: [], p_submit: true }); }
+      if(v){ sent++; await sendWork("wpaper", "ns_w_save", { p_kind: "paper", p_ref: `${p.id}#${key}`, p_band: WU_BAND[p.year], p_title: `${p.title} · ${t.title}`, p_prompt: `${q.q} (${q.m} ${q.m === 1 ? "mark" : "marks"})`, p_plan: [], p_body: v, p_checklist: [], p_submit: true }); }
       answers.push({ k: key, t: "write", answered: !!v }); continue; }
     const m = ppMark(q, a, key); score += m; maxAuto += q.m; answers.push({ k: key, t: q.t, m, max: q.m });
   }
   PP.res = { score, maxAuto, maxW, sent, secs: Math.round((Date.now() - PP.start) / 1000) };
-  const { error } = await db.rpc("ns_paper_save", { p_paper: p.id, p_mode: PP.mode, p_score: score, p_max_auto: maxAuto, p_max_total: maxAuto + maxW, p_written: sent, p_seconds: PP.res.secs, p_answers: answers });
-  if(error) toast("I couldn't save your score. Ask your⁠ teacher.");
+  const S = await sendWork("paper", "ns_paper_save", { p_paper: p.id, p_mode: PP.mode, p_score: score, p_max_auto: maxAuto, p_max_total: maxAuto + maxW, p_written: sent, p_seconds: PP.res.secs, p_answers: answers }, myPapers.filter(x => x.paper === p.id).length);
+  PP.res.held = !S.ok; PP.res.queued = S.queued;
   await loadMyPapers(); await loadMyWriting(); PP.ti = 0; go("paper");
 }
 function paperResultView(){
   const R = PP.res, pct = R.maxAuto ? Math.round(R.score / R.maxAuto * 100) : 0;
-  return head("Paper finished!", esc(PP.p.title)) + `<div class="body"><div class="card center"><div class="confetti">${pct >= 80 ? "🏆" : pct >= 50 ? "🌟" : "💪"}</div><h2 class="big">${R.score} out of ${R.maxAuto}</h2><p class="sub">for the questions marked straight away</p>
-    ${R.maxW ? `<p class="sub">📮 ${R.sent} written ${R.sent === 1 ? "answer" : "answers"} sent to your⁠ teacher. Written questions are worth ${R.maxW} more marks.</p>` : ""}${PP.mode === "test" ? `<p class="sub">⏱️ Time taken: ${ppFmt(R.secs)}</p>` : ""}
+  return head("Paper finished!", esc(PP.p.title)) + `<div class="body"><div class="card center"><div class="confetti">${pct >= 80 ? "🏆" : pct >= 50 ? "🌟" : "💪"}</div><h2 class="big">${R.score} out of ${R.maxAuto}</h2><p class="sub">for the questions marked straight away</p>${R.held ? `<p class="sub keepmsg" role="status">${R.queued ? HELD_MSG : "I couldn't save that. Please tell your⁠ teacher."}</p>` : ""}
+    ${R.maxW ? `<p class="sub">📮 ${R.sent} written ${R.sent === 1 ? "answer" : "answers"} ${R.held ? "for" : "sent to"} your⁠ teacher. Written questions are worth ${R.maxW} more marks.</p>` : ""}${PP.mode === "test" ? `<p class="sub">⏱️ Time taken: ${ppFmt(R.secs)}</p>` : ""}
     <div class="row" style="gap:10px;justify-content:center;margin-top:10px"><button class="btn ghost" onclick="PP.review=!PP.review;draw()">${PP.review ? "Hide" : "👀 See"} my answers</button><button class="btn green" onclick="PP=null;go('papers')">Back to papers</button></div></div>
     ${PP.review ? PP.p.texts.map((t, ti) => `<div class="card"><h2>${esc(t.title)}</h2>${t.qs.map((q, qi) => ppQ(ti, qi)).join("")}</div>`).join("") : ""}</div>`;
 }

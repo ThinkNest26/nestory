@@ -20,6 +20,7 @@
 <script src="arabic-kg.js?v=2"></script>
 <script src="arabic-stretch.js"></script>
 <script src="family-kids.js?v=1"></script>
+<script src="keep.js?v=1"></script>
 <script src="buddies-ar.js?v=1"></script>
 <style>
   :root{--navy:#0B2A5B;--sun:#FBB800;--ink:#0A1F4D;--blue2:#1670B5;--sky:#E6F2FC;--line:#D6E7F5;--muted:#5A6679;--good:#2D6248;--goodbg:#E2F1E8;--bad:#9A4022;--badbg:#FBE6DE}
@@ -185,23 +186,43 @@ async function start(){
   try{
     const { data: { session } } = await db.auth.getSession();
     if(!session){ const r = await db.auth.signInAnonymously(); if(r.error) throw r.error; }
-    const { data } = await db.rpc("me_student");
-    if(data){ me = data; await loadMe(); return go("home"); }
+    const { data, error: off } = await db.rpc("me_student"); if(off) throw off;
+    if(data){ me = data; await loadMe(); return carryOn(); }
     go("code");
   }catch(e){ $("#app").innerHTML = `<div class="body center"><h2>عُذْرًا!</h2><p class="sub">لَا نَسْتَطِيعُ الِاتِّصَالَ الْآنَ. اُطْلُبِ الْمُسَاعَدَةَ مِنْ مُعَلِّمِكَ.</p></div>`; }
 }
 async function codeLogin(code){
   code = String(code || "").trim(); if(!code){ $(".msg").textContent = "اُكْتُبِ الرَّمْزَ أَوَّلًا."; return; }
   const { data, error } = await db.rpc("ns_code_login", { p_code: code });
-  if(!error && data && data.ok){ const r = await db.rpc("me_student"); me = r.data; await loadMe(); return go("home"); }
+  if(!error && data && data.ok){ try{ const r = await db.rpc("me_student"); me = r.data; await loadMe(); return carryOn(); }catch(e){ $(".msg").textContent = "لَا نَسْتَطِيعُ الِاتِّصَالَ الْآنَ. حَاوِلْ بَعْدَ دَقِيقَةٍ."; return; } }
   const why = (data && data.reason) || "";
   $(".msg").textContent = why === "locked" ? "مُحَاوَلَاتٌ كَثِيرَةٌ. اُطْلُبِ الْمُسَاعَدَةَ مِنْ مُعَلِّمِكَ." : why === "busy" ? "اِنْتَظِرْ دَقِيقَةً، ثُمَّ حَاوِلْ مَرَّةً أُخْرَى." : "لَمْ نَجِدْ هَذَا الرَّمْزَ. اُنْظُرْ إِلَى بِطَاقَتِكَ.";
 }
-async function loadMe(){ await famCheck(); try{ const sp = await db.rpc("ns_my_support"); SUP = !sp.error && sp.data && typeof sp.data === "object" ? sp.data : {}; }catch(e){ SUP = {}; }
+let KEPT_FOR = null;
+const COUNTS = { test: async () => { const q = await db.rpc("ns_ar_me"); return q.error || !q.data ? null : q.data.baseline ? Date.parse(q.data.baseline.created_at) || 1 : 0; },
+  read: async j => { const q = await db.rpc("ns_ar_me"); return q.error || !q.data ? null : (q.data.reads || []).filter(x => x.text_id === j.args.p_text).length; },
+  grammar: async j => { const q = await db.from("ns_grammar").select("topic, created_at").eq("student_id", me.student_id).order("created_at"); return q.error ? null : (q.data || []).filter(x => x.topic === j.args.p_topic).length; },
+  paper: async j => { const q = await db.rpc("ns_paper_mine"); return q.error || !Array.isArray(q.data) ? null : q.data.filter(x => x.paper === j.args.p_paper).length; } };
+const HELD_MSG = "📶 لَا يُوجَدُ إِنْتَرْنِتْ الْآنَ. إِجَابَاتُكَ مَحْفُوظَةٌ عَلَى هَذَا الْجِهَازِ، وَسَنُرْسِلُهَا عِنْدَمَا يَعُودُ الِاتِّصَالُ.";
+const sendWork = (kind, fn, args, had) => Keep.send(db, "ar", me.student_id, { kind, fn, args, had }, COUNTS, () => toastTip("جَارٍ الْحِفْظُ… اِنْتَظِرْ قَلِيلًا"));
+async function sendWaiting(){ const n = await Keep.flush(db, "ar", me.student_id, COUNTS); if(n) setTimeout(() => toastTip("أُرْسِلَ عَمَلُكَ السَّابِقُ ✓"), 600); return n; }
+window.addEventListener("online", async () => { if(me && await sendWaiting()){ await loadMe(); if(screen === "home") draw(); } });
+const heldTest = () => !!(me && Keep.waiting("ar", me.student_id, ["test"]));
+async function tryNow(){ const n = await sendWaiting(); if(n){ await loadMe(); return go("home"); } toastTip("لَا يُوجَدُ إِنْتَرْنِتْ بَعْدُ. إِجَابَاتُكَ مَحْفُوظَةٌ."); }
+/* the test or check in progress is kept after every answer, so a refresh carries on from the same question */
+function keepPlace(){ if(!me || screen === "load" || screen === "code") return;
+  const o = screen === "test" && T && !T.saving ? { T: Object.assign({}, T, { F: null }) } : screen === "check" && CK && !CK.saving && CK.items[CK.i] ? { CK: Object.assign({}, CK, { P: null }) } : null;
+  if(o) Keep.hold("ar", me.student_id, Object.assign({ screen, band: AR && AR.band }, o)); else if(!["test", "check"].includes(screen)) Keep.drop("ar", me.student_id); }
+function carryOn(){ const o = Keep.held("ar", me.student_id), F = o && o.T && testReady() ? AR_TEST[myGrade()].A : null;
+  if(o && !heldTest() && o.band === AR.band){
+    if(F && F.form === (o.form || F.form) && (!AR.baseline || AR.retake_ok)){ T = Object.assign(o.T, { F }); go("test"); return toastTip("أَهْلًا بِعَوْدَتِكَ! أَكْمِلْ مِنْ حَيْثُ تَوَقَّفْتَ."); }
+    if(o.CK && AR_CHECKS[o.CK.to] && checkReady()){ CK = Object.assign(o.CK, { P: AR_CHECKS[o.CK.to] }); go("check"); return toastTip("أَهْلًا بِعَوْدَتِكَ! أَكْمِلْ مِنْ حَيْثُ تَوَقَّفْتَ."); } }
+  go("home"); }
+async function loadMe(){ await famCheck(); if(KEPT_FOR !== me.student_id){ AR = null; gRes = []; myPapers = []; } await sendWaiting(); try{ const sp = await db.rpc("ns_my_support"); SUP = !sp.error && sp.data && typeof sp.data === "object" ? sp.data : {}; }catch(e){ SUP = {}; }
   try{ const [gr, gs] = await Promise.all([db.from("ns_grammar").select("topic, score, correct, total, created_at").eq("student_id", me.student_id).order("created_at"), db.from("ns_grammar_set").select("topic, set_at").eq("class_id", me.class_id)]);
-    gRes = ((gr && gr.data) || []).filter(x => AQ_BY_ID[x.topic]); gSet = ((gs && gs.data) || []).filter(x => AQ_BY_ID[x.topic]); }catch(e){ gRes = []; gSet = []; }
+    if(gr && !gr.error) gRes = (gr.data || []).filter(x => AQ_BY_ID[x.topic]); gSet = ((gs && gs.data) || []).filter(x => AQ_BY_ID[x.topic]); }catch(e){ gRes = []; gSet = []; }
   await loadMyWriting(); await loadMyPapers();
-  const r = await db.rpc("ns_ar_me"); AR = (!r.error && r.data) || { band: null, reads: [], baseline: null, retake_ok: false }; AR.reads = AR.reads || []; AR.checks = AR.checks || [];
+  const r = await db.rpc("ns_ar_me"); if(r.error && !AR) throw new Error("offline"); KEPT_FOR = me.student_id; if(!r.error) AR = r.data || { band: null, reads: [], baseline: null, retake_ok: false }; AR.reads = AR.reads || []; AR.checks = AR.checks || [];
   const gb = AR_GRADE_BANDS[myGrade()] || [5, 7], b0 = AR.band || gb[0]; await arLoadBands(arRange(Math.min(gb[0], b0), Math.max(gb[1], b0) + 1)); }
 const myGrade = () => arGradeOf(me && me.grade);
 const isEarly = () => { const g = myGrade(); return (g !== null && g <= 0) || !!(AR && AR.band && AR.band <= 4); };
@@ -212,10 +233,10 @@ const testReady = () => !!(AR_TEST[myGrade()] && AR_TEST[myGrade()].A);
 function go(s){ stopSpeak(); document.querySelectorAll(".tip").forEach(x => x.remove()); screen = s; draw(); window.scrollTo(0, 0);
   const h = document.querySelector("#app h1, #app h2"); if(h){ h.setAttribute("tabindex", "-1"); try{ h.focus({ preventScroll: true }); }catch(e){} } }
 let LAST_SAY = "";
-function draw(){ $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)() + myrView(); famWords($("#app")); applySup();
+function draw(){ keepPlace(); $("#app").innerHTML = (SCREENS[screen] || SCREENS.home)() + myrView(); famWords($("#app")); applySup();
   const a = document.querySelector("#app [data-say]"); if(supv("readq") && a && a.dataset.say !== LAST_SAY){ LAST_SAY = a.dataset.say; setTimeout(() => speak(a.dataset.say), 350); } }
 function setLang(l){ try{ localStorage.setItem("ns_lang", l); }catch(e){} }
-async function bye(){ if(!confirm("هَلْ تُرِيدُ الْخُرُوجَ مِنْ نيستوري؟")) return; await db.rpc("student_logout"); me = null; go("code"); }
+async function bye(){ if(!confirm("هَلْ تُرِيدُ الْخُرُوجَ مِنْ نيستوري؟")) return; Keep.drop("ar", me.student_id); await db.rpc("student_logout"); me = null; go("code"); }
 const head = (title, hi, back) => `<div class="head"><img src="bird.png" alt=""><div><div class="hi">${hi || ""}</div><h1>${title}</h1></div><span class="sp"></span>${back ? `<button class="back" onclick="${back}">رُجُوعٌ ›</button>` : `<button class="back" onclick="bye()">👋 مَعَ السَّلَامَةِ</button>`}</div>`;
 const SCREENS = {
   load: () => `<div class="loading"><img src="bird.png" alt="…"></div>`,
@@ -242,7 +263,7 @@ function checkReady(){
 }
 function langBar(){ return `<div class="topbar"><div class="lang" role="group" aria-label="Language"><b aria-current="true">الْعَرَبِيَّةُ</b><a href="read.html" lang="en" dir="ltr" onclick="setLang('en')">English</a></div><button class="mic" onclick="myReading(true)">Aa قِرَاءَتِي</button></div>`; }
 function nextStepBar(){
-  const b = AR.band, ready = testReady(); let L = null;
+  if(heldTest()) return ""; const b = AR.band, ready = testReady(); let L = null;
   if((!AR.baseline && ready) || (AR.baseline && AR.retake_ok && ready)) L = ["اِخْتِبَارٌ قَصِيرٌ يَنْتَظِرُكَ؛ لِنَخْتَارَ لَكَ الْقِصَصَ الْمُنَاسِبَةَ.", "اِبْدَأْ", "startTest()"];
   else if(wFresh().length) L = [`رِسَالَةٌ جَدِيدَةٌ مِنْ ⁠مُعَلِّمِكَ عَنْ: ${wFresh()[0].title}`, "اِقْرَأْ", `openPiece('${wFresh()[0].id}')`];
   else if(gTodo().length) L = [`اِخْتَارَ لَكَ ⁠مُعَلِّمُكَ اخْتِبَارَ قَوَاعِدَ: ${gTodo()[0].title}`, "اِبْدَأْ", `gStart('${gTodo()[0].id}')`];
@@ -255,7 +276,8 @@ function arPath(b){ return `<div class="path" aria-label="رحلتي في الق
 function homeView(){
   const name = esc(me.first_name || ""), b = AR.band, base = AR.baseline, ready = testReady();
   let h = head(`عُشُّ الْقِرَاءَةِ الْخَاصُّ بِـ${name}`, "مَرْحَبًا،") + `<div class="body">` + langBar() + nextStepBar();
-  if((!base && ready) || (base && AR.retake_ok && ready)){
+  if(heldTest()) h += `<div class="card center" style="background:#E6F2FC"><div style="font-size:54px">📶</div><h2>إِجَابَاتُكَ مَحْفُوظَةٌ</h2><p class="sub">أَنْهَيْتَ الِاخْتِبَارَ، لَكِنْ لَمْ يَكُنْ هُنَاكَ إِنْتَرْنِتْ. سَنُرْسِلُ إِجَابَاتِكَ عِنْدَمَا يَعُودُ الِاتِّصَالُ. لَا تَحْتَاجُ إِلَى إِعَادَةِ الِاخْتِبَارِ.</p><button class="btn green" onclick="tryNow()">أَرْسِلِ الْآنَ ›</button></div>`;
+  else if((!base && ready) || (base && AR.retake_ok && ready)){
     h += `<div class="card center"><div style="font-size:56px">🗺️</div><h2>${base ? "اِخْتِبَارٌ جَدِيدٌ" : "رِحْلَتِي فِي الْقِرَاءَةِ"}</h2>
       <p class="sub">سَتَقْرَأُ كَلِمَاتٍ وَجُمَلًا وَقِصَصًا قَصِيرَةً، وَسَيَجِدُ نيستوري الْقِصَصَ الْمُنَاسِبَةَ لَكَ. خُذْ وَقْتَكَ؛ لَا دَاعِيَ لِلْعَجَلَةِ.</p>
       <button class="btn green" onclick="startTest()">اِبْدَأْ رِحْلَتِي ›</button></div>`;
@@ -305,12 +327,12 @@ function gQuizView(){ const it = GQ.items[GQ.i]; if(!it) return SCREENS.load(); 
 function gPick(k){ const it = GQ.items[GQ.i]; GQ.picked = k; const ok = k === 0; if(ok) GQ.right++; GQ.answers.push({ q: it.q, ok, chose: it.opts[k] }); draw(); }
 async function gNext(){ if(GQ.i >= GQ.items.length) return; GQ.picked = null; GQ.i++; if(GQ.i < GQ.items.length) return go("gquiz");
   GQ.score = Math.round(GQ.right / GQ.items.length * 100); go("gresult");
-  const { error } = await db.rpc("ns_save_grammar", { p_topic: GQ.t.id, p_correct: GQ.right, p_total: GQ.items.length, p_answers: GQ.answers });
-  GQ.saved = !error; if(!error) gRes.push({ topic: GQ.t.id, score: GQ.score, correct: GQ.right, total: GQ.items.length, created_at: new Date().toISOString() }); }
+  const Q = GQ, S = await sendWork("grammar", "ns_save_grammar", { p_topic: Q.t.id, p_correct: Q.right, p_total: Q.items.length, p_answers: Q.answers }, gRes.filter(x => x.topic === Q.t.id).length);
+  Q.saved = S.ok; Q.queued = S.queued; if(!S.ok && screen === "gresult" && GQ === Q) draw(); if(S.ok) gRes.push({ topic: Q.t.id, score: Q.score, correct: Q.right, total: Q.items.length, created_at: new Date().toISOString() }); }
 function gResultView(){ const sc = GQ.score, wrong = GQ.answers.filter(a => !a.ok);
   return head("اِنْتَهَى الِاخْتِبَارُ!", esc(GQ.t.title), "go('gram')") + `<div class="body"><div class="card center"><div style="font-size:54px">${sc >= 80 ? "🌟" : sc >= 60 ? "👍" : "💪"}</div>
     <h2>${GQ.right} مِنْ ${GQ.items.length}</h2><p class="sub">${sc >= 80 ? "رَائِعٌ! أَتْقَنْتَ هَذَا الدَّرْسَ." : sc >= 60 ? "عَمَلٌ جَيِّدٌ. تَدَرَّبْ قَلِيلًا بَعْدُ، وَسَتُتْقِنُهُ." : "اِسْتَمِرَّ فِي التَّدَرُّبِ. اِقْرَأْ بِطَاقَةَ (تَذَكَّرْ) مَرَّةً أُخْرَى، ثُمَّ حَاوِلْ."}</p>
-    ${GQ.saved === false ? `<p class="msg">لَمْ نَسْتَطِعْ حِفْظَ نَتِيجَتِكَ. أَخْبِرْ ⁠مُعَلِّمَكَ.</p>` : ""}</div>
+    ${GQ.saved === false ? `<p class="msg">${GQ.queued ? HELD_MSG : "لَمْ نَسْتَطِعْ حِفْظَ نَتِيجَتِكَ. أَخْبِرْ ⁠مُعَلِّمَكَ."}</p>` : ""}</div>
     ${wrong.length ? `<div class="card"><h2>رَاجِعْ هَذِهِ الْأَسْئِلَةَ</h2>${wrong.map(a => { const q = GQ.t.qs.find(x => x[0] === a.q); return `<p style="font-family:'Noto Naskh Arabic',serif;font-size:21px;margin-top:10px">${esc(a.q)}<br><span style="color:var(--good);font-weight:700">✓ ${esc(q ? q[1][0] : "")}</span></p>`; }).join("")}</div>` : ""}
     <div class="row"><button class="btn ghost" onclick="gStart('${GQ.t.id}')">مَرَّةً أُخْرَى</button><button class="btn green" onclick="go('home')">الصَّفْحَةُ الرَّئِيسَةُ ›</button></div></div>`; }
 
@@ -331,8 +353,8 @@ function checkView(){ if(!CK.items[CK.i]) return SCREENS.load(); const it = CK.i
 async function cNext(){ const it = CK.items[CK.i], ok = CK.pick === it.a; if(ok) CK.right++; CK.answers.push({ i: CK.i, ok, code: it.code }); CK.pick = null; CK.i++;
   if(CK.i < CK.items.length) return go("check");
   CK.saving = true; draw(); const score = Math.round(CK.right / CK.items.length * 100);
-  const r = await db.rpc("ns_ar_save_check", { p_to: CK.to, p_score: score, p_answers: CK.answers });
-  CK.saved = !r.error && r.data && r.data.ok; CK.up = !!(r.data && r.data.up); CK.score = score; await loadMe(); go("cdone"); }
+  const n0 = AR.checks.length, S = await Keep.send(db, "ar", me.student_id, { kind: "check", fn: "ns_ar_save_check", args: { p_to: CK.to, p_score: score, p_answers: CK.answers }, had: n0, noqueue: true }, { check: async () => { const q = await db.rpc("ns_ar_me"); return q.error || !q.data ? null : (q.data.checks || []).length; } });
+  Keep.drop("ar", me.student_id); CK.saved = S.ok; CK.up = !!(S.ok && (S.data.again ? score >= 80 : S.data.up)); CK.score = score; await loadMe(); go("cdone"); }
 function checkDoneView(){ const up = CK.up;
   return head(up ? "مُبَارَكٌ!" : "أَحْسَنْتَ الْمُحَاوَلَةَ!", "اِخْتِبَارُ الْمُسْتَوَى", "go('home')") + `<div class="body"><div class="card center"><div class="stars">${up ? "🎉⭐🎉" : "⭐"}</div>
     <h2>${!CK.saved ? "لَمْ نَسْتَطِعْ حِفْظَ إِجَابَاتِكَ." : up ? `اِنْتَقَلْتَ إِلَى الْمُسْتَوَى ${arBandIn(CK.to)}!` : "اِقْرَأْ قِصَصًا أُخْرَى، ثُمَّ حَاوِلْ مَرَّةً أُخْرَى."}</h2>
@@ -384,12 +406,12 @@ async function tNext(){
   if(T.i < T.items.length - 1){ T.i++; return go("test"); }
   T.saving = true; draw();
   const r = arScore(T.F, T.answers), g = myGrade(), band = arStartBand(g, r.overall);
-  const res = await db.rpc("ns_ar_save_baseline", { p_grade: g, p_form: T.F.form, p_answers: T.answers, p_scores: r.scores, p_levels: r.levels, p_overall: r.overall, p_band: band });
-  T.saved = !res.error && res.data && res.data.ok; T.saving = false;
+  const res = await sendWork("test", "ns_ar_save_baseline", { p_grade: g, p_form: T.F.form, p_answers: T.answers, p_scores: r.scores, p_levels: r.levels, p_overall: r.overall, p_band: band }, AR.baseline ? Date.parse(AR.baseline.created_at) || 1 : 0);
+  Keep.drop("ar", me.student_id); T.saved = res.ok; T.queued = res.queued; T.saving = false;
   await loadMe(); go("tdone");
 }
 function testDoneView(){ return head("أَحْسَنْتَ!", "اِنْتَهَى الِاخْتِبَارُ", "go('home')") + `<div class="body"><div class="card center"><div class="stars">⭐⭐⭐</div>
-  <h2>شُكْرًا لَكَ!</h2><p class="sub">${T && T.saved ? "اِخْتَرْنَا لَكَ قِصَصًا تُنَاسِبُكَ. هَيَّا نَقْرَأُ!" : "لَمْ نَسْتَطِعْ حِفْظَ إِجَابَاتِكَ. أَخْبِرْ ⁠مُعَلِّمَكَ."}</p>
+  <h2>شُكْرًا لَكَ!</h2><p class="sub">${T && T.saved ? "اِخْتَرْنَا لَكَ قِصَصًا تُنَاسِبُكَ. هَيَّا نَقْرَأُ!" : T && T.queued ? HELD_MSG : "لَمْ نَسْتَطِعْ حِفْظَ إِجَابَاتِكَ. أَخْبِرْ ⁠مُعَلِّمَكَ."}</p>
   <button class="btn green" onclick="go('home')">هَيَّا ›</button></div></div>`; }
 
 /* ---------- reading ---------- */
@@ -426,7 +448,7 @@ function readView(){
   }
   const n = t.questions.length, s = RD.comp, st = s === n ? 3 : s >= n - 1 ? 2 : 1;
   return head("أَحْسَنْتَ!", esc(t.title), "go('home')") + `<div class="body"><div class="card center"><div class="stars">${"⭐".repeat(st)}</div>
-    <h2>أَجَبْتَ عَنْ ${s} مِنْ ${n}</h2><p class="sub">${RD.saved === false ? "لَمْ نَسْتَطِعْ حِفْظَ قِرَاءَتِكَ. أَخْبِرْ ⁠مُعَلِّمَكَ." : s === n ? "رَائِعٌ! فَهِمْتَ الْقِصَّةَ جَيِّدًا." : "عَمَلٌ جَيِّدٌ! اِقْرَأْ بِتَمَهُّلٍ، وَانْظُرْ إِلَى النَّصِّ."}</p>
+    <h2>أَجَبْتَ عَنْ ${s} مِنْ ${n}</h2><p class="sub">${RD.saved === false && RD.queued ? HELD_MSG : RD.saved === false ? "لَمْ نَسْتَطِعْ حِفْظَ قِرَاءَتِكَ. أَخْبِرْ ⁠مُعَلِّمَكَ." : s === n ? "رَائِعٌ! فَهِمْتَ الْقِصَّةَ جَيِّدًا." : "عَمَلٌ جَيِّدٌ! اِقْرَأْ بِتَمَهُّلٍ، وَانْظُرْ إِلَى النَّصِّ."}</p>
     <button class="btn green" onclick="go('home')">الْقِصَّةُ التَّالِيَةُ ›</button></div>
     <div class="card" style="background:#FFF8E6"><div class="feat"><div class="ic">✍️</div><div><h2>اُكْتُبْ مِثْلَ الْكَاتِبِ!</h2><p class="sub" style="margin:0">${esc(awAfter(t.id).prompt)}</p></div><button class="btn" style="background:#FBE3A6" onclick="openWrite(awAfter('${t.id}'))">اُكْتُبْ ›</button></div></div></div>`;
 }
@@ -434,8 +456,8 @@ function rPick(k){ const q = RD.t.questions[RD.qi]; RD.picked = k; const ok = k 
 async function rNext(){ if(RD.saving) return; RD.picked = null; RD.ord = null; RD.qi++;
   if(RD.qi < RD.t.questions.length) return go("read");
   RD.step = "done"; RD.saving = true; go("load"); const t = RD.t;
-  const r = await db.rpc("ns_ar_save_read", { p_text: t.id, p_band: t.band, p_comp: RD.comp, p_total: t.questions.length, p_answers: RD.answers, p_seconds: Math.round((Date.now() - RD.start) / 1000) });
-  RD.saved = !r.error && r.data && r.data.ok; if(RD.saved) AR.reads.push({ text_id: t.id, band: t.band, comp: RD.comp, total: t.questions.length, created_at: new Date().toISOString() });
+  const r = await sendWork("read", "ns_ar_save_read", { p_text: t.id, p_band: t.band, p_comp: RD.comp, p_total: t.questions.length, p_answers: RD.answers, p_seconds: Math.round((Date.now() - RD.start) / 1000) }, AR.reads.filter(x => !x.local && x.text_id === t.id).length);
+  RD.saved = r.ok; RD.queued = r.queued; if(RD.saved || RD.queued) AR.reads.push({ local: !!RD.queued, text_id: t.id, band: t.band, comp: RD.comp, total: t.questions.length, created_at: new Date().toISOString() });
   go("read"); }
 
 /* ---------- 🖋️ ورشة الكتابة and كتاباتي ---------- */
@@ -604,7 +626,7 @@ function bNext(){ BQ.i++; BQ.done = null; BQ.tries = 0; BQ.pick = BQ.k === "sent
 
 /* ---------- 📄 أوراق القراءة (reading papers) ---------- */
 let myPapers = [], PP = null, PPT = null;
-async function loadMyPapers(){ try{ const { data, error } = await db.rpc("ns_paper_mine"); myPapers = !error && Array.isArray(data) ? data.filter(x => AR_PAPER_BY[x.paper]) : []; }catch(e){ myPapers = []; } }
+async function loadMyPapers(){ try{ const { data, error } = await db.rpc("ns_paper_mine"); if(!error) myPapers = Array.isArray(data) ? data.filter(x => AR_PAPER_BY[x.paper]) : []; }catch(e){ myPapers = []; } }
 const myArPapers = () => { const g = myGrade(); const L = AR_PAPERS.filter(p => p.grade === g); return L.length ? L : []; };
 const ppBest = id => { const r = myPapers.filter(x => x.paper === id); return r.length ? r.reduce((a, b) => (b.score / b.max_auto > a.score / a.max_auto ? b : a)) : null; };
 function papersCard(){ if(!myArPapers().length) return "";
@@ -667,17 +689,17 @@ async function finishPaper(){
   for(const [ti, t] of p.texts.entries()) for(const [qi, q] of t.qs.entries()){
     const key = ti + "-" + qi, a = PP.ans[key];
     if(q.t === "write"){ maxW += q.m; const v = String(a || "").trim();
-      if(v){ sent++; await db.rpc("ns_w_save", { p_kind: "paper", p_ref: `${p.id}#${key}`, p_band: wBand(), p_title: `${p.title} · ${t.title}`, p_prompt: `${q.q} (${q.m} ${q.m === 1 ? "mark" : "marks"})`, p_plan: [], p_body: v, p_checklist: [], p_submit: true }); }
+      if(v){ sent++; await sendWork("wpaper", "ns_w_save", { p_kind: "paper", p_ref: `${p.id}#${key}`, p_band: wBand(), p_title: `${p.title} · ${t.title}`, p_prompt: `${q.q} (${q.m} ${q.m === 1 ? "mark" : "marks"})`, p_plan: [], p_body: v, p_checklist: [], p_submit: true }); }
       answers.push({ k: key, t: "write", answered: !!v, code: q.c }); continue; }
     const m = ppMark(q, a); score += m; maxAuto += q.m; answers.push({ k: key, t: q.t, m, max: q.m, code: q.c });
   }
   PP.res = { score, maxAuto, maxW, sent, secs: Math.round((Date.now() - PP.start) / 1000) };
-  const { error } = await db.rpc("ns_paper_save", { p_paper: p.id, p_mode: PP.mode, p_score: score, p_max_auto: maxAuto, p_max_total: maxAuto + maxW, p_written: sent, p_seconds: PP.res.secs, p_answers: answers });
-  PP.saved = !error; await loadMyPapers(); await loadMyWriting(); PP.ti = 0; go("paper"); }
+  const S = await sendWork("paper", "ns_paper_save", { p_paper: p.id, p_mode: PP.mode, p_score: score, p_max_auto: maxAuto, p_max_total: maxAuto + maxW, p_written: sent, p_seconds: PP.res.secs, p_answers: answers }, myPapers.filter(x => x.paper === p.id).length);
+  PP.saved = S.ok; PP.queued = S.queued; await loadMyPapers(); await loadMyWriting(); PP.ti = 0; go("paper"); }
 function paperResultView(){
   const R = PP.res, pct = R.maxAuto ? Math.round(R.score / R.maxAuto * 100) : 0;
   return head("أَنْهَيْتَ الْوَرَقَةَ!", esc(PP.p.title), "PP=null;go('papers')") + `<div class="body"><div class="card center"><div style="font-size:54px">${pct >= 80 ? "🏆" : pct >= 50 ? "🌟" : "💪"}</div><h2>${R.score} مِنْ ${R.maxAuto}</h2><p class="sub">لِلْأَسْئِلَةِ الَّتِي صُحِّحَتْ مُبَاشَرَةً</p>
-    ${R.maxW ? `<p class="sub">📮 أُرْسِلَتْ ${R.sent} مِنْ إِجَابَاتِكَ الْمَكْتُوبَةِ إِلَى ⁠مُعَلِّمِكَ. لَهَا ${R.maxW} دَرَجَاتٍ أُخْرَى.</p>` : ""}${PP.mode === "test" ? `<p class="sub">⏱️ الْوَقْتُ: ${ppFmt(R.secs)}</p>` : ""}${PP.saved === false ? `<p class="sub" style="color:var(--bad)">لَمْ نَسْتَطِعْ حِفْظَ نَتِيجَتِكَ. أَخْبِرْ ⁠مُعَلِّمَكَ.</p>` : ""}
+    ${R.maxW ? `<p class="sub">📮 أُرْسِلَتْ ${R.sent} مِنْ إِجَابَاتِكَ الْمَكْتُوبَةِ إِلَى ⁠مُعَلِّمِكَ. لَهَا ${R.maxW} دَرَجَاتٍ أُخْرَى.</p>` : ""}${PP.mode === "test" ? `<p class="sub">⏱️ الْوَقْتُ: ${ppFmt(R.secs)}</p>` : ""}${PP.saved === false ? `<p class="sub" style="color:var(--bad)">${PP.queued ? HELD_MSG : "لَمْ نَسْتَطِعْ حِفْظَ نَتِيجَتِكَ. أَخْبِرْ ⁠مُعَلِّمَكَ."}</p>` : ""}
     <div class="row"><button class="btn ghost" onclick="PP.review=!PP.review;draw()">${PP.review ? "أَخْفِ" : "👀 أَرِنِي"} إِجَابَاتِي</button><button class="btn green" onclick="PP=null;go('papers')">أَوْرَاقُ الْقِرَاءَةِ ›</button></div></div>
     ${PP.review ? PP.p.texts.map((t, ti) => `<div class="card"><h2>${esc(t.title)}</h2>${t.qs.map((q, qi) => ppQ(ti, qi)).join("")}</div>`).join("") : ""}</div>`; }
 

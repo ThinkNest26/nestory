@@ -18,7 +18,7 @@
 <script src="objectives.js"></script>
 <script src="launch.js?v=5"></script>
 <script src="family.js?v=3"></script>
-<script src="teacher-nav.js?v=2"></script>
+<script src="teacher-nav.js?v=3"></script>
 <script src="teacher-tasks.js?v=4"></script>
 <style>
   .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.gcard.mine{box-shadow:0 0 0 3px #8FC9A8}.gcard a.btn{text-decoration:none}
@@ -425,7 +425,7 @@ async function loadClasses(){
   await loadSchool();
   if(S.user && !S.lk){ S.lk = true; LK.adult(db, S.user, FAM()); }
   const { data, error } = await db.from("classes").select("id, name, grade, code, created_by").order("created_at");
-  if(error){ S.error = errMsg(error); }
+  S.classErr = !!error; if(error){ S.classes = S.classes || []; S.cls = null; S.kids = []; return render(); }
   S.classes = data || [];
   if(FAM()){ await famLoad(); S.tab = "start"; S.schoolLoaded = true; return render(); }
   const keep = localStorage.getItem("ns_class");
@@ -449,11 +449,15 @@ async function openClass(id, first){
   S.gram = (gq && gq.data) || []; S.gset = (gst && gst.data) || [];
   S.codes = {}; (lg.data || []).forEach(x => S.codes[x.student_id] = x.code);
   try{ const pc = await db.rpc("ns_class_parent_codes", { p_class: id }); S.pcodes = pc.error ? null : {}; if(S.pcodes) (pc.data || []).forEach(x => S.pcodes[x.student_id] = x.code); }catch(e){ S.pcodes = null; }
+  S.loadErr = [k, r, t, rd, m].some(x => x && x.error);
   S.kids = k.data || []; S.readers = r.data || []; S.tests = t.data || []; S.reads = rd.data || []; S.moves = m.data || [];
   await loadSupport(id); await loadPlans(id); await loadExtras(id);
-  if(first) S.tab = myClasses().length > 1 ? "classes" : S.kids.length ? "class" : "start";
+  if(S.loadErr) S.kids = [];
+  if(first) S.tab = myClasses().length > 1 ? "classes" : S.kids.length ? "class" : S.loadErr ? "class" : "start";
   render();
 }
+async function tryClass(){ if(!S.classes || S.classErr) return loadClasses(); await openClass(S.cls.id); if(S.loadErr) toast("Still no connection. Please try again in a moment."); }
+const loadErrView = () => `<div class="pagehead"><div><h1>${S.cls ? esc(S.cls.name) : "My classes"}</h1></div></div><div class="card empty"><b>${S.cls ? "This class" : "Your classes"} couldn't load.</b><br>Your children and their work are safe. Please check your internet connection.<br><button class="btn small" style="margin-top:12px" onclick="tryClass()">Try again</button></div>`;
 const reader = id => S.readers.find(r => r.student_id === id) || { band: 0, retest: true, rwi_group: "", birth_month: null, pending: null };
 const testsOf = id => S.tests.filter(t => t.student_id === id && t.kind === "test");
 const lastTest = id => testsOf(id).slice(-1)[0];
@@ -486,11 +490,13 @@ const raTag = e => e ? `${chip(e.band)} <b>${fmtAge(e.ra)}</b>` : `<span class="
 function sinceMove(id){ const mv = S.moves.filter(m => m.student_id === id).slice(-1)[0]; return mv ? mv.created_at : ""; }
 /* the newest result for each different story, so a story saved or read twice counts once */
 function readsInBand(id){ const r = reader(id), since = sinceMove(id), L = S.reads.filter(x => x.student_id === id && x.band === r.band && x.created_at > since); return L.filter((x, i) => !L.slice(i + 1).some(y => y.text_id === x.text_id)); }
-function avgLast(id, n){ const rs = readsInBand(id).slice(-n); return rs.length ? Math.round(rs.reduce((a, x) => a + x.score, 0) / rs.length) : null; }
+function avgLast(id, n){ const rs = lastDiff(readsInBand(id), n); return rs.length ? Math.round(rs.reduce((a, x) => a + x.score, 0) / rs.length) : null; }
 function progressRate(id){ const ts = testsOf(id); if(ts.length < 2) return null; const a = ts[ts.length - 2], b = ts[ts.length - 1];
   const months = (new Date(b.created_at) - new Date(a.created_at)) / (30.44 * 864e5); if(months < 1) return null; return Math.round((b.reading_age - a.reading_age) / months * 10) / 10; }
+/* the latest score of each different story: reading one story again and again counts once */
+const lastDiff = (L, n) => { const m = new Map(); L.forEach(x => { m.delete(x.text_id); m.set(x.text_id, x); }); return [...m.values()].slice(-n); };
 function statusOf(id){
-  const r = reader(id), rs = readsInBand(id).slice(-5);
+  const r = reader(id), rs = lastDiff(readsInBand(id), 5);
   if(r.pending) return ["down", `Move to ${bandName(r.pending.to)}?`];
   if(r.retest || !r.band) return ["test", r.band ? "Retest set" : "Not tested"];
   if(rs.length === 5 && rs.reduce((a, x) => a + x.score, 0) / 5 >= 80 && r.band < 20) return ["ready", "Ready for band check"];
@@ -750,7 +756,7 @@ function render(){
   const pick = S.classes && S.classes.length ? `<select id="tnCls" onchange="if(['school','classes'].includes(S.tab)){S.tab='class';S.cv='read'}S.cq='';S.cf='all';openClass(this.value)">${clsOptions()}</select>` : "";
   app.innerHTML = `<div class="tshell">${TNav.html({ subject: "en", other: "arabic-teacher.html", picker: pick, cls: S.cls ? esc(S.cls.name) : "", title: NAV_LABEL[S.tab] || "", tab: S.tab, kid: ["read.html", "Children's page"], out: "signOut()",
     groups: MENU().map(([h, L]) => [h, L.map(([k, l, tabs]) => ({ on: tabs.includes(S.tab), icon: k, label: l, n: !S.cls ? 0 : k === "class" ? helpCount() : k === "tasks" ? reviewCount() : 0, go: `S.tab='${k}';S.kid=null;S.setup=false;render()` }))]) })}
-    <div class="main">${famBanner()}${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : !S.cls && !["children", "start", "school", "guides", "classes"].includes(S.tab) ? `<div class="card empty">Create your class first, on <button class="link" onclick="S.tab='classes';render()">My classes</button>.</div>` : ({ classes: classesView, tasks: tasksView, start: startView, school: () => SOLO() ? schoolView().replace(/Whole-school tracker/g, "All my pupils").replace(/Whole school/g, "All my pupils").replace(/the whole school/g, "all my pupils").replace(/across the school/g, "across my classes").replace(/Teachers see the deadline and their untested pupils in/g, "You see the deadline and your untested pupils in") : schoolView(), class: classView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, objectives: objectivesView, groups: groupsView, reports: reportsView, library: libraryView, sounds: soundsView })[S.tab]()}</div></div>
+    <div class="main">${famBanner()}${S.error ? `<div class="err">${esc(S.error)} <button class="link" onclick="S.error='';render()">OK</button></div>` : ""}${!S.classes ? `<div class="card empty">Loading…</div>` : S.classErr || (S.loadErr && S.cls && !["classes", "school", "guides", "library"].includes(S.tab)) ? loadErrView() : !S.cls && !["children", "start", "school", "guides", "classes"].includes(S.tab) ? `<div class="card empty">Create your class first, on <button class="link" onclick="S.tab='classes';render()">My classes</button>.</div>` : ({ classes: classesView, tasks: tasksView, start: startView, school: () => SOLO() ? schoolView().replace(/Whole-school tracker/g, "All my pupils").replace(/Whole school/g, "All my pupils").replace(/the whole school/g, "all my pupils").replace(/across the school/g, "across my classes").replace(/Teachers see the deadline and their untested pupils in/g, "You see the deadline and your untested pupils in") : schoolView(), class: classView, progress: progressView, children: childrenView, guides: guidesView, grammar: grammarView, objectives: objectivesView, groups: groupsView, reports: reportsView, library: libraryView, sounds: soundsView })[S.tab]()}</div></div>
     ${S.kid ? kidModal() : ""}${S.wiz ? wizView() : ""}${S.cedit ? classEditView() : ""}${S.spEdit ? supView() : ""}${S.pw ? pwView() : ""}${S.pv ? pvView() : ""}${S.rrm ? rrMarkView() : ""}${S.guide ? guideView() : ""}${S.asg ? asgView() : ""}`;
   progStrip();
 }
@@ -1073,7 +1079,7 @@ function loginView(){
     ${P ? `<p class="hint" style="text-align:center;margin-bottom:6px">New to Nestory? <a class="link" href="signup.html?plan=family">Start a free trial</a></p><p class="hint" style="text-align:center;margin-bottom:6px">Did school give you a parent code? <a class="link" href="parent.html">Use my parent code</a></p>`
       : LOGIN_AS === "teacher" ? `<p class="hint" style="text-align:center;margin-bottom:6px">New to Nestory? <a class="link" href="signup.html?plan=solo">Start a free trial</a></p>`
       : `<p class="hint" style="text-align:center;margin-bottom:6px">New school? <a class="link" href="signup.html?plan=school">Start a free trial</a></p><p class="hint" style="text-align:center;margin-bottom:6px">Joining a school that uses Nestory? <a class="link" href="signup.html?plan=join">Join with your school code</a></p>`}
-    <p class="hint" style="text-align:center">Children sign in at <a class="link" href="read.html">the readers' page</a> with their own reading code or QR card.</p></div>`;
+    <p class="hint" style="text-align:center">Children sign in at <a class="link" href="read.html">the readers' page</a> with their own reading code or QR card. · <a class="link" href="privacy.html">Privacy</a></p></div>`;
 }
 /* next-step guide: one short message at the top, hidden for today with ✕ (comes back when the message changes) */
 /* set-up steps, until a class has children. After that the class Overview takes over. */
@@ -1233,7 +1239,7 @@ function helpView(){
   const html = (due.length ? `<div class="card tablecard alertsec"><div class="tablehead"><div><div class="lbl" style="margin:0">Reading plans to review <span class="count">${due.length}</span></div><p class="hint" style="margin-top:3px">Check the targets and decide the next step.</p></div></div>${due.map(k => `<div class="arow">${who(k, bandCell(reader(k.id).band))}<button class="btn small" onclick="planReview('${planOf(k.id).id}')">Review</button></div>`).join("")}</div>` : "")
     + sec("down", "Waiting for your decision: move down?", "Average below 50% over the last 4 texts. Nothing changes until you decide.", "t-amber", k => { const r = reader(k.id);
       return `${who(k, `${bandCell(r.band)} → ${bandCell(r.pending.to)} · last 4 texts ${avgLast(k.id, 4)}%`)}<div class="row"><button class="btn small soft" onclick="setBand('${k.id}', null, 'kept in band')">Keep in ${bandName(r.band)}</button><button class="btn small" onclick="setBand('${k.id}', ${r.pending.to}, 'moved down after texts')">Move to ${bandName(r.pending.to)}</button></div>`; })
-    + sec("ready", "Ready to move up", "80% or more over the last 5 texts. They will see a band check on their home page; 70% or more moves them up.", "t-green", k => `${who(k, `${bandCell(reader(k.id).band)} · last 5 texts ${avgLast(k.id, 5)}%`)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button>`)
+    + sec("ready", "Ready to move up", "80% or more over the last 5 different texts. They will see a band check on their home page; 70% or more moves them up.", "t-green", k => `${who(k, `${bandCell(reader(k.id).band)} · last 5 texts ${avgLast(k.id, 5)}%`)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button>`)
     + sec("hard", "Finding it hard", "Average below 50% on their recent texts in this band. Worth a check-in or extra support; a band move is suggested after 4 texts.", "t-amber", k => `${who(k, `${bandCell(reader(k.id).band)} · last ${Math.min(5, readsInBand(k.id).length)} texts ${avgLast(k.id, 5)}%`)}<div class="row">${planBtn(k.id)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button></div>`)
     + (() => { const L = S.kids.filter(k => fcOf(k.id).risk); return L.length ? `<div class="card tablecard alertsec t-amber"><div class="tablehead"><div><div class="lbl" style="margin:0">May not reach the expected band by June <span class="count">${L.length}</span></div><p class="hint" style="margin-top:3px">Forecast from each child's progress so far. There is still time to act: a reading plan or a teaching group can help.</p></div></div>${L.map(k => { const f = fcOf(k.id); return `<div class="arow"><div class="who"><span class="av">${esc(initials(k))}</span><div><b>${esc(kFull(k))}</b><small>Now ${bandName(f.now)} · forecast ${bandName(f.band)} · expected ${bandName(f.exp)}</small></div></div><div class="row">${planBtn(k.id)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button></div></div>`; }).join("")}</div>` : ""; })()
     + sec("slow", "Progress slowed", "Reading age grew more slowly than time passed between the last two tests.", "t-rose", k => `${who(k, `${bandCell(reader(k.id).band)} · progress rate ${progressRate(k.id)}`)}<div class="row">${planBtn(k.id)}<button class="btn small soft" onclick="S.kid='${k.id}';render()">Open profile</button></div>`)

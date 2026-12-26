@@ -44,8 +44,8 @@ body.tn-on #lkBar{margin-left:var(--tn);max-width:1240px}body.tn-on #lkBar .lk-s
  body.tn-open .tn-shade{display:block;position:fixed;inset:0;background:rgba(10,31,77,.4);z-index:35;border:0}
  .tn-x{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:44px;height:44px;border-radius:10px}
  .tn-bar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #D6E7F5;padding:8px 16px}
- .tn-bar button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:12px;background:#E6F2FC;color:#0B2A5B;font:800 15px Nunito,system-ui,sans-serif}.tn-bar svg{width:20px;height:20px}
- .tn-bar b{font:600 18px Fredoka,Nunito,sans-serif;color:#0B2A5B;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn-bar span{margin-left:auto;font:800 14px Nunito,system-ui,sans-serif;color:#5A6679;white-space:nowrap}
+ .tn-bar button{all:unset;flex:none;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:12px;background:#E6F2FC;color:#0B2A5B;font:800 15px Nunito,system-ui,sans-serif}.tn-bar svg{width:20px;height:20px}
+ .tn-bar b{font:600 18px Fredoka,Nunito,sans-serif;color:#0B2A5B;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn-bar span{margin-left:auto;min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;font:800 14px Nunito,system-ui,sans-serif;color:#5A6679;white-space:nowrap}
  body.tn-on .tshell>.main{padding:18px 16px 40px;max-width:none}
 }
 @media (prefers-reduced-motion:reduce){.tn{transition:none}}
