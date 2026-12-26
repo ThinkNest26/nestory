@@ -100,6 +100,14 @@
   .nextstep{display:flex;gap:12px;align-items:center;background:var(--sky);border:1px solid #BBD9F2;border-left:6px solid #FBB800;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#0A1F4D}.nextstep .nsx{flex:1;min-width:0}.nextstep small{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#7A5A00}.nextstep b{font-size:16px;line-height:1.35}.nextstep .nshide{background:none;border:0;font-size:20px;line-height:1;color:#5A6679;cursor:pointer;min-width:44px;min-height:44px}.nextstep .nshide:focus-visible{outline:3px solid #1670B5;border-radius:8px}@media(max-width:560px){.nextstep{flex-wrap:wrap}.nextstep .nsx{flex-basis:calc(100% - 60px)}}
   .gsug{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.gs{border:1px solid var(--line);border-radius:14px;padding:14px;background:#FBFCFE}
   .gkids{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.gk{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-weight:700;color:var(--ink);font-size:14px;margin:0;cursor:pointer;background:#fff}.gk input{width:auto}.gk .av{width:26px;height:26px;font-size:11px}.gk small{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .plh{padding:18px 22px 14px}.plh .hint{margin-top:3px}.plg0{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:12px;font-size:14px;color:#44566C}.plg0 span{display:inline-flex;align-items:center;gap:8px}.plg0 i{position:static!important;margin:0!important;display:block}
+  .pl{display:grid;grid-template-columns:minmax(130px,190px) minmax(0,1fr) minmax(150px,205px);gap:26px;align-items:center;width:100%;text-align:left;padding:13px 22px;border-top:1px solid #E9F0F7;color:var(--ink)}button.pl:hover{background:#FAFCFE}button.pl:focus-visible,.plm>summary:focus-visible{outline:3px solid var(--blue2);outline-offset:-3px}
+  .pl b{display:block;font-weight:800;font-size:15.5px;line-height:1.3;overflow-wrap:anywhere}.pl small{display:block;font-size:13.5px;line-height:1.35;color:var(--muted)}.pl.un b{color:#5E6A7D}.pl .hp{color:var(--rink);font-weight:800}
+  .plk{position:relative;height:30px;background:linear-gradient(90deg,#E3ECF5 1px,transparent 1px) 0 0;border-right:1px solid #E3ECF5}.plk::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:#DCE7F2}.plk i{position:absolute;top:50%}
+  .plg{height:7px;margin-top:-3.5px;background:var(--blue)}.plg.dn{background:repeating-linear-gradient(90deg,#9AA5B5 0 5px,transparent 5px 9px)}.pls{width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:3px solid var(--blue2)}.ple{width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--navy);box-shadow:0 0 0 2px #fff}.pla{width:5px;height:32px;margin:-16px 0 0 -2.5px;border-radius:3px;background:var(--sun)}
+  .plx{padding-top:8px;padding-bottom:12px}.plx .plk{height:18px;background:none;border:0}.plx .plk::before{display:none}.plx .plk small{position:absolute;transform:translateX(-50%)}
+  .plm>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:16px 22px}.plm>summary::-webkit-details-marker{display:none}.plm>summary small{display:block;font-size:14px;color:var(--muted)}.plm>summary .lbl{display:block}.plm>summary::after{content:"";width:10px;height:10px;flex:none;border:solid var(--blue2);border-width:0 3px 3px 0;transform:rotate(45deg);margin:-5px 6px 0 14px}.plm[open]>summary::after{transform:rotate(225deg);margin-top:5px}.plq{padding:0 22px 14px;border-bottom:1px solid var(--line)}
+  @media (max-width:700px){.pl{grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;padding:13px 16px}.pl .plk{grid-row:2;grid-column:1/-1;margin:0 9px}.plt{text-align:right;max-width:165px}.plx .pln,.plx .plt{display:none}.plx .plk{grid-row:1}.plh,.plm>summary{padding-left:16px;padding-right:16px}}
   .tablehead .row{flex-wrap:nowrap}.tablehead .btn{white-space:nowrap}
   table.rpt td{vertical-align:top}table.rpt textarea{font-size:14px;line-height:1.45;min-height:96px}table.rpt select{padding:7px 9px}
   .gadd{margin-top:14px;padding-top:12px;border-top:1px solid #EEF2F7}
@@ -1271,7 +1279,7 @@ function checkCell(c, w){
   const t = c.tests.find(x => x.window_id === w.id), td = todayISO();
   if(t) return w.kind === "age" ? `<div class="ra">${fmtAge(t.ra)}</div><small>${bandCell(t.band)}</small>` : `<div class="ra ${t.score >= 80 ? "pos" : t.score < 60 ? "neg" : ""}">${t.score}%</div><small>${bandCell(t.band)}</small>`;
   const first = c.tests.length ? c.tests.map(x => String(x.at || "").slice(0, 10)).sort()[0] : null;
-  if(td > w.closes) return !first || first > w.closes ? `<span class="mut" title="Before this pupil's first reading test">—</span>` : `<span class="mut">Missed</span>`;
+  if(td > w.closes) return !first || first > w.closes ? `<span class="mut" title="This check closed before the pupil's first reading test">Before<br>first test</span>` : `<span class="mut">Missed</span>`;
   if(td >= w.opens) return `<span class="opentag">Open</span>`;
   return `<span class="mut">—</span>`;
 }
@@ -1312,15 +1320,36 @@ function skillBars(prof){
   const e = Object.entries(prof).sort((a, b) => SKILL_ORDER.indexOf(a[0]) - SKILL_ORDER.indexOf(b[0]));
   return e.length ? `<div class="bars">${e.map(([s, v]) => `<div class="b"><span>${SKILL_NAMES[s] || s}</span><div class="t"><i style="width:${v}%;background:${v >= 80 ? "#1670B5" : v >= 60 ? "#5FB3F2" : "#FBB800"}"></i></div><span>${v}%</span></div>`).join("")}</div>` : `<p class="hint">Appears after the first check or a few texts.</p>`;
 }
+/* one line per child: first test, reading age now and actual age on the same scale, those who need help first */
+const nMonths = v => `${Math.abs(v)} ${Math.abs(v) === 1 ? "month" : "months"}`;
+function progressLines(rows){
+  if(!rows.length) return "";
+  const ageOf = c => c.gap == null ? null : c.now.ra - c.gap, T = rows.filter(c => c.start), all = T.flatMap(c => [c.start.ra, c.now.ra, ageOf(c)]).filter(v => v != null);
+  const lo = all.length ? Math.floor((Math.min(...all) - 2) / 12) : 0, hi = all.length ? Math.max(lo + 2, Math.ceil((Math.max(...all) + 2) / 12)) : 1, n = hi - lo, x = v => ((v - lo * 12) / (n * 12) * 100).toFixed(1) + "%";
+  const help = c => c.start && ((c.gap != null && c.gap < -3) || c.grew < 0), rank = c => !c.start ? 2 : help(c) ? 0 : 1;
+  const L = rows.slice().sort((a, b) => rank(a) - rank(b) || (a.gap == null ? 999 : a.gap) - (b.gap == null ? 999 : b.gap) || a.name.localeCompare(b.name));
+  const row = c => { const s0 = c.start, n0 = c.now, a = ageOf(c), moved = c.j.length > 1;
+    const head = !s0 ? "Not tested yet" : !moved ? "First test only" : c.grew ? `${c.grew > 0 ? "+" : "−"}${nMonths(c.grew)}` : "No change yet";
+    const sub = !s0 ? "Needs the reading test" : a == null ? "Add a birth month to compare with age" : Math.abs(c.gap) <= 3 ? "In line with actual age" : `${nMonths(c.gap)} ${c.gap > 0 ? "above" : "below"} actual age`;
+    return `<button class="pl${s0 ? "" : " un"}" onclick="S.kid='${c.id}';render()"><span class="pln"><b>${esc(c.name)}</b><small>${!s0 ? "" : moved ? `${fmtAge(s0.ra)} → ${fmtAge(n0.ra)}` : fmtAge(s0.ra)}</small></span>
+      <span class="plk" style="background-size:${100 / n}% 100%" aria-hidden="true">${!s0 ? "" : `${moved && c.grew ? `<i class="plg${c.grew < 0 ? " dn" : ""}" style="left:${x(Math.min(s0.ra, n0.ra))};width:${(Math.abs(c.grew) / (n * 12) * 100).toFixed(1)}%"></i>` : ""}${a == null ? "" : `<i class="pla" style="left:${x(a)}"></i>`}<i class="pls" style="left:${x(s0.ra)}"></i>${moved ? `<i class="ple" style="left:${x(n0.ra)}"></i>` : ""}`}</span>
+      <span class="plt"><b class="${c.grew < 0 ? "hp" : ""}">${head}</b><small class="${s0 && c.gap != null && c.gap < -3 ? "hp" : ""}">${sub}</small></span></button>`; };
+  const step = n > 8 ? 2 : 1, ticks = Array.from({ length: n + 1 }, (_, i) => i).filter(i => i % step === 0);
+  return `<div class="card tablecard plc"><div class="plh"><div class="lbl" style="margin:0">Reading age progress</div><p class="hint">${T.length ? `Class average now ${fmtAge(avgOf(T.map(c => c.now.ra)))} · ` : ""}${T.length} of ${rows.length} tested${T.some(help) ? " · those who need help come first" : ""}</p>
+      <div class="plg0"><span><i class="pls"></i>First test</span><span><i class="ple"></i>Reading age now</span><span><i class="pla"></i>Actual age</span></div></div>
+    ${L.map(row).join("")}
+    ${T.length ? `<div class="pl plx" aria-hidden="true"><span class="pln"><small>Reading age</small></span><span class="plk">${ticks.map(i => `<small style="left:${i / n * 100}%">${lo + i}y</small>`).join("")}</span><span class="plt"></span></div>` : ""}</div>`;
+}
 function progressView(){
   const ws = yearWindows(S.windows, pickYear(S.windows)), rows = S.kids.map(classChild), years = yearsOf(S.windows);
   const prof = {}; rows.forEach(c => Object.entries(c.an.profile).forEach(([s, v]) => (prof[s] = prof[s] || []).push(v)));
   const classProf = Object.fromEntries(Object.entries(prof).map(([s, v]) => [s, avgOf(v)]));
   return `<div class="pagehead"><div><h1>Reading checks and skills</h1><p class="hint">${esc(S.cls.name)} · ${S.kids.length} ${S.kids.length === 1 ? "pupil" : "pupils"}</p></div><div class="row">${years.length > 1 ? `<select style="width:auto" onchange="S.year=this.value;render()">${years.map(y => `<option ${y === pickYear(S.windows) ? "selected" : ""}>${y}</option>`).join("")}</select>` : `<span class="hint">${pickYear(S.windows)}</span>`}<button class="btn small" onclick="printClassReport()">Class report</button><button class="btn soft small" onclick="exportCSV()">Export CSV</button><button class="btn soft small" onclick="exportNGRT()" title="Reading ages laid out for the Nestory vs NGRT check workbook">NGRT check</button></div></div>
-    ${ws.length ? `<div class="card tablecard"><div class="tablehead"><div><div class="lbl" style="margin:0">The six reading checks</div><p class="hint" style="margin-top:3px">Reading ages, progress and the gap to actual age are in <button class="link" onclick="S.tab='class';S.cv='read';render()">Overview › Pupils</button>.</p></div></div><div class="tablewrap">
+    ${progressLines(rows)}
+    <div class="card"><div class="lbl">Class reading skills</div>${skillBars(classProf)}${Object.keys(classProf).length ? `<p class="hint" style="margin-top:10px">Yellow is below 60%: a gap to teach. Dark blue is 80% or more: secure.</p>` : ""}<div class="row" style="margin-top:14px"><button class="btn small soft" onclick="S.tab='groups';render()">See who to group and how to teach it</button></div></div>
+    ${ws.length ? `<details class="card tablecard plm" ${S.chkOpen ? "open" : ""} ontoggle="S.chkOpen=this.open"><summary><span><span class="lbl" style="margin:0">The six reading checks</span><small>Every check and its result, term by term</small></span></summary><p class="hint plq">Reading ages, progress and the gap to actual age are in <button class="link" onclick="S.tab='class';S.cv='read';render()">Overview › Pupils</button>.</p><div class="tablewrap">
       <table class="trk dt chk">${trackerHead(ws, "Child", "Next step")}${rows.map(c => childTrackRow(c, ws, `S.kid='${c.id}';render()`)).join("")}${groupTrackRow("Class average", "", rows, ws)}</table></div>
-      <p class="tablefoot">Mid-term <b>band checks</b> show the % correct on an unseen text at the child's band (green 80%+, pink below 60%). End-of-term checks give a new <b>reading age</b>. ${ws.map(w => `${esc(CHECKS[w.idx - 1].short)}: ${fmtDate(w.opens)}`).join(" · ")}</p></div>` : datesNote(ws, S.schoolRole === "admin")}
-    <div class="card"><div class="lbl">Class reading skills</div>${skillBars(classProf)}${Object.keys(classProf).length ? `<p class="hint" style="margin-top:10px">Yellow is below 60%: a gap to teach. Dark blue is 80% or more: secure.</p>` : ""}<div class="row" style="margin-top:14px"><button class="btn small soft" onclick="S.tab='groups';render()">See who to group and how to teach it</button></div></div>`;
+      <p class="tablefoot">Mid-term <b>band checks</b> show the % correct on an unseen text at the child's band (green 80%+, pink below 60%). End-of-term checks give a new <b>reading age</b>. ${ws.map(w => `${esc(CHECKS[w.idx - 1].short)}: ${fmtDate(w.opens)}`).join(" · ")}</p></details>` : datesNote(ws, S.schoolRole === "admin")}`;
 }
 /* ---------- check dates (school admins) ---------- */
 function suggestDates(year){
